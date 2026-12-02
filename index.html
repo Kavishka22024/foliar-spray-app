@@ -6273,6 +6273,134 @@ nav.tabs button.sub.on::after {
     overflow-wrap: anywhere;
   }
 }
+/* ================= Daily comparison + Drone days ================= */
+.dc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .dc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.dc-card h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.dc-actual {
+  border-top: 4px solid var(--primary);
+}
+.dc-all_manual {
+  border-top: 4px solid var(--manual, #d98a2b);
+}
+.dc-all_drone {
+  border-top: 4px solid var(--drone, #2f7fbf);
+}
+.dc-big {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.dc-big small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.dc-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.dc-sec {
+  margin: 16px 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.dc-part {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.dc-part:last-child {
+  border-bottom: 0;
+}
+.dc-part.total {
+  font-weight: 700;
+}
+.dc-part.off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.dc-pl {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dc-part b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dc-part b.good {
+  color: var(--good);
+}
+.dc-part b.bad {
+  color: var(--bad);
+}
+.dc-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.dc-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 18px;
+  margin-bottom: 12px;
+}
+.dc-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dc-facts b {
+  overflow-wrap: anywhere;
+}
+.dc-note {
+  margin: -4px 0 10px;
+}
+.dc-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0 0 14px;
+}
+.dc-sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
 </style>
 
 </head>
@@ -6448,10 +6576,12 @@ const TASK_ICON = {
   'foliar.plan': 'flask',
   'foliar.calendar': 'calendar',
   'foliar.schedule': 'calendar',
+  'cost.dronedays': 'wind',
   'pluck.entry': 'basket',
   'history.view': 'clock',
   'monitor.operation': 'tractor',
   'monitor.experiment': 'dashboard',
+  'monitor.daily': 'scale',
   'records.manage': 'list',
   'estate.manage': 'map',
   'params.manage': 'sliders',
@@ -6464,10 +6594,12 @@ const TASK_GROUP = {
   'foliar.plan': 'Data entry',
   'foliar.calendar': 'Data entry',
   'foliar.schedule': 'Data entry',
+  'cost.dronedays': 'Data entry',
   'pluck.entry': 'Data entry',
   'history.view': 'Data entry',
   'monitor.operation': 'Monitoring',
   'monitor.experiment': 'Monitoring',
+  'monitor.daily': 'Monitoring',
   'records.manage': 'Administration',
   'estate.manage': 'Administration',
   'params.manage': 'Administration',
@@ -7056,9 +7188,11 @@ const TAB_ORDER = [
   'foliar.plan',
   'foliar.calendar',
   'foliar.schedule',
+  'cost.dronedays',
   'pluck.entry',
   'history.view',
   'monitor.operation',
+  'monitor.daily',
   'monitor.experiment',
   'records.manage',
   'estate.manage',
@@ -15891,6 +16025,122 @@ VIEWS['audit.view'] = function (root) {
     );
   }
 };
+// ---------------------------------------------------------------- Drone days: the office enters the distance of the vehicle for each drone spray day
+VIEWS['cost.dronedays'] = function (root) {
+  const out = h('div');
+  root.appendChild(
+    pageHead(
+      'Drone days',
+      'On every day drones sprayed, one vehicle takes the drone team and one or more EPP helpers go with them. Enter the distance the vehicle travelled that day: the fuel cost is worked out from it. Until you enter it, the usual distance from Parameters is used and the day is marked as an estimate. Leave the helpers box empty when it was the usual number.'
+    )
+  );
+  root.appendChild(out);
+  load();
+  function load() {
+    api('api_listDroneDays')
+      .then(function (d) {
+        clear(out);
+        if (!d.days.length) {
+          out.appendChild(emptyState('No drone spray has been recorded yet.', 'inbox'));
+          return;
+        }
+        out.appendChild(
+          table(
+            [
+              {
+                label: 'Day',
+                cls: 'nowrap',
+                render: function (r) {
+                  return shortDate(r.date) + ' ' + r.date.slice(0, 4);
+                }
+              },
+              {
+                label: 'Drone ha',
+                cls: 'num',
+                render: function (r) {
+                  return num(r.ha, 2);
+                }
+              },
+              {
+                label: 'Distance (km)',
+                render: function (r) {
+                  return (r.kmBox = numInput(r.km === null ? '' : r.km, {
+                    step: '1',
+                    min: '0',
+                    placeholder: 'usual ' + num(d.default_km, 0),
+                    'aria-label': 'Distance in km on ' + r.date
+                  }));
+                }
+              },
+              {
+                label: 'EPP helpers',
+                render: function (r) {
+                  return (r.wBox = numInput(r.workers === null ? '' : r.workers, {
+                    step: '1',
+                    min: '0',
+                    placeholder: 'usual ' + num(d.default_workers, 0),
+                    'aria-label': 'EPP helpers on ' + r.date
+                  }));
+                }
+              },
+              {
+                label: 'Note',
+                cls: 'hide-sm',
+                render: function (r) {
+                  return (r.nBox = h('input', {
+                    type: 'text',
+                    maxlength: '200',
+                    value: r.note || '',
+                    placeholder: 'Optional note',
+                    'aria-label': 'Note for ' + r.date
+                  }));
+                }
+              },
+              {
+                label: 'Status',
+                cls: 'nowrap',
+                render: function (r) {
+                  return r.km === null ? badge('Estimate', 'warn') : badge('Entered', 'good');
+                }
+              },
+              {
+                label: '',
+                cls: 'nowrap',
+                render: function (r) {
+                  const b = h(
+                    'button',
+                    {
+                      type: 'button',
+                      class: 'btn small primary',
+                      'data-role': 'save-day',
+                      onclick: function () {
+                        run(b, function () {
+                          return api('api_saveDroneDay', { date: r.date, km: r.kmBox.value, workers: r.wBox.value, note: r.nBox.value })
+                            .then(function () {
+                              toast('Saved ' + r.date);
+                              load();
+                            })
+                            .catch(function (e) {
+                              toast(e.message, true);
+                            });
+                        });
+                      }
+                    },
+                    'Save'
+                  );
+                  return b;
+                }
+              }
+            ],
+            d.days
+          )
+        );
+      })
+      .catch(function (e) {
+        clear(out).appendChild(msgBox('err', e.message));
+      });
+  }
+};
 </script>
 
 <script>
@@ -18886,6 +19136,286 @@ VIEWS['monitor.experiment'] = function (root) {
   const page = h('div');
   root.appendChild(page);
   experimentScreen(page);
+};
+// ---------------------------------------------------------------- Daily comparison: one day of foliar spraying in three scenarios
+/** Rs with thousands separators, no decimals. */
+function rs(v) {
+  return 'Rs ' + num(v === null || v === undefined ? 0 : v, 0);
+}
+VIEWS['monitor.daily'] = function (root) {
+  let date = S.dailyDate || addDays(S.today, -1);
+  const noEpp = { helper: false, fuel: false }; // the "what if CAFT supplied it" switches (a part that EPP supplies is left out of the cost when switched)
+  let last = null; // the last answer: the switches draw it again without asking the server
+  const body = h('div'),
+    dateIn = h('input', { type: 'date', value: date, max: S.today, 'aria-label': 'Day' });
+  function go(d) {
+    if (!d) return;
+    date = d > S.today ? S.today : d;
+    S.dailyDate = date;
+    dateIn.value = date;
+    load();
+  }
+  dateIn.addEventListener('change', function () {
+    go(dateIn.value);
+  });
+  const bar = h(
+    'div',
+    { class: 'entry-bar' },
+    h(
+      'div',
+      { class: 'datepick' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn iconbtn',
+          'aria-label': 'Previous day',
+          onclick: function () {
+            go(addDays(date, -1));
+          }
+        },
+        icon('left')
+      ),
+      dateIn,
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn iconbtn',
+          'aria-label': 'Next day',
+          onclick: function () {
+            go(addDays(date, 1));
+          }
+        },
+        icon('right')
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn today',
+          onclick: function () {
+            go(S.today);
+          }
+        },
+        'Today'
+      )
+    )
+  );
+  root.appendChild(
+    pageHead(
+      'Daily comparison',
+      'One day of foliar spraying in three ways: what actually happened, what it would have been if all of it was sprayed by hand, and if all of it was sprayed by drone. For each: the cost in parts, the workers it needed and the green leaf capacity of the workers it freed. The number of men per hectare comes from the manual spraying of the same day (or of the latest earlier day that had some).'
+    )
+  );
+  root.appendChild(bar);
+  root.appendChild(body);
+  load();
+
+  function load() {
+    clear(body).appendChild(skeleton(4));
+    api('api_dayCosts', date)
+      .then(function (d) {
+        last = d;
+        clear(body);
+        draw(d);
+      })
+      .catch(function (e) {
+        clear(body).appendChild(msgBox('err', e.message));
+      });
+  }
+  /** A scenario with the switched-off parts taken out and the workers counted again. */
+  function adjust(s, d) {
+    const parts = s.parts.map(function (p) {
+      const off = (p.key === 'drone_helper' && noEpp.helper) || (p.key === 'drone_fuel' && noEpp.fuel);
+      return { key: p.key, label: p.label, method: p.method, amount: p.amount, epp: p.epp, off: off };
+    });
+    const sum = function (f) {
+      return parts.reduce(function (t, p) {
+        return t + (p.off || !f(p) ? 0 : p.amount);
+      }, 0);
+    };
+    const total = sum(function () {
+        return true;
+      }),
+      droneCost = sum(function (p) {
+        return p.method === 'Drone';
+      }),
+      manualCost = sum(function (p) {
+        return p.method === 'Manual';
+      });
+    const helpers = noEpp.helper ? 0 : s.helpers;
+    const persons = s.persons + helpers;
+    const base = d.scenarios[1].unavailable ? null : d.scenarios[1].persons_total;
+    const norm = d.facts.leaf_kg_per_worker || 0;
+    const actualPersons = d.scenarios[0].persons + (noEpp.helper ? 0 : d.scenarios[0].helpers);
+    return {
+      parts: parts,
+      cost: total,
+      per_ha: s.ha > 0 ? total / s.ha : 0,
+      drone: { ha: s.drone.ha, cost: droneCost, per_ha: s.drone.ha > 0 ? droneCost / s.drone.ha : 0 },
+      manual: { ha: s.manual.ha, cost: manualCost, per_ha: s.manual.ha > 0 ? manualCost / s.manual.ha : 0 },
+      persons: persons,
+      saved: base === null ? null : base - persons,
+      leaf: base === null ? null : (base - persons) * norm,
+      leafVsActual: (actualPersons - persons) * norm
+    };
+  }
+  function kg(v) {
+    if (v === null || v === undefined) return '-';
+    return (v > 0 ? '+' : v < 0 ? '-' : '') + num(Math.abs(v), 0) + ' kg';
+  }
+  function scenarioCard(s, d) {
+    if (s.unavailable) return h('div', { class: 'card dc-card' }, h('h2', null, s.label), h('div', { class: 'muted' }, s.unavailable));
+    const a = adjust(s, d);
+    const parts = h('div', { class: 'dc-parts' });
+    a.parts.forEach(function (p) {
+      parts.appendChild(
+        h(
+          'div',
+          { class: 'dc-part' + (p.off ? ' off' : '') },
+          h('span', { class: 'dc-pl' }, p.label, p.epp ? h('span', { class: 'dc-tag' }, 'EPP') : null),
+          h('b', null, p.off ? '-' : rs(p.amount))
+        )
+      );
+    });
+    const kinds = h('div', { class: 'dc-kinds' });
+    [
+      ['Manual', a.manual],
+      ['Drone', a.drone]
+    ].forEach(function (k) {
+      if (k[1].ha > 0)
+        kinds.appendChild(
+          h('div', null, h('span', { class: 'muted' }, k[0] + ' ' + num(k[1].ha, 2) + ' ha'), ' ', h('b', null, rs(k[1].per_ha) + ' per ha'))
+        );
+    });
+    const leafBase = a.leaf === null ? 'Not known: no manual spraying recorded yet.' : kg(a.leaf);
+    return h(
+      'div',
+      { class: 'card dc-card dc-' + s.key },
+      h('h2', null, s.label),
+      h('div', { class: 'dc-big' }, rs(a.per_ha), h('small', null, ' per ha')),
+      h('div', { class: 'muted' }, rs(a.cost) + ' for ' + num(s.ha, 2) + ' ha'),
+      kinds,
+      h('div', { class: 'dc-sec' }, 'Cost in parts'),
+      parts,
+      h('div', { class: 'dc-sec' }, 'Workers'),
+      h(
+        'div',
+        { class: 'dc-part' },
+        h('span', { class: 'dc-pl' }, s.manual_ha > 0 ? (s.key === 'all_manual' ? 'Needed by hand' : 'Spray crew') : 'Spray crew'),
+        h('b', null, num(s.persons, 1))
+      ),
+      s.helpers > 0
+        ? h(
+            'div',
+            { class: 'dc-part' + (noEpp.helper ? ' off' : '') },
+            h('span', { class: 'dc-pl' }, 'EPP helper with the drone'),
+            h('b', null, noEpp.helper ? '-' : num(s.helpers, 0))
+          )
+        : null,
+      h('div', { class: 'dc-part total' }, h('span', { class: 'dc-pl' }, 'EPP workers on spraying'), h('b', null, num(a.persons, 1))),
+      h(
+        'div',
+        { class: 'dc-part' },
+        h('span', { class: 'dc-pl' }, 'Saved against all by hand'),
+        h('b', null, a.saved === null ? '-' : num(a.saved, 1))
+      ),
+      h('div', { class: 'dc-sec' }, 'Green leaf capacity'),
+      h(
+        'div',
+        { class: 'dc-part' },
+        h('span', { class: 'dc-pl' }, 'Against all by hand'),
+        h('b', { class: a.leaf > 0 ? 'good' : a.leaf < 0 ? 'bad' : '' }, leafBase)
+      ),
+      s.key === 'actual'
+        ? null
+        : h(
+            'div',
+            { class: 'dc-part' },
+            h('span', { class: 'dc-pl' }, 'Against what happened'),
+            h('b', { class: a.leafVsActual > 0 ? 'good' : a.leafVsActual < 0 ? 'bad' : '' }, kg(a.leafVsActual))
+          )
+    );
+  }
+  function sw(label, key) {
+    const box = h('input', { type: 'checkbox', 'data-sw': key });
+    box.checked = noEpp[key];
+    box.addEventListener('change', function () {
+      noEpp[key] = box.checked;
+      clear(body);
+      draw(last);
+    });
+    return h('label', { class: 'dc-sw' }, box, h('span', null, label));
+  }
+  function draw(d) {
+    const f = d.facts;
+    if (d.warnings.length)
+      d.warnings.forEach(function (w) {
+        body.appendChild(msgBox('warn', w));
+      });
+    if (!(f.total_ha > 0)) {
+      body.appendChild(emptyState('No foliar spraying was recorded on ' + date + '.', 'inbox'));
+      return;
+    }
+    const ref =
+      f.men_per_ha === null
+        ? 'not known yet'
+        : num(f.men_per_ha, 2) +
+          ' men per ha' +
+          (f.men_per_ha_source === 'earlier' ? ' (from ' + shortDate(f.men_per_ha_from) + ', the latest day with manual spraying)' : ' (this day)');
+    body.appendChild(
+      h(
+        'div',
+        { class: 'card dc-facts' },
+        h('div', null, h('span', { class: 'muted' }, 'Drone'), h('b', null, num(f.drone_ha, 2) + ' ha')),
+        h('div', null, h('span', { class: 'muted' }, 'Manual'), h('b', null, num(f.manual_ha, 2) + ' ha')),
+        h('div', null, h('span', { class: 'muted' }, 'Manual crews'), h('b', null, ref)),
+        f.drone_area_men_needed === null
+          ? null
+          : h(
+              'div',
+              null,
+              h('span', { class: 'muted' }, 'Drone area by hand'),
+              h('b', null, num(f.drone_area_men_needed, 1) + ' workers = ' + num(f.drone_area_leaf_kg, 0) + ' kg leaf')
+            )
+      )
+    );
+    if (d.drone_day)
+      body.appendChild(
+        h(
+          'div',
+          { class: 'muted small dc-note' },
+          'Drone day: vehicle ' +
+            num(d.drone_day.km, 0) +
+            ' km' +
+            (d.drone_day.km_estimated ? ' (usual distance: the office has not entered the real one)' : '') +
+            ', ' +
+            num(d.drone_day.workers, 0) +
+            ' EPP helper' +
+            (d.drone_day.workers === 1 ? '' : 's') +
+            '.'
+        )
+      );
+    body.appendChild(
+      h(
+        'div',
+        { class: 'dc-switches' },
+        h('span', { class: 'muted' }, 'What if CAFT supplied it:'),
+        sw('the drone helper', 'helper'),
+        sw('the vehicle fuel', 'fuel')
+      )
+    );
+    body.appendChild(
+      h(
+        'div',
+        { class: 'dc-grid' },
+        d.scenarios.map(function (s) {
+          return scenarioCard(s, d);
+        })
+      )
+    );
+  }
 };
 </script>
 

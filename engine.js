@@ -531,7 +531,8 @@ const SHEETS = {
   STAMPS: 'FoliarStamps',
   CHANGES: 'Changes',
   DEVICES: 'Devices',
-  OPLOG: 'OpLog'
+  OPLOG: 'OpLog',
+  DRONE_DAYS: 'DroneDays'
 };
 
 const SCHEMA = {
@@ -662,6 +663,8 @@ const SCHEMA = {
     'voided_by',
     'voided_at'
   ],
+  // one row per drone spray day with what the office knows about the day: distance driven by the vehicle that took the drone team, and the number of EPP helpers when it is not the usual
+  DroneDays: ['day_id', 'date', 'km', 'workers', 'note', 'status', 'entered_by', 'entered_at', 'edited_by', 'edited_at'],
   LeafRecords: [
     'record_id',
     'date',
@@ -689,6 +692,8 @@ const SCHEMA = {
 
 // Columns stored as numbers / booleans. Every other column is formatted as plain text in the sheet.
 const NUMERIC_COLS = [
+  'km',
+  'workers',
   'seq',
   'area_ha',
   'hours',
@@ -781,6 +786,13 @@ const TASKS = [
     desc: 'On the Foliar spray screen, move a delayed or planned drone spray block to today or to a later day (the same weekday of a coming week), by drag and drop or by tapping. The change shows on the foliar calendar too. Without it a person sees the delayed blocks but cannot move them. Included with Foliar scheduling.'
   },
   {
+    id: 'cost.dronedays',
+    group: 'Data entry',
+    label: 'Drone days',
+    wholeEstate: true,
+    desc: 'For the days drones sprayed: enter the distance the vehicle that took the drone team travelled (and the number of EPP helpers when it was not the usual). The Daily comparison works out the fuel cost from it. For the office.'
+  },
+  {
     id: 'pluck.entry',
     group: 'Data entry',
     label: 'Plucking',
@@ -805,6 +817,13 @@ const TASKS = [
     label: 'Experiment monitoring',
     wholeEstate: true,
     desc: 'Drone against manual spraying: cost, yield, money and the graphs for the chosen period. It compares the whole estate, so only a role that can see every field can have it.'
+  },
+  {
+    id: 'monitor.daily',
+    group: 'Monitoring',
+    label: 'Daily comparison',
+    wholeEstate: true,
+    desc: 'One day of foliar spraying in three scenarios (what happened, all by hand, all by drone): cost parts, workers needed and green leaf capacity. It uses wages and prices of the whole estate, so only a role that can see every field can have it.'
   },
   { id: 'records.manage', group: 'Administration', label: 'Records', desc: 'See every spray and plucking record; edit or void any of them.' },
   {
@@ -831,7 +850,7 @@ const TASKS = [
 ];
 
 /** Tasks that are about the whole estate: a job role that is limited to some fields (scope assigned or drone) cannot hold them, and an account never gets them even if an old role still lists them. */
-const WHOLE_ESTATE_TASKS = ['monitor.experiment'];
+const WHOLE_ESTATE_TASKS = ['monitor.experiment', 'monitor.daily', 'cost.dronedays'];
 
 /** Monitoring used to be ONE task ('dashboard.view'). A role saved with it holds both parts, so nobody loses a screen; saving the role writes the two new tasks. */
 const LEGACY_TASKS = { 'dashboard.view': ['monitor.operation', 'monitor.experiment'] };
@@ -848,6 +867,94 @@ function expandTasks_(list) {
 
 /** Parameter registry. dated:true = value has an effective-from date (rates); false = latest value wins. */
 const PARAMS = [
+  // --- Daily cost model (dated): the Daily comparison screen
+  {
+    key: 'cm_wage_day',
+    label: 'Manual spray: daily wage of one person',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'LKR/day',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'What one person is paid for a day of spraying whatever the hours, up to the norm area below. Also the wage of the EPP helper who goes with the drone.'
+  },
+  {
+    key: 'cm_norm_ha',
+    label: 'Manual spray: area one person covers for the daily wage',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'ha',
+    def: 0.5,
+    min: 0.01,
+    dated: true,
+    help: 'The Elpitiya norm: 1 ha takes 2 people, so one person covers 0.5 ha for the daily wage.'
+  },
+  {
+    key: 'cm_extra_ha',
+    label: 'Manual spray: pay for each hectare beyond the norm',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'LKR/ha',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'What a person is paid for every extra hectare after the norm area (1,500 for each extra 0.5 ha is 3,000 per ha). A person covering 2 ha gets the wage + 1.5 ha x this rate.'
+  },
+  {
+    key: 'cd_workers',
+    label: 'Drone day: EPP helpers with the drone team',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'people',
+    def: 1,
+    min: 0,
+    dated: true,
+    help: 'How many EPP workers go with the drone team on a drone spray day (paid the daily wage above). The office can change it for one day on the Drone days screen. The drone charge itself is the "Drone cost per ha" rate under Cost rates.'
+  },
+  {
+    key: 'cd_km_per_l',
+    label: 'Drone day: fuel consumption of the vehicle',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'km/litre',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'Kilometres the vehicle that takes the drone team drives on one litre.'
+  },
+  {
+    key: 'cd_fuel_price',
+    label: 'Drone day: fuel price',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'LKR/litre',
+    def: 0,
+    min: 0,
+    dated: true
+  },
+  {
+    key: 'cd_default_km',
+    label: 'Drone day: usual distance of the vehicle',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'km',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'Used for a drone day until the office enters the real distance (such a day is marked as an estimate).'
+  },
+  {
+    key: 'lf_kg_per_worker',
+    label: 'Green leaf one worker plucks in a day',
+    group: 'Daily cost model',
+    type: 'number',
+    unit: 'kg/day',
+    def: 20,
+    min: 0,
+    dated: true,
+    help: 'The norm used for the green leaf capacity that workers freed from spraying could add.'
+  },
   // --- Cost rates (dated)
   {
     key: 'drone_cost_basis',
@@ -1581,6 +1688,344 @@ function checkData_() {
       check(ctx, rep);
     });
     return { problems: rep.problems(), warnings: rep.warnings(), counts: ctx.counts };
+  });
+}
+
+// ---- DayCosts.gs
+/** The DAILY COST MODEL: what one day of foliar spraying cost, in three scenarios, and how many workers and how much green leaf it freed.
+ *
+ *  For a day the app knows the hectares sprayed by drone and by hand, and the men of the manual crews. From them:
+ *   - MEN PER HECTARE (manual) = that day's manual men / that day's manual hectares. When nobody sprayed by hand that day, the most recent EARLIER day that had manual spraying is used.
+ *   - The workers a given area would need by hand = hectares x men per hectare.
+ *   - Green leaf capacity = workers x the leaf norm of one worker (kg per day) (a capacity: it becomes leaf only when those people really pluck).
+ *
+ *  THREE SCENARIOS, each with its cost parts, its workers and its leaf:
+ *    actual      = what really happened that day (the drone area by drone, the manual area by hand);
+ *    all_manual  = the whole area sprayed by hand (workers = total ha x men per ha);
+ *    all_drone   = the whole area sprayed by drone.
+ *
+ *  MANUAL PAY (Elpitiya norm): a person who covers up to the norm area (0.5 ha: two people per hectare) gets the daily wage whatever the hours; every hectare beyond the norm pays
+ *  the extra rate per ha. A crew of n people on h ha: each covers h / n; pay = n x (wage + max(0, h/n - norm) x extra rate per ha).
+ *  DRONE DAY: charge per ha x ha + EPP workers x their daily wage + fuel (distance / km per litre x price per litre). The workers and the distance belong to the DAY (one vehicle trip, one
+ *  helper), not to each event; the distance is entered by the office (DroneDays) and until then a default distance is used (marked as an estimate).
+ *  Every cost part says whether EPP supplies it (the helper's wage, the fuel), so a screen can show "what if CAFT supplied it".
+ *  The foliar compounds are a separate MATERIAL part (kg of each compound x its price that day), the same per hectare whichever way the area is sprayed unless the day shows otherwise.
+ */
+
+const SCENARIO_LABELS = {
+  actual: 'What actually happened',
+  all_manual: 'If all of it was sprayed by hand',
+  all_drone: 'If all of it was sprayed by drone'
+};
+
+/** The pay of a manual crew of `persons` people on `ha` hectares (persons may be a fraction when it is only a "how many would be needed" figure). */
+function manualPay_(persons, ha, p) {
+  if (!(persons > 0) || !(ha > 0)) return { wages: 0, extra: 0, total: 0 };
+  const extraHa = Math.max(0, ha / persons - p.cm_norm_ha);
+  const wages = persons * p.cm_wage_day,
+    extra = persons * extraHa * p.cm_extra_ha;
+  return { wages: wages, extra: extra, total: wages + extra };
+}
+
+/** The manual men and hectares of every day that has manual spraying: {date: {men, ha}}. */
+function manualDays_(events) {
+  const out = {};
+  events.forEach(function (e) {
+    if (e.method !== 'Manual') return;
+    const d = out[e.date] || (out[e.date] = { men: 0, ha: 0 });
+    d.men += Number(e.men) || 0;
+    d.ha += Number(e.total_ha) || 0;
+  });
+  return out;
+}
+
+/** Men per hectare to use for a day: its own manual spraying, else the latest earlier day that had some. {value, source, from} or null. */
+function menPerHa_(date, mdays) {
+  const own = mdays[date];
+  if (own && own.ha > 0 && own.men > 0) return { value: own.men / own.ha, source: 'today', from: date };
+  let best = '';
+  Object.keys(mdays).forEach(function (d) {
+    if (d < date && mdays[d].ha > 0 && mdays[d].men > 0 && d > best) best = d;
+  });
+  return best ? { value: mdays[best].men / mdays[best].ha, source: 'earlier', from: best } : null;
+}
+
+/** The drone day record of a date (workers, km) or the defaults. */
+function droneDayOf_(date, p) {
+  const row = dbAll_(SHEETS.DRONE_DAYS).filter(function (r) {
+    return r.date === date && r.status === 'Active';
+  })[0];
+  const km = row && row.km !== '' ? Number(row.km) : null,
+    workers = row && row.workers !== '' ? Number(row.workers) : null;
+  const useKm = km === null ? p.cd_default_km : km,
+    useWorkers = workers === null ? p.cd_workers : workers;
+  return {
+    km: useKm,
+    km_estimated: km === null,
+    workers: useWorkers,
+    workers_estimated: workers === null,
+    litres: p.cd_km_per_l > 0 ? useKm / p.cd_km_per_l : 0,
+    entered_by: row ? row.entered_by : '',
+    note: row ? row.note : ''
+  };
+}
+
+/** A scenario from the area sprayed by hand (manual: {persons, ha, pay}: the pay worked out crew by crew, or from the whole group when not given) and by drone (ha), with the day's drone-day facts and the material cost. */
+function scenario_(key, manual, droneHa, dd, p, charge, material) {
+  const parts = [];
+  const pay = manual.pay || manualPay_(manual.persons, manual.ha, p);
+  const add = function (k, label, method, amount, epp) {
+    parts.push({ key: k, label: label, method: method, amount: round_(amount, 2), epp: !!epp });
+  };
+  if (manual.ha > 0) {
+    add('manual_wages', 'Daily wages of the spray crew', 'Manual', pay.wages, true);
+    add('manual_extra', 'Extra pay for hectares beyond the norm', 'Manual', pay.extra, true);
+  }
+  const droneDay = droneHa > 0;
+  if (droneDay) {
+    add('drone_charge', 'Drone charge (per hectare)', 'Drone', droneHa * charge, false);
+    add('drone_helper', 'EPP helper with the drone (daily wage)', 'Drone', dd.workers * p.cm_wage_day, true);
+    add('drone_fuel', 'Fuel for the vehicle', 'Drone', dd.litres * p.cd_fuel_price, true);
+  }
+  add('material', 'Foliar compounds (material)', '', material, false);
+  const operating = parts
+    .filter(function (x) {
+      return x.key !== 'material';
+    })
+    .reduce(function (t, x) {
+      return t + x.amount;
+    }, 0);
+  const total = operating + round_(material, 2);
+  const ha = manual.ha + droneHa;
+  const sum = function (method) {
+    return parts
+      .filter(function (x) {
+        return x.method === method;
+      })
+      .reduce(function (t, x) {
+        return t + x.amount;
+      }, 0);
+  };
+  return {
+    key: key,
+    label: SCENARIO_LABELS[key],
+    manual_ha: round_(manual.ha, 3),
+    drone_ha: round_(droneHa, 3),
+    ha: round_(ha, 3),
+    parts: parts,
+    operating_cost: round_(operating, 2),
+    cost: round_(total, 2),
+    per_ha: ha > 0 ? round_(total / ha, 2) : 0,
+    operating_per_ha: ha > 0 ? round_(operating / ha, 2) : 0,
+    manual: { ha: round_(manual.ha, 3), cost: round_(sum('Manual'), 2), per_ha: manual.ha > 0 ? round_(sum('Manual') / manual.ha, 2) : 0 },
+    drone: { ha: round_(droneHa, 3), cost: round_(sum('Drone'), 2), per_ha: droneHa > 0 ? round_(sum('Drone') / droneHa, 2) : 0 },
+    persons: round_(manual.persons, 2),
+    helpers: droneDay ? dd.workers : 0,
+    persons_total: round_(manual.persons + (droneDay ? dd.workers : 0), 2)
+  };
+}
+
+/** The three scenarios of one day. */
+function dayCosts_(date, events, mdays) {
+  const p = getParams_(date),
+    rates = costRates_()(date);
+  const day = events.filter(function (e) {
+    return e.date === date;
+  });
+  let droneHa = 0,
+    manHa = 0,
+    manMen = 0,
+    matDrone = 0,
+    matManual = 0,
+    droneEv = 0,
+    manEv = 0;
+  day.forEach(function (e) {
+    const ha = Number(e.total_ha) || 0,
+      mat = foliarCost_(e, rates);
+    if (e.method === 'Drone') {
+      droneHa += ha;
+      matDrone += mat;
+      droneEv++;
+    } else if (e.method === 'Manual') {
+      manHa += ha;
+      manMen += Number(e.men) || 0;
+      matManual += mat;
+      manEv++;
+    }
+  });
+  const totalHa = droneHa + manHa,
+    ref = menPerHa_(date, mdays),
+    dd = droneDayOf_(date, p);
+  // the manual pay of what really happened: crew by crew (each manual event is one crew's work of the day)
+  const actualManual = { persons: 0, ha: 0, pay: { wages: 0, extra: 0, total: 0 } };
+  day.forEach(function (e) {
+    if (e.method !== 'Manual') return;
+    const men = Number(e.men) || 0,
+      ha = Number(e.total_ha) || 0,
+      pay = manualPay_(men, ha, p);
+    actualManual.persons += men;
+    actualManual.ha += ha;
+    actualManual.pay.wages += pay.wages;
+    actualManual.pay.extra += pay.extra;
+    actualManual.pay.total += pay.total;
+  });
+  const matPerHa = totalHa > 0 ? (matDrone + matManual) / totalHa : 0;
+  const matOf = function (method) {
+    if (method === 'Drone' && droneHa > 0) return matDrone / droneHa;
+    if (method === 'Manual' && manHa > 0) return matManual / manHa;
+    return matPerHa;
+  };
+  const warnings = [];
+  const need = function (key, label) {
+    if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, Daily cost model)');
+  };
+  need('cm_wage_day', 'The daily wage');
+  need('cm_extra_ha', 'The extra pay per hectare');
+  if (droneHa > 0 || totalHa > 0) need('drone_rate_per_ha', 'The drone charge per hectare');
+  if (droneHa > 0) {
+    need('cd_km_per_l', 'The fuel consumption');
+    need('cd_fuel_price', 'The fuel price');
+  }
+  const out = { date: date, facts: {}, scenarios: [], warnings: warnings };
+  const actual = scenario_('actual', actualManual, droneHa, dd, p, p.drone_rate_per_ha, matDrone + matManual);
+  out.scenarios.push(actual);
+  // all by hand: how many workers the whole area would need
+  const menNeeded = ref ? totalHa * ref.value : null;
+  if (menNeeded !== null && totalHa > 0) {
+    out.scenarios.push(scenario_('all_manual', { persons: menNeeded, ha: totalHa }, 0, dd, p, p.drone_rate_per_ha, totalHa * matOf('Manual')));
+  } else
+    out.scenarios.push({
+      key: 'all_manual',
+      label: SCENARIO_LABELS.all_manual,
+      unavailable: totalHa > 0 ? 'No manual spraying has been recorded yet, so the men per hectare are not known.' : 'No spraying this day.'
+    });
+  // all by drone
+  out.scenarios.push(
+    totalHa > 0
+      ? scenario_('all_drone', { persons: 0, ha: 0 }, totalHa, dd, p, p.drone_rate_per_ha, totalHa * matOf('Drone'))
+      : { key: 'all_drone', label: SCENARIO_LABELS.all_drone, unavailable: 'No spraying this day.' }
+  );
+  // workers saved and green leaf, against the all-manual baseline and against what happened
+  const base = out.scenarios[1].unavailable ? null : out.scenarios[1].persons_total,
+    act = actual.persons_total;
+  out.scenarios.forEach(function (s) {
+    if (s.unavailable) return;
+    s.saved_persons = base === null ? null : round_(base - s.persons_total, 2);
+    s.leaf_added_kg = base === null ? null : round_((base - s.persons_total) * p.lf_kg_per_worker, 1);
+    s.leaf_vs_actual_kg = round_((act - s.persons_total) * p.lf_kg_per_worker, 1);
+  });
+  out.facts = {
+    drone_ha: round_(droneHa, 3),
+    manual_ha: round_(manHa, 3),
+    total_ha: round_(totalHa, 3),
+    drone_events: droneEv,
+    manual_events: manEv,
+    manual_men: manMen,
+    men_per_ha: ref ? round_(ref.value, 3) : null,
+    men_per_ha_source: ref ? ref.source : '',
+    men_per_ha_from: ref ? ref.from : '',
+    men_needed_by_hand: menNeeded === null ? null : round_(menNeeded, 2),
+    drone_area_men_needed: ref ? round_(droneHa * ref.value, 2) : null, // the workers the drone area alone would have needed by hand
+    drone_area_leaf_kg: ref ? round_(droneHa * ref.value * p.lf_kg_per_worker, 1) : null, // and the green leaf those workers could pluck (gross: the EPP helper of the drone is not taken off)
+    leaf_kg_per_worker: p.lf_kg_per_worker
+  };
+  out.drone_day = droneHa > 0 ? dd : null;
+  return out;
+}
+/** Daily comparison screen: the three scenarios of one day. */
+function api_dayCosts(token, date) {
+  return wrap_(function () {
+    authz_(token, ['monitor.daily']);
+    const d = String(date || todayStr_());
+    if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
+    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+      return e.status === 'Active' && isDate_(e.date);
+    });
+    return dayCosts_(d, events, manualDays_(events));
+  });
+}
+
+/** Drone days (office entry): the recent days with drone spraying, with the distance and helpers entered for them. */
+function api_listDroneDays(token) {
+  return wrap_(function () {
+    authz_(token, ['cost.dronedays']);
+    const p = getParams_(todayStr_());
+    const days = {};
+    dbAll_(SHEETS.SPRAY_EVENTS).forEach(function (e) {
+      if (e.status !== 'Active' || e.method !== 'Drone' || !isDate_(e.date)) return;
+      const d = days[e.date] || (days[e.date] = { date: e.date, ha: 0, events: 0 });
+      d.ha += Number(e.total_ha) || 0;
+      d.events++;
+    });
+    const rows = {};
+    dbAll_(SHEETS.DRONE_DAYS).forEach(function (r) {
+      if (r.status === 'Active') rows[r.date] = r;
+    });
+    const list = Object.keys(days)
+      .sort()
+      .reverse()
+      .slice(0, 120)
+      .map(function (k) {
+        const r = rows[k];
+        return {
+          date: k,
+          ha: round_(days[k].ha, 3),
+          events: days[k].events,
+          km: r && r.km !== '' ? Number(r.km) : null,
+          workers: r && r.workers !== '' ? Number(r.workers) : null,
+          note: r ? r.note : '',
+          entered_by: r ? r.entered_by : '',
+          entered_at: r ? r.entered_at : ''
+        };
+      });
+    return { days: list, default_km: p.cd_default_km, default_workers: p.cd_workers, today: todayStr_() };
+  });
+}
+
+/** Save the distance (and, when different from the usual, the number of EPP helpers) of one drone day. Blank = use the default again. */
+function api_saveDroneDay(token, q) {
+  return wrap_(function () {
+    const c = authz_(token, ['cost.dronedays']);
+    q = q || {};
+    const date = String(q.date || '');
+    if (!isDate_(date)) fail_('Choose the date.', 'VALIDATION');
+    if (date > todayStr_()) fail_('That day has not come yet.', 'VALIDATION');
+    const km = q.km === '' || q.km === null || q.km === undefined ? '' : cleanNum_(q.km, 'Distance (km)', { min: 0, max: 2000 });
+    const workers = q.workers === '' || q.workers === null || q.workers === undefined ? '' : cleanNum_(q.workers, 'EPP helpers', { min: 0, max: 20 });
+    const note = cleanText_(q.note, 200, 'Note', false);
+    return withLock_(function () {
+      const hasDrone = dbAll_(SHEETS.SPRAY_EVENTS).some(function (e) {
+        return e.status === 'Active' && e.method === 'Drone' && e.date === date;
+      });
+      if (!hasDrone) fail_('There is no drone spray event on ' + date + '.', 'VALIDATION');
+      const now = nowIso_();
+      const old = dbAll_(SHEETS.DRONE_DAYS).filter(function (r) {
+        return r.date === date && r.status === 'Active';
+      })[0];
+      let id;
+      if (old) {
+        id = old.day_id;
+        dbUpdate_(SHEETS.DRONE_DAYS, old._row, { km: km, workers: workers, note: note, edited_by: c.user.username, edited_at: now });
+      } else {
+        id = newId_('DDY');
+        dbAppend_(SHEETS.DRONE_DAYS, [
+          {
+            day_id: id,
+            date: date,
+            km: km,
+            workers: workers,
+            note: note,
+            status: 'Active',
+            entered_by: c.user.username,
+            entered_at: now,
+            edited_by: '',
+            edited_at: ''
+          }
+        ]);
+      }
+      audit_(c.user.username, 'DRONE_DAY_SAVE', 'drone_day', id, { date: date, km: km, workers: workers });
+      return { day_id: id };
+    });
   });
 }
 
@@ -6255,7 +6700,7 @@ function sheet_(name) {
 }
 
 /** Sheets that were added after the first release: made on first use, so nobody has to run setupApp() just for them. */
-const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG];
+const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS];
 
 /** Plain-text format for the text columns of a sheet: stops Sheets turning dates, months and ids into other types or evaluating '=...'. */
 function formatTextColumns_(sh, name) {
