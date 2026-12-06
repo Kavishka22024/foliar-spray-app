@@ -851,7 +851,7 @@ const TASKS = [
     id: 'params.manage',
     group: 'Administration',
     label: 'Parameters and rates',
-    desc: 'Drone, manual and foliar material cost settings, green leaf price, experiment windows and entry limits.'
+    desc: 'Drone, manual and foliar material cost settings, plucking norm, made tea outturn and NSA, experiment windows and entry limits.'
   },
   { id: 'users.manage', group: 'Administration', label: 'Users', sensitive: true, desc: 'Create users, assign fields to AFOs, reset passwords.' },
   {
@@ -884,27 +884,6 @@ function expandTasks_(list) {
 const PARAMS = [
   // --- Drone spray cost calculation (dated): only what concerns drone spraying
   {
-    key: 'drone_cost_basis',
-    label: 'Drone cost basis',
-    group: 'Drone spray cost calculation',
-    type: 'enum',
-    options: ['per_hour', 'per_ha'],
-    def: 'per_hour',
-    dated: true,
-    help: 'per_ha: the drone is paid per hectare sprayed, cost = ha sprayed x the per-ha charge. per_hour: cost = drones x hours x the hourly rate.'
-  },
-  {
-    key: 'drone_rate_per_hour',
-    label: 'Drone cost per drone-hour',
-    group: 'Drone spray cost calculation',
-    type: 'number',
-    unit: 'LKR/hr',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'All-in rate (owned) or hire rate, including the pilot. Used when basis is per_hour.'
-  },
-  {
     key: 'drone_rate_per_ha',
     label: 'Drone cost per ha',
     group: 'Drone spray cost calculation',
@@ -913,22 +892,11 @@ const PARAMS = [
     def: 0,
     min: 0,
     dated: true,
-    help: 'What the drone charges for one hectare sprayed (pilot and machine included). Used when the basis is per_ha.'
-  },
-  {
-    key: 'cd_workers',
-    label: 'Drone day: EPP helpers with the drone team',
-    group: 'Drone spray cost calculation',
-    type: 'number',
-    unit: 'people',
-    def: 1,
-    min: 0,
-    dated: true,
-    help: 'How many EPP workers go with the drone team on a drone spray day (paid the daily wage set under Manual spray cost calculation). The office can change it for one day on the Drone days screen. The drone charge itself is the "Drone cost per ha" rate above.'
+    help: 'What the drone charges for one hectare sprayed (pilot and machine included). The cost of a drone spray = hectares sprayed x this rate.'
   },
   {
     key: 'cd_km_per_l',
-    label: 'Drone day: fuel consumption of the vehicle',
+    label: 'Fuel consumption of the vehicle',
     group: 'Drone spray cost calculation',
     type: 'number',
     unit: 'km/litre',
@@ -939,83 +907,94 @@ const PARAMS = [
   },
   {
     key: 'cd_fuel_price',
-    label: 'Drone day: fuel price',
+    label: 'Fuel price',
     group: 'Drone spray cost calculation',
     type: 'number',
     unit: 'LKR/litre',
     def: 0,
     min: 0,
-    dated: true
+    dated: true,
+    help: 'Fuel cost of a drone day = km driven / km per litre x this price.'
+  },
+  {
+    key: 'cd_helper_wage',
+    label: 'Mixing and helping worker: daily wage',
+    group: 'Drone spray cost calculation',
+    type: 'number',
+    unit: 'LKR/day',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'What one EPP worker who goes with the drone team (mixing and helping) is paid for a drone day. The number of helpers and the km driven are entered by the Field Officer in the drone report.'
+  },
+  {
+    key: 'cd_workers',
+    label: 'Fallback: helpers with the drone team',
+    group: 'Drone spray cost calculation',
+    type: 'number',
+    unit: 'people',
+    def: 1,
+    min: 0,
+    dated: true,
+    help: 'Used only for a drone day whose report does not say how many helpers went. The office can also change it for one day on the Drone days screen.'
   },
   {
     key: 'cd_default_km',
-    label: 'Drone day: usual distance of the vehicle',
+    label: 'Fallback: usual distance of the vehicle',
     group: 'Drone spray cost calculation',
     type: 'number',
     unit: 'km',
     def: 0,
     min: 0,
     dated: true,
-    help: 'Used for a drone day until the office enters the real distance (such a day is marked as an estimate).'
+    help: 'Used only for a drone day whose report does not give the km driven (such a day is marked as an estimate).'
   },
   // --- Manual spray cost calculation (dated): only what concerns manual spraying
   {
     key: 'cm_wage_day',
-    label: 'Manual spray: daily wage of one person',
+    label: 'Daily wage of one worker',
     group: 'Manual spray cost calculation',
     type: 'number',
     unit: 'LKR/day',
     def: 0,
     min: 0,
     dated: true,
-    help: 'What one person is paid for a day of spraying whatever the hours, up to the norm area below. Also the wage of the EPP helper who goes with the drone.'
+    help: 'Paid to a worker who completes the area below, whatever the hours.'
   },
   {
     key: 'cm_norm_ha',
-    label: 'Manual spray: area one person covers for the daily wage',
+    label: 'Area a worker must complete to earn the daily wage',
     group: 'Manual spray cost calculation',
     type: 'number',
     unit: 'ha',
     def: 0.5,
     min: 0.01,
     dated: true,
-    help: 'The Elpitiya norm: 1 ha takes 2 people, so one person covers 0.5 ha for the daily wage.'
+    help: 'The Elpitiya norm: 2 workers for 1 ha, so each worker covers 0.5 ha for the daily wage.'
   },
   {
-    key: 'cm_extra_ha',
-    label: 'Manual spray: pay for each hectare beyond the norm',
+    key: 'cm_extra_block_ha',
+    label: 'Overtime: size of one extra block of area',
     group: 'Manual spray cost calculation',
     type: 'number',
-    unit: 'LKR/ha',
+    unit: 'ha',
+    def: 0.5,
+    min: 0.01,
+    dated: true,
+    help: 'After the norm area, a worker who keeps working is paid for every further block of this size.'
+  },
+  {
+    key: 'cm_extra_block_pay',
+    label: 'Overtime: pay for each extra block',
+    group: 'Manual spray cost calculation',
+    type: 'number',
+    unit: 'LKR',
     def: 0,
     min: 0,
     dated: true,
-    help: 'What a person is paid for every extra hectare after the norm area (1,500 for each extra 0.5 ha is 3,000 per ha). A person covering 2 ha gets the wage + 1.5 ha x this rate.'
-  },
-  {
-    key: 'worker_rate_per_hour',
-    label: 'Manual labour cost per man-hour',
-    group: 'Manual spray cost calculation',
-    type: 'number',
-    unit: 'LKR/hr',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'Day wage divided by paid hours per day.'
-  },
-  {
-    key: 'lf_kg_per_worker',
-    label: 'Green leaf one worker plucks in a day',
-    group: 'Manual spray cost calculation',
-    type: 'number',
-    unit: 'kg/day',
-    def: 20,
-    min: 0,
-    dated: true,
-    help: 'The norm used for the green leaf capacity that workers freed from spraying could add.'
+    help: 'Paid for every extra block after the norm (1,500 for every extra 0.5 ha). A part of a block is paid in proportion: 0.7 ha beyond the norm = 0.7 / 0.5 x 1,500 = 2,100.'
   },
   // --- Foliar spray material cost calculation (dated): common to both methods
-  { key: 'product_name', label: 'Spray product', group: 'Foliar spray material cost calculation', type: 'text', def: 'ZnSO4', dated: false },
   {
     key: 'price_zinc_per_kg',
     label: 'Zinc price per kg',
@@ -1067,51 +1046,42 @@ const PARAMS = [
     min: 0,
     dated: true
   },
+  // --- Other parameters (dated): green leaf and made tea
   {
-    key: 'product_unit_price',
-    label: 'Foliar price per kg (older events, one total kg)',
-    group: 'Foliar spray material cost calculation',
+    key: 'lf_kg_per_worker',
+    label: 'Plucking norm: green leaf one worker plucks in a day',
+    group: 'Other parameters',
+    type: 'number',
+    unit: 'kg/day',
+    def: 20,
+    min: 0,
+    dated: true,
+    help: 'The norm used for the green leaf capacity that workers freed from spraying could add.'
+  },
+  {
+    key: 'mt_outturn',
+    label: 'Made tea outturn',
+    group: 'Other parameters',
+    type: 'number',
+    unit: 'kg made tea per kg green leaf',
+    def: 0.24,
+    min: 0.01,
+    max: 1,
+    dated: true,
+    help: 'How much made tea 1 kg of green leaf makes: 0.24 means 100 kg of green leaf make 24 kg of made tea. With the NSA below it gives the value of green leaf.'
+  },
+  {
+    key: 'nsa_per_kg',
+    label: 'NSA: value of 1 kg of made tea',
+    group: 'Other parameters',
     type: 'number',
     unit: 'LKR/kg',
-    def: 0,
+    def: 1200,
     min: 0,
     dated: true,
-    help: 'Only for spray events recorded before the four compounds were entered separately (they have one total kg). New events are priced compound by compound with the prices above.'
+    help: 'Net sale average: what 1 kg of made tea is worth. Green leaf is valued at outturn x NSA per kg (0.24 x 1,200 = 288 LKR per kg of green leaf).'
   },
-  {
-    key: 'standard_dose_per_ha',
-    label: 'Standard product dose per ha',
-    group: 'Foliar spray material cost calculation',
-    type: 'number',
-    unit: 'kg/ha',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'Same for both methods. TRI ZnSO4: 1.5 or 2.75 kg/ha per application.'
-  },
-  // --- the other settings
-  {
-    key: 'gl_price_per_kg',
-    label: 'Green leaf price',
-    group: 'Revenue',
-    type: 'number',
-    unit: 'LKR/kg',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'The price of one kg of green leaf. Used for the yield revenue per ha on the Experiment monitoring screen (kg plucked on a day x the price of that day).'
-  },
-  {
-    key: 'gl_variable_cost_per_kg',
-    label: 'Variable cost per extra kg of green leaf',
-    group: 'Revenue',
-    type: 'number',
-    unit: 'LKR/kg',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'Plucking, transport and handling of extra leaf.'
-  },
+  // --- the operating settings (not cost settings)
   { key: 'experiment_name', label: 'Experiment name', group: 'Experiment', type: 'text', def: APP_NAME, dated: false },
   { key: 'experiment_start', label: 'Experiment start date', group: 'Experiment', type: 'date', def: '', dated: false },
   { key: 'experiment_end', label: 'Experiment end date (blank = open-ended)', group: 'Experiment', type: 'date', def: '', dated: false },
@@ -1634,7 +1604,7 @@ function checkPricing_(c, rep) {
       return e.method === 'Drone';
     }),
     function (r) {
-      return r.basis === 'per_ha' ? r.drone_ha : r.drone_hr;
+      return r.drone_ha;
     },
     'drone events on a day with no drone charge in force (their labour counts as 0)'
   );
@@ -1643,18 +1613,18 @@ function checkPricing_(c, rep) {
       return e.method === 'Manual';
     }),
     function (r) {
-      return r.worker;
+      return r.mp.cm_wage_day;
     },
-    'manual events on a day with no man-hour rate in force (their labour counts as 0)'
+    'manual events on a day with no daily wage in force (their labour counts as 0)'
   );
   none(
     act.filter(function (e) {
       return !mixOf_(e);
     }),
     function (r) {
-      return r.price;
+      return r.compound.Zinc;
     },
-    'older spray events (one total kg) on a day with no foliar price in force (their foliar cost counts as 0)'
+    'older spray events (one total kg) on a day with no Zinc price in force (their foliar cost counts as 0)'
   );
   const noPrice = act.filter(function (e) {
     return mixOf_(e) && foliarUnpriced_(e, rateAt(e.date));
@@ -1673,7 +1643,7 @@ function checkPricing_(c, rep) {
     function (r) {
       return r.gl;
     },
-    'plucking records on a day with no green leaf price in force (their revenue counts as 0)'
+    'plucking records on a day with no made tea outturn or NSA in force (their revenue counts as 0)'
   );
 }
 
@@ -1763,7 +1733,7 @@ function checkData_() {
  *    all_drone   = the whole area sprayed by drone.
  *
  *  MANUAL PAY (Elpitiya norm): a person who covers up to the norm area (0.5 ha: two people per hectare) gets the daily wage whatever the hours; every hectare beyond the norm pays
- *  the extra rate per ha. A crew of n people on h ha: each covers h / n; pay = n x (wage + max(0, h/n - norm) x extra rate per ha).
+ *  the overtime rate (the pay of one extra block / the block size, pro rata). A crew of n people on h ha: each covers h / n; pay = n x (wage + max(0, h/n - norm) x extra rate per ha).
  *  DRONE DAY: charge per ha x ha + EPP workers x their daily wage + fuel (distance / km per litre x price per litre). The workers and the distance belong to the DAY (one vehicle trip, one
  *  helper), not to each event; the distance is entered by the office (DroneDays) and until then a default distance is used (marked as an estimate).
  *  Every cost part says whether EPP supplies it (the helper's wage, the fuel), so a screen can show "what if CAFT supplied it".
@@ -1776,12 +1746,17 @@ const SCENARIO_LABELS = {
   all_drone: 'If all of it was sprayed by drone'
 };
 
+/** What a worker is paid for each hectare beyond the norm: the pay of one overtime block / the size of the block (1,500 per 0.5 ha = 3,000 per ha). */
+function extraRatePerHa_(p) {
+  return p.cm_extra_block_ha > 0 ? p.cm_extra_block_pay / p.cm_extra_block_ha : 0;
+}
+
 /** The pay of a manual crew of `persons` people on `ha` hectares (persons may be a fraction when it is only a "how many would be needed" figure). */
 function manualPay_(persons, ha, p) {
   if (!(persons > 0) || !(ha > 0)) return { wages: 0, extra: 0, total: 0 };
   const extraHa = Math.max(0, ha / persons - p.cm_norm_ha);
   const wages = persons * p.cm_wage_day,
-    extra = persons * extraHa * p.cm_extra_ha;
+    extra = persons * extraHa * extraRatePerHa_(p); // overtime is paid pro rata: the block pay per block size, for every ha beyond the norm
   return { wages: wages, extra: extra, total: wages + extra };
 }
 
@@ -1880,7 +1855,7 @@ function scenario_(key, manual, droneHa, dd, p, charge, material) {
   const droneDay = droneHa > 0;
   if (droneDay) {
     add('drone_charge', 'Drone charge (per hectare)', 'Drone', droneHa * charge, false);
-    add('drone_helper', 'EPP helper with the drone (daily wage)', 'Drone', dd.workers * p.cm_wage_day, true);
+    add('drone_helper', 'EPP helper with the drone (daily wage)', 'Drone', dd.workers * p.cd_helper_wage, true);
     add('drone_fuel', 'Fuel for the vehicle', 'Drone', dd.litres * p.cd_fuel_price, true);
   }
   add('material', 'Foliar compounds (material)', '', material, false);
@@ -1977,9 +1952,10 @@ function dayCosts_(date, events, mdays) {
     if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, ' + paramDef_(key).group + ')');
   };
   need('cm_wage_day', 'The daily wage');
-  need('cm_extra_ha', 'The extra pay per hectare');
+  need('cm_extra_block_pay', 'The overtime pay');
   if (droneHa > 0 || totalHa > 0) need('drone_rate_per_ha', 'The drone charge per hectare');
   if (droneHa > 0) {
+    need('cd_helper_wage', 'The drone helper wage');
     need('cd_km_per_l', 'The fuel consumption');
     need('cd_fuel_price', 'The fuel price');
   }
@@ -4164,8 +4140,8 @@ function roundsTimeline_(type, q, c) {
 /** Experiment monitoring: what the charts need, for ALL time. One row per day that has spray events or plucking, with each method's totals of that day:
  *  kg of foliar applied, ha covered, hours worked (and unit-hours = hours x men or drones), the number of events, and the green leaf plucked (leaf_kg from
  *  leaf_ha, by the method of the part of the field it came from). The charts add these up per day, month, year or all time and divide: foliar kg per ha (Foliar
- *  saving), ha per hour (Work speed), foliar material cost per ha (Material cost saving: kg applied x the dated price per kg), spraying labour cost per ha (Labour cost saving: hours x men x the man-hour rate, or hours x drones x the drone-hour rate, from the Admin's
- *  dated cost parameters) green leaf kg per ha (Leaf yield) and the revenue from the green leaf per ha (Yield revenue: kg plucked x the dated green leaf price per kg). Net margin is worked out on the screen from the SUMS of a period, never per day: (revenue - labour and foliar cost) / the land of the method, so the response also carries each method's land (ha) and the first day both kinds of data exist. A spray event is always one method, so a field sprayed partly by drone and
+ *  saving), ha per hour (Work speed), foliar material cost per ha (Material cost saving: kg applied x the dated price per kg), spraying labour cost per ha (Labour cost saving: the crew's pay by the manual pay rule, or ha x the drone charge, from the Admin's
+ *  dated cost parameters) green leaf kg per ha (Leaf yield) and the revenue from the green leaf per ha (Yield revenue: kg plucked x the value of a kg of green leaf = made tea outturn x NSA of that day). Net margin is worked out on the screen from the SUMS of a period, never per day: (revenue - labour and foliar cost) / the land of the method, so the response also carries each method's land (ha) and the first day both kinds of data exist. A spray event is always one method, so a field sprayed partly by drone and
  *  partly by hand simply counts on both sides, each with its own events. */
 function expCell_() {
   return { kg: 0, ha: 0, hours: 0, unit_hours: 0, events: 0, cost: 0, mat_cost: 0, leaf_kg: 0, leaf_ha: 0, leaf_n: 0, leaf_rev: 0 };
@@ -4186,12 +4162,16 @@ function costRates_() {
     return (
       memo[date] ||
       (memo[date] = {
-        basis: pick('drone_cost_basis', date),
-        worker: Number(pick('worker_rate_per_hour', date)) || 0,
-        drone_hr: Number(pick('drone_rate_per_hour', date)) || 0,
         drone_ha: Number(pick('drone_rate_per_ha', date)) || 0,
-        price: Number(pick('product_unit_price', date)) || 0,
-        gl: Number(pick('gl_price_per_kg', date)) || 0,
+        // the manual pay rule of that day (daily wage, norm area, overtime block)
+        mp: {
+          cm_wage_day: Number(pick('cm_wage_day', date)) || 0,
+          cm_norm_ha: Number(pick('cm_norm_ha', date)) || 0,
+          cm_extra_block_ha: Number(pick('cm_extra_block_ha', date)) || 0,
+          cm_extra_block_pay: Number(pick('cm_extra_block_pay', date)) || 0
+        },
+        // green leaf is valued at the made tea outturn x the NSA (kg of made tea per kg of leaf x LKR per kg of made tea)
+        gl: (Number(pick('mt_outturn', date)) || 0) * (Number(pick('nsa_per_kg', date)) || 0),
         compound: Object.keys(COMPOUND_PRICE_KEY).reduce(function (o, name) {
           o[name] = Number(pick(COMPOUND_PRICE_KEY[name], date)) || 0;
           return o;
@@ -4201,27 +4181,26 @@ function costRates_() {
   };
 }
 /** The foliar (material) cost of a spray event or of one field line: the kg of each of its four compounds x the price of that compound on the day (r = the rates of that day). An older
- *  event with one total kg (no compounds) is priced kg x the single foliar price. */
+ *  event with one total kg (no compounds) is priced kg x the Zinc price (the product used before the four compounds were entered). */
 function foliarCost_(rec, r) {
   const mix = mixOf_(rec);
-  if (!mix) return (Number(rec.kg_applied) || 0) * r.price;
+  if (!mix) return (Number(rec.kg_applied) || 0) * r.compound.Zinc;
   let t = 0;
   mix.forEach(function (m) {
     t += m.kg * (r.compound[m.name] || 0);
   });
   return t;
 }
-/** The LABOUR cost of one spray event: manual = hours x men x the cost of a man-hour; drone = hours x drones x the cost of a drone-hour (pilot included), or ha x the cost per ha when the Admin
- *  chose that basis. The foliar product itself is not included: that is the MATERIAL cost, kg applied x the price per kg of that day (see api_expCharts). */
+/** The LABOUR cost of one spray event: manual = the pay of its crew by the manual pay rule (daily wage up to the norm area per worker, overtime beyond it, pro rata); drone = ha x the drone
+ *  charge per ha. The foliar product itself is not included: that is the MATERIAL cost, kg applied x the price per kg of that day (see api_expCharts). */
 function eventCost_(e, r) {
-  const hrs = Number(e.hours) || 0;
-  if (e.method === 'Drone') return r.basis === 'per_ha' ? (Number(e.total_ha) || 0) * r.drone_ha : hrs * (Number(e.drones) || 0) * r.drone_hr;
-  return hrs * (Number(e.men) || 0) * r.worker;
+  if (e.method === 'Drone') return (Number(e.total_ha) || 0) * r.drone_ha;
+  return manualPay_(Number(e.men) || 0, Number(e.total_ha) || 0, r.mp).total;
 }
 /** True when something that was used in this event or line has no price in force on its day (a compound with kg but no price; an older event with one total kg and no single price): its foliar cost would be short or 0. */
 function foliarUnpriced_(rec, r) {
   const mix = mixOf_(rec);
-  if (!mix) return (Number(rec.kg_applied) || 0) > 0 && !(r.price > 0);
+  if (!mix) return (Number(rec.kg_applied) || 0) > 0 && !(r.compound.Zinc > 0);
   return mix.some(function (m) {
     return m.kg > 0 && !(r.compound[m.name] > 0);
   });
@@ -4231,12 +4210,14 @@ function api_expCharts(token, q) {
     authz_(token, ['monitor.experiment']);
     const byDay = {},
       rateAt = costRates_(),
+      evById = {},
       activeEv = {};
     let spraysSeen = 0,
       unpricedSeen = 0;
     dbAll_(SHEETS.SPRAY_EVENTS).forEach(function (e) {
       if (e.status !== 'Active' || METHODS.indexOf(e.method) < 0 || !isDate_(e.date)) return;
       activeEv[e.event_id] = e.method;
+      evById[e.event_id] = e;
       spraysSeen++;
       if (foliarUnpriced_(e, rateAt(e.date))) unpricedSeen++;
       const d = byDay[e.date] || (byDay[e.date] = { date: e.date, Drone: expCell_(), Manual: expCell_() }),
@@ -4302,11 +4283,10 @@ function api_expCharts(token, q) {
       if (l.status !== 'Active' || !m || !isDate_(l.date)) return;
       const r = rateAt(l.date),
         kg = Number(l.kg_applied) || 0,
-        lab = eventCost_(
-          { method: m, hours: Number(l.hours) || 0, men: Number(l.units) || 0, drones: Number(l.units) || 0, total_ha: Number(l.area_ha) || 0 },
-          r
-        ); // a line is its field's share of the event: its hours, its crew (men / drones) and its ha
-      spray.push([l.date, l.field_id, m, round_(kg, 3), round_(Number(l.area_ha) || 0, 3), round_(foliarCost_(l, r), 4), round_(lab, 4)]); // the 6th: the foliar cost of the line = the kg of each of its four compounds x the price of that compound on that day (an older line: its kg x the single price); the 7th: its labour cost (drone: ha x the drone charge; manual: hours x men x the man-hour rate)
+        ev = evById[l.event_id],
+        evHa = ev ? Number(ev.total_ha) || 0 : 0,
+        lab = ev && evHa > 0 ? (eventCost_(ev, r) * (Number(l.area_ha) || 0)) / evHa : 0; // a line is its field's share of the event's labour cost: the event's cost x the line's ha / the event's ha
+      spray.push([l.date, l.field_id, m, round_(kg, 3), round_(Number(l.area_ha) || 0, 3), round_(foliarCost_(l, r), 4), round_(lab, 4)]); // the 6th: the foliar cost of the line = the kg of each of its four compounds x the price of that compound on that day (an older line: its kg x the single price); the 7th: its labour cost (its share of the event's cost: drone = ha x the drone charge; manual = the crew's pay by the manual pay rule)
     });
     // the same for the green leaf: one row per active plucking record (date, field, method of the part plucked, kg, ha plucked, revenue = kg x the green leaf price per kg of that day)
     const leaf = [];
@@ -4333,12 +4313,11 @@ function api_expCharts(token, q) {
       leaf: leaf,
       plots: plots,
       rates_set: {
-        worker: now.worker > 0,
-        drone: now.basis === 'per_ha' ? now.drone_ha > 0 : now.drone_hr > 0,
+        worker: now.mp.cm_wage_day > 0 && now.mp.cm_extra_block_pay > 0,
+        drone: now.drone_ha > 0,
         material: spraysSeen
           ? unpricedSeen === 0
-          : now.price > 0 ||
-            (now.compound.Zinc > 0 && now.compound['Epsom salt'] > 0 && now.compound.Wuxal > 0 && (now.compound.Urea > 0 || now.compound.T65 > 0)),
+          : now.compound.Zinc > 0 && now.compound['Epsom salt'] > 0 && now.compound.Wuxal > 0 && (now.compound.Urea > 0 || now.compound.T65 > 0),
         leaf: now.gl > 0
       },
       days: days
@@ -5173,7 +5152,7 @@ function api_editRecord(token, type, id, patch) {
  *  already covered.
  *  An event is one method only (all Drone or all Manual).
  *  The foliar is a mix of four compounds (Zinc, Epsom salt, Wuxal and Urea or T65, see FoliarPlan.gs): an event stores the kg of each (kg_applied is their sum), and each field line its share
- *  of each, by hectares. An older event (before this) has one total kg and no compounds; it is still read and priced with the single foliar price.
+ *  of each, by hectares. An older event (before this) has one total kg and no compounds; it is still read and priced at the Zinc price.
  *  A round left unfinished for more than the window (Parameters: spray_round_reset_days) is closed as it is and the next
  *  spray event on that part starts a NEW round, so the card in the app starts again from 0% and the events of one round can always be told apart.
  *
@@ -6003,7 +5982,12 @@ function syncEventsOf_(scope) {
   });
   return out;
 }
-const SYNC_PRIVATE_GROUPS = ['Drone spray cost calculation', 'Manual spray cost calculation', 'Foliar spray material cost calculation', 'Revenue']; // parameter groups that hold money
+const SYNC_PRIVATE_GROUPS = [
+  'Drone spray cost calculation',
+  'Manual spray cost calculation',
+  'Foliar spray material cost calculation',
+  'Other parameters'
+]; // parameter groups that hold money
 function syncPrivateKeys_() {
   const out = {};
   PARAMS.forEach(function (d) {
@@ -6802,7 +6786,7 @@ function api_setupStatus(token) {
     dbAll_(SHEETS.PARAMS).forEach(function (p) {
       pk[p.key] = true;
     });
-    const ratesSet = ['worker_rate_per_hour', 'drone_rate_per_hour', 'drone_rate_per_ha', 'gl_price_per_kg'].filter(function (k) {
+    const ratesSet = ['cm_wage_day', 'cm_extra_block_pay', 'drone_rate_per_ha', 'price_zinc_per_kg'].filter(function (k) {
       return pk[k];
     }).length;
     const roleById = {};
@@ -6877,7 +6861,12 @@ function api_setupStatus(token) {
           detail: complete + ' of ' + fields.length + ' fields complete',
           task: 'estate.manage'
         },
-        { label: 'Cost rates and green leaf price entered', done: ratesSet >= 3, detail: ratesSet + ' of 4 key rates set', task: 'params.manage' },
+        {
+          label: 'Cost rates entered (daily wage, overtime pay, drone charge, Zinc price)',
+          done: ratesSet >= 3,
+          detail: ratesSet + ' of 4 key rates set',
+          task: 'params.manage'
+        },
         {
           label: 'Foliar plan entered (kg per ha of Zinc, Epsom salt, Wuxal and Urea or T65)',
           done: plansAll_().length > 0,

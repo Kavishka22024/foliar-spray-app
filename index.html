@@ -15904,11 +15904,13 @@ VIEWS['params.manage'] = function (root) {
   }
   const groupNotes = {
     'Drone spray cost calculation':
-      'Only what concerns drone spraying: the drone charge, the EPP helpers who go with the team and the vehicle that takes it to the field.',
+      'Only what concerns drone spraying: the charge per hectare, the daily wage of the mixing/helping worker, and the fuel of the vehicle that takes the team to the field.',
     'Manual spray cost calculation':
-      'Only what concerns manual spraying: the daily wage, the norm area and the pay beyond it. The same daily wage is paid to the EPP helpers of the drone team.',
+      'Only what concerns manual spraying: the daily wage, the area a worker must complete for it, and the pay for each further block of area (part blocks are paid pro rata).',
     'Foliar spray material cost calculation':
-      'Common to both methods: the price of each compound and the standard dose. The material cost of a spray event is the kg of each compound x its price.'
+      'Common to both methods: the price per kg of each compound. The material cost of a spray event is the kg of each compound x its price.',
+    'Other parameters':
+      'The plucking norm (kg of green leaf a worker plucks in a day), the made tea outturn (kg of made tea from 1 kg of green leaf) and the NSA (value of 1 kg of made tea). Green leaf is valued at outturn x NSA.'
   };
   function refresh() {
     api('api_listParams')
@@ -18796,7 +18798,7 @@ const EXP_MODES = {
     waits: function (r) {
       return !(r.worker && r.drone);
     },
-    waitText: 'The Admin enters the cost of a man-hour and the drone charge under Parameters and rates.',
+    waitText: 'The Admin enters the manual pay (daily wage and overtime) and the drone charge under Parameters and rates.',
     has: function (c) {
       return c.obs > 0;
     },
@@ -18826,7 +18828,7 @@ const EXP_MODES = {
     read: function () {
       return expWinRead('labour cost');
     },
-    help: 'The labour cost of the spraying a method needed, per hectare of land, over the chosen period. Manual spraying costs the hours of each spray event times the men, at the cost of a man-hour. Drone spraying costs the hectares sprayed times the drone charge per hectare (or the hours times the drones at a drone-hour cost, if the Admin chose that); nothing else is counted. The rates are the ones the Admin entered under Parameters and rates as they were on that day. The costs of the period are added up and divided by the land they were spent on, counted once however many times it was sprayed (the smaller of the hectares sprayed and the area of the field part), so a field sprayed twice costs twice as much, and the number grows the longer the period. The foliar itself is not included: see Material cost saving.'
+    help: 'The labour cost of the spraying a method needed, per hectare of land, over the chosen period. Manual spraying costs what its crew is paid: the daily wage for each worker up to the norm area, and the overtime rate for every hectare beyond it. Drone spraying costs the hectares sprayed times the drone charge per hectare; nothing else is counted. The rates are the ones the Admin entered under Parameters and rates as they were on that day. The costs of the period are added up and divided by the land they were spent on, counted once however many times it was sprayed (the smaller of the hectares sprayed and the area of the field part), so a field sprayed twice costs twice as much, and the number grows the longer the period. The foliar itself is not included: see Material cost saving.'
   },
   mat: {
     name: 'Material cost saving',
@@ -18902,7 +18904,7 @@ const EXP_MODES = {
     waits: function (r) {
       return !(r.worker && r.drone && r.material);
     },
-    waitText: 'The Admin enters the cost of a man-hour, the drone charge and the price of one kg of foliar under Parameters and rates.',
+    waitText: 'The Admin enters the manual pay, the drone charge and the price of each foliar compound under Parameters and rates.',
     has: function (c) {
       return c.obs > 0;
     },
@@ -18937,7 +18939,7 @@ const EXP_MODES = {
     read: function () {
       return expWinRead('total cost');
     },
-    help: 'The labour cost and the foliar cost of the spraying a method needed, added together, per hectare of land, over the chosen period. It is Labour cost saving and Material cost saving in one number. Labour: for manual spraying the hours of each spray event times the men, at the cost of a man-hour; for drone spraying the hectares sprayed times the drone charge per hectare. Foliar: the kg applied times the price of one kg. All rates are the ones the Admin entered under Parameters and rates, as they were on that day. The costs of the period are added up and divided by the land they were spent on, counted once however many times it was sprayed (the smaller of the hectares sprayed and the area of the field part), so a field sprayed twice costs twice as much, and the number grows the longer the period.'
+    help: 'The labour cost and the foliar cost of the spraying a method needed, added together, per hectare of land, over the chosen period. It is Labour cost saving and Material cost saving in one number. Labour: for manual spraying the pay of the crew (daily wage up to the norm area, overtime beyond it); for drone spraying the hectares sprayed times the drone charge per hectare. Foliar: the kg of each compound times its price. All rates are the ones the Admin entered under Parameters and rates, as they were on that day. The costs of the period are added up and divided by the land they were spent on, counted once however many times it was sprayed (the smaller of the hectares sprayed and the area of the field part), so a field sprayed twice costs twice as much, and the number grows the longer the period.'
   },
   leaf: {
     name: 'Leaf yield',
@@ -19001,7 +19003,7 @@ EXP_MODES.rev = {
   waits: function (r) {
     return !r.leaf;
   },
-  waitText: 'The Admin enters the price of one kg of green leaf under Parameters and rates (Revenue).',
+  waitText: 'The Admin enters the made tea outturn and the NSA under Parameters and rates (Other parameters).',
   has: function (c) {
     return c.obs > 0;
   },
@@ -19033,7 +19035,7 @@ EXP_MODES.rev = {
   read: function () {
     return expWinRead('green leaf revenue');
   },
-  help: 'The value of the green leaf a method gave, per hectare of land, over the chosen period. It is worked out exactly like Leaf yield, with rupees instead of kg: the kg plucked on each day times the price of one kg of green leaf (the price the Admin entered under Parameters and rates, as it was on that day), added up for the period and divided by the land it was plucked from, counted once however many times it was plucked (the smaller of the hectares plucked and the area of the field part). A higher point means more money from the same land, and the number grows the longer the period. It is the revenue only: the costs are not taken off yet.'
+  help: 'The value of the green leaf a method gave, per hectare of land, over the chosen period. It is worked out exactly like Leaf yield, with rupees instead of kg: the kg plucked on each day times the value of one kg of green leaf (made tea outturn x NSA, as the Admin entered them under Parameters and rates for that day: 0.24 x 1,200 = 288 LKR per kg), added up for the period and divided by the land it was plucked from, counted once however many times it was plucked (the smaller of the hectares plucked and the area of the field part). A higher point means more money from the same land, and the number grows the longer the period. It is the revenue only: the costs are not taken off yet.'
 };
 EXP_MODES.net = {
   name: 'Net gain',
@@ -19069,7 +19071,7 @@ EXP_MODES.net = {
     return !(r.worker && r.drone && r.material && r.leaf);
   },
   waitText:
-    'The Admin enters the cost of a man-hour, the drone charge, the price of one kg of foliar and the price of one kg of green leaf under Parameters and rates.',
+    'The Admin enters the manual pay, the drone charge, the foliar compound prices, the made tea outturn and the NSA under Parameters and rates.',
   has: function (c) {
     return c.obs > 0;
   },
@@ -19106,7 +19108,7 @@ EXP_MODES.net = {
   barSub: function (p) {
     return num(p.rounds, 1) + (Math.abs(p.rounds - 1) < 0.05 ? ' spray' : ' sprays');
   },
-  help: 'The money left from the green leaf after the spraying cost, per hectare of land, over the chosen period. It is worked out for each field part (the drone part or the manual part of a field) that was sprayed or plucked in the period: its green leaf revenue (kg plucked x the green leaf price of each day) minus its spraying cost (the labour and the foliar of its spray lines), divided by its land, counted once. Field parts with no spraying and no plucking in the period are not counted. For one method the parts are added up and divided by their land, so the number grows the longer the period: the same land earns again and costs again. Spraying and plucking do not happen on the same days, so in a short window a field part can show a cost without its leaf yet, or leaf without its spray; over longer periods this evens out. It is the margin after the spraying cost only: plucking labour and the other costs of the estate are not included. Counted from the first day both spraying and plucking are on record. This is a plain comparison: it does not correct for the age since pruning, so it shows a difference, not proof that the drones caused it.'
+  help: 'The money left from the green leaf after the spraying cost, per hectare of land, over the chosen period. It is worked out for each field part (the drone part or the manual part of a field) that was sprayed or plucked in the period: its green leaf revenue (kg plucked x the value of one kg of green leaf of each day: outturn x NSA) minus its spraying cost (the labour and the foliar of its spray lines), divided by its land, counted once. Field parts with no spraying and no plucking in the period are not counted. For one method the parts are added up and divided by their land, so the number grows the longer the period: the same land earns again and costs again. Spraying and plucking do not happen on the same days, so in a short window a field part can show a cost without its leaf yet, or leaf without its spray; over longer periods this evens out. It is the margin after the spraying cost only: plucking labour and the other costs of the estate are not included. Counted from the first day both spraying and plucking are on record. This is a plain comparison: it does not correct for the age since pruning, so it shows a difference, not proof that the drones caused it.'
 };
 function expWinRead(what) {
   return (
@@ -19305,7 +19307,7 @@ function expLabourStats(data) {
   return [
     rt,
     !(r.worker && r.drone)
-      ? expWaitTile('The cost of a man-hour and the drone charge')
+      ? expWaitTile('The manual pay and the drone charge')
       : expSavedTile(nd, nm, 'cost', 'Rs', 'labour cost saved by the drones', 'more labour cost with the drones') ||
         expNoTile('spray events by both methods')
   ];
@@ -19318,7 +19320,7 @@ function expYieldStats(data) {
     expSavedTile(nd, nm, 'leaf', 'kg', 'more green leaf from the drone parts', 'less green leaf from the drone parts', true) ||
       expNoTile('plucking records from both methods'),
     !r.leaf
-      ? expWaitTile('The price of one kg of green leaf')
+      ? expWaitTile('The made tea outturn and the NSA')
       : expSavedTile(nd, nm, 'rev', 'Rs', 'more revenue from the drone parts', 'less revenue from the drone parts', true) ||
         expNoTile('plucking records from both methods')
   ];
@@ -19331,7 +19333,7 @@ function expMoneyStats(data) {
     nm = expNetCell(data, 'Manual', null, null); // what the drone land earned, against what it would have earned at the manual land's rate
   return [
     !(r.worker && r.drone && r.material)
-      ? expWaitTile('The cost of a man-hour, the drone charge and the price of foliar')
+      ? expWaitTile('The manual pay, the drone charge and the foliar compound prices')
       : expSavedTile(fd, fm, 'total', 'Rs', 'labour and foliar cost saved by the drones', 'more labour and foliar cost with the drones') ||
         expNoTile('spray events by both methods'),
     !(r.worker && r.drone && r.material && r.leaf)
