@@ -16666,6 +16666,35 @@ VIEWS['monitor.daily'] = function (root) {
   function hrsText(v) {
     return v === null || v === undefined ? '-' : num(v, 1) + ' h';
   }
+  /** How the drone helper pay and the fuel were worked out (with the rates of that day, so a rate that is 0 is plain to see). */
+  function droneWorkings(w) {
+    if (!w) return null;
+    const lines = [
+      'EPP helpers: ' +
+        num(w.workers, 0) +
+        ' x ' +
+        rs(w.helper_wage) +
+        ' daily wage = ' +
+        rs(w.workers * w.helper_wage) +
+        (w.workers_estimated ? ' (the report did not say: the usual number)' : ' (reported)'),
+      'Fuel: ' +
+        num(w.km, 0) +
+        ' km / ' +
+        num(w.km_per_l, 1) +
+        ' km per litre = ' +
+        num(w.km_per_l > 0 ? w.km / w.km_per_l : 0, 1) +
+        ' litres x ' +
+        rs(w.fuel_price) +
+        ' per litre = ' +
+        rs(w.litres * w.fuel_price) +
+        (w.km_estimated ? ' (the report did not say: the usual distance)' : ' (reported)')
+    ];
+    const box = h('details', { class: 'op-parts', 'data-role': 'drone-workings' }, h('summary', null, 'How the helper pay and fuel are worked out'));
+    lines.forEach(function (l) {
+      box.appendChild(h('div', { class: 'muted small dc-note' }, l));
+    });
+    return box;
+  }
   // ---- the two method cards
   function methodCard(m, d) {
     const x = d.methods[m],
@@ -16717,6 +16746,7 @@ VIEWS['monitor.daily'] = function (root) {
       h('div', { class: 'dc-sec' }, 'Cost in parts'),
       partRows(parts.concat([{ key: 'material', label: 'Foliar compounds (material)', amount: x.material, epp: false, off: false }])),
       m === 'Manual' && d.mode === 'day' && d.workings ? workingsBox(d.workings.actual, 'How the pay is worked out') : null,
+      m === 'Drone' && d.mode === 'day' && d.workings ? droneWorkings(d.workings.drone) : null,
       h(
         'div',
         { class: 'op-conclusion' },

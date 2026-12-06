@@ -1990,6 +1990,10 @@ function dayCosts_(date, events, mdays) {
     ddBase = droneDayOf_(date, p),
     dd = droneDayFromEvents_(day, ddBase);
   dd.litres = p.cd_km_per_l > 0 ? dd.km / p.cd_km_per_l : 0;
+  // the rates this day used, so the screen can show how the helper pay and the fuel were worked out (a rate that is 0 on this day is then plain to see)
+  dd.helper_wage = p.cd_helper_wage;
+  dd.km_per_l = p.cd_km_per_l;
+  dd.fuel_price = p.cd_fuel_price;
   // the manual pay of what really happened: crew by crew (each manual event is one crew's work of the day)
   const actualManual = { persons: 0, ha: 0, crews: [], pay: { wages: 0, extra: 0, total: 0 } };
   day.forEach(function (e) {
@@ -2026,6 +2030,16 @@ function dayCosts_(date, events, mdays) {
     return matPerHa;
   };
   const warnings = notes.slice();
+  // a drone entry that says 0 helpers or 0 km is believed (the officer knows), but the page says what that does to the cost
+  const zero = function (field) {
+    return day.some(function (e) {
+      return e.method === 'Drone' && e.date === date && e[field] !== '' && e[field] !== null && e[field] !== undefined && Number(e[field]) === 0;
+    });
+  };
+  if (zero('helpers'))
+    warnings.push('A drone entry of ' + date + ' says 0 EPP helpers went, so no helper pay is counted for it. Change the entry if a helper did go.');
+  if (zero('km'))
+    warnings.push('A drone entry of ' + date + ' says 0 km driven, so no fuel is counted for it. Change the entry if the vehicle did drive.');
   const need = function (key, label, effect) {
     if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, ' + paramDef_(key).group + ')' + (effect ? ': ' + effect : ''));
   };
@@ -2221,7 +2235,8 @@ function api_opDetails(token, q) {
         if (warnings.indexOf(w) < 0) warnings.push(w);
       });
       norm = dc.facts.leaf_kg_per_worker;
-      if (mode === 'day') dayWork = { actual: actual.crews, all_manual: dc.scenarios[1].unavailable ? [] : dc.scenarios[1].crews };
+      if (mode === 'day')
+        dayWork = { actual: actual.crews, all_manual: dc.scenarios[1].unavailable ? [] : dc.scenarios[1].crews, drone: dc.drone_day };
       tot.Manual.ha += dc.facts.manual_ha;
       tot.Manual.events += dc.facts.manual_events;
       tot.Manual.men += dc.facts.manual_men;
