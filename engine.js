@@ -821,19 +821,6 @@ const TASKS = [
     desc: "The rounds and entries of each field in the role's field scope. Given automatically to every role that can enter foliar spray or plucking."
   },
   {
-    id: 'monitor.operation',
-    group: 'Monitoring',
-    label: 'Operation monitoring',
-    desc: 'Plucking rounds and foliar rounds of every field on a timeline: how the work is going.'
-  },
-  {
-    id: 'monitor.experiment',
-    group: 'Monitoring',
-    label: 'Experiment monitoring',
-    wholeEstate: true,
-    desc: 'Drone against manual spraying: cost, yield, money and the graphs for the chosen period. It compares the whole estate, so only a role that can see every field can have it.'
-  },
-  {
     id: 'monitor.daily',
     group: 'Monitoring',
     label: 'Operation details',
@@ -865,10 +852,11 @@ const TASKS = [
 ];
 
 /** Tasks that are about the whole estate: a job role that is limited to some fields (scope assigned or drone) cannot hold them, and an account never gets them even if an old role still lists them. */
-const WHOLE_ESTATE_TASKS = ['monitor.experiment', 'monitor.daily', 'cost.dronedays'];
+const WHOLE_ESTATE_TASKS = ['monitor.daily', 'cost.dronedays'];
 
-/** Monitoring used to be ONE task ('dashboard.view'). A role saved with it holds both parts, so nobody loses a screen; saving the role writes the two new tasks. */
-const LEGACY_TASKS = { 'dashboard.view': ['monitor.operation', 'monitor.experiment'] };
+/** Old task ids and what they became: Monitoring was once ONE task ('dashboard.view') and then Operation monitoring + Experiment monitoring; both screens were removed on 2026-12-06 and the one monitoring
+ *  screen is now Operation details ('monitor.daily'). A role that held the whole-estate Experiment monitoring (or the old single task) keeps a monitoring screen; Operation monitoring is simply gone. */
+const LEGACY_TASKS = { 'dashboard.view': ['monitor.daily'], 'monitor.experiment': ['monitor.daily'], 'monitor.operation': [] };
 /** A list of task ids with every old id replaced by the tasks it became, no duplicates, order kept. */
 function expandTasks_(list) {
   const out = [];
@@ -1082,13 +1070,6 @@ const PARAMS = [
     help: 'Net sale average: what 1 kg of made tea is worth. Green leaf is valued at outturn x NSA per kg (0.24 x 1,200 = 288 LKR per kg of green leaf).'
   },
   // --- the operating settings (not cost settings)
-  { key: 'experiment_name', label: 'Experiment name', group: 'Experiment', type: 'text', def: APP_NAME, dated: false },
-  { key: 'experiment_start', label: 'Experiment start date', group: 'Experiment', type: 'date', def: '', dated: false },
-  { key: 'experiment_end', label: 'Experiment end date (blank = open-ended)', group: 'Experiment', type: 'date', def: '', dated: false },
-  { key: 'baseline_start', label: 'Baseline window start', group: 'Experiment', type: 'date', def: '', dated: false },
-  { key: 'baseline_end', label: 'Baseline window end', group: 'Experiment', type: 'date', def: '', dated: false },
-  { key: 'analysis_start', label: 'Analysis window start', group: 'Experiment', type: 'date', def: '', dated: false },
-  { key: 'analysis_end', label: 'Analysis window end (blank = today)', group: 'Experiment', type: 'date', def: '', dated: false },
   {
     key: 'pluck_target_gap_days',
     label: 'Plucking round target gap (days between the first days of two rounds)',
@@ -1262,7 +1243,7 @@ const SEED_ROLES = [
     scope: 'assigned'
   },
   { name: 'Drone Pilot', description: 'Enters foliar spray details for drone fields.', tasks: ['spray.entry'], scope: 'drone' },
-  { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.operation', 'monitor.experiment'], scope: 'all' }
+  { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
 
 const LOGIN_MAX_FAILS = 5;
@@ -3807,7 +3788,7 @@ function loadFoliarPlanFile() {
 /** Which kinds of history this person may see. */
 function historyKinds_(c) {
   const k = [];
-  const watches = hasTask_(c, 'monitor.operation') || hasTask_(c, 'monitor.experiment');
+  const watches = hasTask_(c, 'monitor.daily');
   if (c.isAdmin || hasTask_(c, 'spray.entry') || watches || hasTask_(c, 'records.manage')) k.push('spray');
   if (c.isAdmin || hasTask_(c, 'pluck.entry') || watches || hasTask_(c, 'records.manage')) k.push('pluck');
   return k;
@@ -4142,49 +4123,9 @@ function api_homeSummary(token) {
 }
 
 // ---- Monitoring.gs
-/** Operation monitoring: the ROUNDS of every field on a timeline (plucking and foliar).
- *
- *  A round is worked out from the records exactly as everywhere else (Records.gs buildRounds_): a field's records, in date order, add up to the
- *  field's area; the round is complete when the whole field has been covered. For each round this gives the days it took, the kg, the ha done,
- *  and the GAP = days from the first day of the previous round to the first day of this one. A gap longer than the target (Parameters:
- *  pluck_target_gap_days, 7 by default) is LATE by the days beyond it. Per month: how many rounds STARTED in it. The average per month uses
- *  only full calendar months (after the month of the field's first round and before the current month).
- *
- *  A round left unfinished for more than the window (spray_round_reset_days / pluck_round_reset_days, the days between two entries) is closed as it is and flagged `expired`: the next
- *  record on that part starts a new round (Records.gs buildRounds_). Foliar rounds use the same timeline: the target gap is spray_target_gap_days
- *  (a setting); the kg of a round is the foliar applied. A field sprayed partly by drone and partly by hand has TWO ROWS (drone, manual), each with its
- *  own rounds, gaps and counts: the drone part can have had two rounds while the manual part had one. */
-
-function monthList_(fromMonth, toMonth) {
-  const out = [];
-  let y = Number(fromMonth.slice(0, 4)),
-    m = Number(fromMonth.slice(5, 7));
-  const ey = Number(toMonth.slice(0, 4)),
-    em = Number(toMonth.slice(5, 7));
-  while (y < ey || (y === ey && m <= em)) {
-    out.push(y + '-' + (m < 10 ? '0' : '') + m);
-    m++;
-    if (m > 12) {
-      m = 1;
-      y++;
-    }
-  }
-  return out;
-}
-
-function api_pluckRounds(token, q) {
-  return wrap_(function () {
-    const c = authz_(token, ['monitor.operation']);
-    return roundsTimeline_('pluck', q || {}, c);
-  });
-}
-
-function api_sprayRounds(token, q) {
-  return wrap_(function () {
-    const c = authz_(token, ['monitor.operation']);
-    return roundsTimeline_('spray', q || {}, c);
-  });
-}
+/** Shared helpers of the monitoring screens: the rounds of one part of a field (used by the Field history and the Home dashboards) and the COST RATES in force on a day
+ *  (used by the daily model, the data checker and the setup checks). The Operation details screen is in DayCosts.gs. The old Operation monitoring (rounds timeline) and Experiment
+ *  monitoring (charts) screens were removed on 2026-12-06 at the user's request. */
 
 /** The rounds of ONE PART of a field (the whole field, or its drone or manual part), shaped for the screens: dates, days, % covered, kg, gap to the previous
  *  round and whether it was left unfinished. withEntries adds every entry of the round (for the field history): date, ha, kg, who and, for foliar, the event. */
@@ -4257,110 +4198,6 @@ function userNames_() {
   return m;
 }
 
-function roundsTimeline_(type, q, c) {
-  const today = todayStr_(),
-    P = getParams_(today),
-    target = type === 'spray' ? P.spray_target_gap_days : P.pluck_target_gap_days,
-    reset = resetDays_(type, P);
-  const idx = fieldIndex_();
-  const recs =
-    type === 'spray'
-      ? sprayLinesWithOrder_(dbAll_(SHEETS.SPRAY_EVENTS))
-      : dbAll_(recSheet_(type)).filter(function (r) {
-          return r.status === 'Active';
-        });
-  const by = {};
-  let minDate = '';
-  recs.forEach(function (r) {
-    (by[r.field_id] = by[r.field_id] || []).push(r);
-    if (!minDate || r.date < minDate) minDate = r.date;
-  });
-  const to = q.to && isDate_(q.to) ? q.to : today;
-  let from =
-    q.from && isDate_(q.from) ? q.from : minDate ? (minDate > addDays_(today, -180) ? minDate : addDays_(today, -180)) : addDays_(today, -60);
-  if (from > to) from = addDays_(to, -60);
-  if (daysBetween_(from, to) > 800) from = addDays_(to, -800);
-  const fields = Object.keys(idx)
-    .map(function (k) {
-      return idx[k];
-    })
-    .filter(function (f) {
-      return f.active && fieldComplete_(f) && (!c || inScope_(c, f));
-    }) // a person sees the rounds of their own fields only
-    .sort(function (a, b) {
-      return a.division_seq - b.division_seq || a.seq - b.seq;
-    });
-  const thisMonth = monthKey_(today),
-    months = monthList_(monthKey_(from), monthKey_(to));
-  const out = fields.map(function (f) {
-    // one ROW per part of the field: a field with one method has one row; a Mixed field has a drone row and a manual row, each with its OWN rounds, gaps and counts
-    const rows = partMethods_(f).map(function (m) {
-      const sh = shapeRounds_(type, f, m, by[f.field_id] || [], reset, target, today, false),
-        ext = sh.ext,
-        shaped = sh.rounds;
-      const started = {};
-      shaped.forEach(function (r) {
-        const k = monthKey_(r.start);
-        started[k] = (started[k] || 0) + 1;
-      });
-      let avg = '';
-      if (shaped.length) {
-        const full = monthList_(monthKey_(shaped[0].start), thisMonth).slice(1, -1); // whole months after the first round's month and before this month
-        if (full.length) {
-          let n = 0;
-          full.forEach(function (mm) {
-            n += started[mm] || 0;
-          });
-          avg = round_(n / full.length, 1);
-        }
-      }
-      return {
-        method: m,
-        ha: round_(ext, 3),
-        n_rounds: shaped.length,
-        n_complete: shaped.filter(function (r) {
-          return r.complete;
-        }).length,
-        avg_per_month: avg,
-        rounds: shaped.filter(function (r) {
-          return r.end >= from && r.start <= to;
-        }),
-        months: months.map(function (mm) {
-          return { month: mm, n: started[mm] || 0 };
-        })
-      };
-    });
-    const one = rows.length === 1 ? rows[0] : null;
-    return {
-      field_id: f.field_id,
-      code: f.code,
-      label: fieldLabel_(f),
-      division: f.division,
-      method: f.method,
-      drone_ha: f.drone_ha,
-      drone_pct: f.area_ha ? Math.round((f.drone_ha / f.area_ha) * 100) : 0,
-      area_ha: f.area_ha,
-      rows: rows,
-      n_rounds: rows.reduce(function (n, r) {
-        return n + r.n_rounds;
-      }, 0),
-      rounds: one ? one.rounds : [],
-      months: one ? one.months : [],
-      avg_per_month: one ? one.avg_per_month : ''
-    }; // (the last three: a field with one method only)
-  });
-  return { today: today, from: from, to: to, target_gap: target, reset_days: reset, fields: out };
-}
-
-/** Experiment monitoring: what the charts need, for ALL time. One row per day that has spray events or plucking, with each method's totals of that day:
- *  kg of foliar applied, ha covered, hours worked (and unit-hours = hours x men or drones), the number of events, and the green leaf plucked (leaf_kg from
- *  leaf_ha, by the method of the part of the field it came from). The charts add these up per day, month, year or all time and divide: foliar kg per ha (Foliar
- *  saving), ha per hour (Work speed), foliar material cost per ha (Material cost saving: kg applied x the dated price per kg), spraying labour cost per ha (Labour cost saving: the crew's pay by the manual pay rule, or ha x the drone charge, from the Admin's
- *  dated cost parameters) green leaf kg per ha (Leaf yield) and the revenue from the green leaf per ha (Yield revenue: kg plucked x the value of a kg of green leaf = made tea outturn x NSA of that day). Net margin is worked out on the screen from the SUMS of a period, never per day: (revenue - labour and foliar cost) / the land of the method, so the response also carries each method's land (ha) and the first day both kinds of data exist. A spray event is always one method, so a field sprayed partly by drone and
- *  partly by hand simply counts on both sides, each with its own events. */
-function expCell_() {
-  return { kg: 0, ha: 0, hours: 0, unit_hours: 0, events: 0, cost: 0, mat_cost: 0, leaf_kg: 0, leaf_ha: 0, leaf_n: 0, leaf_rev: 0 };
-}
 /** The cost rates the Admin entered (Parameters: the drone, manual and foliar material cost groups), as a function of the date: each rate is the one in force on that day (dated parameters). */
 function costRates_() {
   const rows = dbAll_(SHEETS.PARAMS);
@@ -4407,7 +4244,7 @@ function foliarCost_(rec, r) {
   return t;
 }
 /** The LABOUR cost of one spray event: manual = the pay of its crew by the manual pay rule (daily wage up to the norm area per worker, overtime beyond it, pro rata); drone = ha x the drone
- *  charge per ha. The foliar product itself is not included: that is the MATERIAL cost, kg applied x the price per kg of that day (see api_expCharts). */
+ *  charge per ha. The foliar product itself is not included: that is the MATERIAL cost, kg applied x the price per kg of that day. */
 function eventCost_(e, r) {
   if (e.method === 'Drone') return (Number(e.total_ha) || 0) * r.drone_ha;
   return manualPay_(Number(e.men) || 0, Number(e.total_ha) || 0, r.mp).total;
@@ -4418,125 +4255,6 @@ function foliarUnpriced_(rec, r) {
   if (!mix) return (Number(rec.kg_applied) || 0) > 0 && !(r.compound.Zinc > 0);
   return mix.some(function (m) {
     return m.kg > 0 && !(r.compound[m.name] > 0);
-  });
-}
-function api_expCharts(token, q) {
-  return wrap_(function () {
-    authz_(token, ['monitor.experiment']);
-    const byDay = {},
-      rateAt = costRates_(),
-      evById = {},
-      activeEv = {};
-    let spraysSeen = 0,
-      unpricedSeen = 0;
-    dbAll_(SHEETS.SPRAY_EVENTS).forEach(function (e) {
-      if (e.status !== 'Active' || METHODS.indexOf(e.method) < 0 || !isDate_(e.date)) return;
-      activeEv[e.event_id] = e.method;
-      evById[e.event_id] = e;
-      spraysSeen++;
-      if (foliarUnpriced_(e, rateAt(e.date))) unpricedSeen++;
-      const d = byDay[e.date] || (byDay[e.date] = { date: e.date, Drone: expCell_(), Manual: expCell_() }),
-        c = d[e.method],
-        hrs = Number(e.hours) || 0;
-      c.kg += Number(e.kg_applied) || 0;
-      c.ha += Number(e.total_ha) || 0;
-      c.hours += hrs;
-      c.unit_hours += hrs * (Number(e.men) || 0);
-      c.events += 1;
-      c.cost += eventCost_(e, rateAt(e.date));
-      c.mat_cost += foliarCost_(e, rateAt(e.date));
-    });
-    // green leaf plucked, by the method of the part of the field it came from (a field with one method: that method; a Mixed field: its drone part and its manual part)
-    dbAll_(SHEETS.LEAF).forEach(function (r) {
-      if (r.status !== 'Active' || METHODS.indexOf(r.method) < 0 || !isDate_(r.date)) return;
-      const d = byDay[r.date] || (byDay[r.date] = { date: r.date, Drone: expCell_(), Manual: expCell_() }),
-        c = d[r.method];
-      c.leaf_kg += Number(r.kg) || 0;
-      c.leaf_ha += Number(r.area_ha) || 0;
-      c.leaf_n += 1;
-      c.leaf_rev += (Number(r.kg) || 0) * rateAt(r.date).gl;
-    });
-    let firstSpray = '',
-      firstLeaf = '';
-    const days = Object.keys(byDay)
-      .sort()
-      .map(function (k) {
-        const d = byDay[k];
-        METHODS.forEach(function (m) {
-          const c = d[m];
-          c.kg = round_(c.kg, 3);
-          c.ha = round_(c.ha, 3);
-          c.hours = round_(c.hours, 3);
-          c.unit_hours = round_(c.unit_hours, 3);
-          c.cost = round_(c.cost, 2);
-          c.mat_cost = round_(c.mat_cost, 2);
-          c.leaf_kg = round_(c.leaf_kg, 3);
-          c.leaf_ha = round_(c.leaf_ha, 3);
-          c.leaf_rev = round_(c.leaf_rev, 2);
-          if (c.events && !firstSpray) firstSpray = k;
-          if (c.leaf_n && !firstLeaf) firstLeaf = k;
-        });
-        return d;
-      });
-    const now = rateAt(todayStr_()); // are the rates entered? (the amounts themselves are not sent)
-    // Net margin: the land (ha) each method covers now (a mixed field counts its two parts), and the first day from which spraying AND plucking are both on record
-    const land = { Drone: 0, Manual: 0 };
-    fieldsAll_().forEach(function (f) {
-      if (!asBool_(f.active)) return;
-      METHODS.forEach(function (m) {
-        land[m] += partHa_(f, m);
-      });
-    });
-    METHODS.forEach(function (m) {
-      land[m] = round_(land[m], 3);
-    });
-    // Foliar saving works per PLOT (the drone part or the manual part of one field): the lines of the active events (date, field, method, that field's kg, that field's ha, that field's foliar cost) and the area of each plot
-    const spray = [],
-      plots = {};
-    dbAll_(SHEETS.SPRAY).forEach(function (l) {
-      const m = activeEv[l.event_id];
-      if (l.status !== 'Active' || !m || !isDate_(l.date)) return;
-      const r = rateAt(l.date),
-        kg = Number(l.kg_applied) || 0,
-        ev = evById[l.event_id],
-        evHa = ev ? Number(ev.total_ha) || 0 : 0,
-        lab = ev && evHa > 0 ? (eventCost_(ev, r) * (Number(l.area_ha) || 0)) / evHa : 0; // a line is its field's share of the event's labour cost: the event's cost x the line's ha / the event's ha
-      spray.push([l.date, l.field_id, m, round_(kg, 3), round_(Number(l.area_ha) || 0, 3), round_(foliarCost_(l, r), 4), round_(lab, 4)]); // the 6th: the foliar cost of the line = the kg of each of its four compounds x the price of that compound on that day (an older line: its kg x the single price); the 7th: its labour cost (its share of the event's cost: drone = ha x the drone charge; manual = the crew's pay by the manual pay rule)
-    });
-    // the same for the green leaf: one row per active plucking record (date, field, method of the part plucked, kg, ha plucked, revenue = kg x the green leaf price per kg of that day)
-    const leaf = [];
-    dbAll_(SHEETS.LEAF).forEach(function (r) {
-      if (r.status !== 'Active' || METHODS.indexOf(r.method) < 0 || !isDate_(r.date)) return;
-      const kg = Number(r.kg) || 0;
-      leaf.push([r.date, r.field_id, r.method, round_(kg, 3), round_(Number(r.area_ha) || 0, 3), round_(kg * rateAt(r.date).gl, 4)]);
-    });
-    fieldsAll_().forEach(function (f) {
-      METHODS.forEach(function (m) {
-        const ha = partHa_(f, m);
-        if (ha > 0) plots[f.field_id + '|' + m] = { l: fieldLabel_(f), ha: round_(ha, 3) };
-      });
-    });
-    const firstNet = firstSpray && firstLeaf ? (firstSpray > firstLeaf ? firstSpray : firstLeaf) : '';
-    return {
-      today: todayStr_(),
-      first: days.length ? days[0].date : '',
-      first_spray: firstSpray,
-      first_leaf: firstLeaf,
-      first_net: firstNet,
-      land: land,
-      spray: spray,
-      leaf: leaf,
-      plots: plots,
-      rates_set: {
-        worker: now.mp.cm_wage_day > 0 && now.mp.cm_extra_block_pay > 0,
-        drone: now.drone_ha > 0,
-        material: spraysSeen
-          ? unpricedSeen === 0
-          : now.compound.Zinc > 0 && now.compound['Epsom salt'] > 0 && now.compound.Wuxal > 0 && (now.compound.Urea > 0 || now.compound.T65 > 0),
-        leaf: now.gl > 0
-      },
-      days: days
-    };
   });
 }
 
@@ -6182,7 +5900,7 @@ function syncScope_(c) {
   fieldsAll_().forEach(function (f) {
     if (all || inScope_(c, f)) fields[f.field_id] = true;
   });
-  const estate = !!(c.isAdmin || hasTask_(c, 'monitor.experiment')); // prices, wages: only for an account that sees the whole estate
+  const estate = !!(c.isAdmin || hasTask_(c, 'monitor.daily')); // prices, wages: only for an account that sees the whole estate
   const ids = Object.keys(fields).sort();
   const sig = Utilities.base64EncodeWebSafe(
     Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([SYNC_FORMAT, all, estate, c.user.user_id, ids]))
@@ -7449,9 +7167,6 @@ var __ENG_READS = [
   'api_historyFields',
   'api_fieldHistory',
   'api_homeSummary',
-  'api_pluckRounds',
-  'api_sprayRounds',
-  'api_expCharts',
   'api_listParams',
   'api_paramHistory',
   'api_entryFields',
