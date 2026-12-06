@@ -5820,7 +5820,6 @@ const TASK_ICON = {
   'foliar.plan': 'flask',
   'foliar.calendar': 'calendar',
   'foliar.schedule': 'calendar',
-  'cost.dronedays': 'wind',
   'pluck.entry': 'basket',
   'history.view': 'clock',
   'monitor.daily': 'scale',
@@ -5837,7 +5836,6 @@ const TASK_GROUP = {
   'foliar.plan': 'Data entry',
   'foliar.calendar': 'Data entry',
   'foliar.schedule': 'Data entry',
-  'cost.dronedays': 'Data entry',
   'pluck.entry': 'Data entry',
   'history.view': 'Data entry',
   'monitor.daily': 'Monitoring',
@@ -6429,7 +6427,6 @@ const TAB_ORDER = [
   'foliar.plan',
   'foliar.calendar',
   'foliar.schedule',
-  'cost.dronedays',
   'pluck.entry',
   'history.view',
   'monitor.daily',
@@ -15492,122 +15489,6 @@ VIEWS['audit.view'] = function (root) {
         list
       )
     );
-  }
-};
-// ---------------------------------------------------------------- Drone days: the office enters the distance of the vehicle for each drone spray day
-VIEWS['cost.dronedays'] = function (root) {
-  const out = h('div');
-  root.appendChild(
-    pageHead(
-      'Drone days',
-      'On every day drones sprayed, one vehicle takes the drone team and one or more EPP helpers go with them. Enter the distance the vehicle travelled that day: the fuel cost is worked out from it. Until you enter it, the usual distance from Parameters is used and the day is marked as an estimate. Leave the helpers box empty when it was the usual number.'
-    )
-  );
-  root.appendChild(out);
-  load();
-  function load() {
-    api('api_listDroneDays')
-      .then(function (d) {
-        clear(out);
-        if (!d.days.length) {
-          out.appendChild(emptyState('No drone spray has been recorded yet.', 'inbox'));
-          return;
-        }
-        out.appendChild(
-          table(
-            [
-              {
-                label: 'Day',
-                cls: 'nowrap',
-                render: function (r) {
-                  return shortDate(r.date) + ' ' + r.date.slice(0, 4);
-                }
-              },
-              {
-                label: 'Drone ha',
-                cls: 'num',
-                render: function (r) {
-                  return num(r.ha, 2);
-                }
-              },
-              {
-                label: 'Distance (km)',
-                render: function (r) {
-                  return (r.kmBox = numInput(r.km === null ? '' : r.km, {
-                    step: '1',
-                    min: '0',
-                    placeholder: 'usual ' + num(d.default_km, 0),
-                    'aria-label': 'Distance in km on ' + r.date
-                  }));
-                }
-              },
-              {
-                label: 'EPP helpers',
-                render: function (r) {
-                  return (r.wBox = numInput(r.workers === null ? '' : r.workers, {
-                    step: '1',
-                    min: '0',
-                    placeholder: 'usual ' + num(d.default_workers, 0),
-                    'aria-label': 'EPP helpers on ' + r.date
-                  }));
-                }
-              },
-              {
-                label: 'Note',
-                cls: 'hide-sm',
-                render: function (r) {
-                  return (r.nBox = h('input', {
-                    type: 'text',
-                    maxlength: '200',
-                    value: r.note || '',
-                    placeholder: 'Optional note',
-                    'aria-label': 'Note for ' + r.date
-                  }));
-                }
-              },
-              {
-                label: 'Status',
-                cls: 'nowrap',
-                render: function (r) {
-                  return r.km === null ? badge('Estimate', 'warn') : badge('Entered', 'good');
-                }
-              },
-              {
-                label: '',
-                cls: 'nowrap',
-                render: function (r) {
-                  const b = h(
-                    'button',
-                    {
-                      type: 'button',
-                      class: 'btn small primary',
-                      'data-role': 'save-day',
-                      onclick: function () {
-                        run(b, function () {
-                          return api('api_saveDroneDay', { date: r.date, km: r.kmBox.value, workers: r.wBox.value, note: r.nBox.value })
-                            .then(function () {
-                              toast('Saved ' + r.date);
-                              load();
-                            })
-                            .catch(function (e) {
-                              toast(e.message, true);
-                            });
-                        });
-                      }
-                    },
-                    'Save'
-                  );
-                  return b;
-                }
-              }
-            ],
-            d.days
-          )
-        );
-      })
-      .catch(function (e) {
-        clear(out).appendChild(msgBox('err', e.message));
-      });
   }
 };
 </script>

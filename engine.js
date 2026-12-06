@@ -795,13 +795,6 @@ const TASKS = [
     desc: "A home dashboard for the fields in the role's scope: for any chosen day the plucking (fields, ha, weight) and the manual and drone spraying (area, crew, drones, kilometres, chemicals), totals and field by field."
   },
   {
-    id: 'cost.dronedays',
-    group: 'Data entry',
-    label: 'Drone days',
-    wholeEstate: true,
-    desc: 'For the days drones sprayed: enter the distance the vehicle that took the drone team travelled (and the number of EPP helpers when it was not the usual). The Daily comparison works out the fuel cost from it. For the office.'
-  },
-  {
     id: 'pluck.entry',
     group: 'Data entry',
     label: 'Plucking',
@@ -846,15 +839,16 @@ const TASKS = [
 ];
 
 /** Tasks that are about the whole estate: a job role that is limited to some fields (scope assigned or drone) cannot hold them, and an account never gets them even if an old role still lists them. */
-const WHOLE_ESTATE_TASKS = ['monitor.daily', 'cost.dronedays'];
+const WHOLE_ESTATE_TASKS = ['monitor.daily'];
 
 /** Old task ids and what they became: Monitoring was once ONE task ('dashboard.view') and then Operation monitoring + Experiment monitoring; both screens were removed on 2026-12-06 and the one monitoring
- *  screen is now Operation details ('monitor.daily'). The Foliar spray screen ('spray.entry') was merged into the Foliar report on 2026-12-06, so a role that held it now holds 'foliar.report'. A role that held the whole-estate Experiment monitoring (or the old single task) keeps a monitoring screen; Operation monitoring is simply gone. */
+ *  screen is now Operation details ('monitor.daily'). The Foliar spray screen ('spray.entry') was merged into the Foliar report on 2026-12-06, so a role that held it now holds 'foliar.report'. The Drone days screen ('cost.dronedays') was removed on 2026-12-06: the field officer's drone entry now carries the helpers and kilometres. A role that held the whole-estate Experiment monitoring (or the old single task) keeps a monitoring screen; Operation monitoring is simply gone. */
 const LEGACY_TASKS = {
   'dashboard.view': ['monitor.daily'],
   'monitor.experiment': ['monitor.daily'],
   'monitor.operation': [],
-  'spray.entry': ['foliar.report']
+  'spray.entry': ['foliar.report'],
+  'cost.dronedays': []
 };
 /** A list of task ids with every old id replaced by the tasks it became, no duplicates, order kept. */
 function expandTasks_(list) {
@@ -923,7 +917,7 @@ const PARAMS = [
     def: 1,
     min: 0,
     dated: true,
-    help: 'Used only for a drone day whose report does not say how many helpers went. The office can also change it for one day on the Drone days screen.'
+    help: 'Used only for a drone day whose report does not say how many helpers went.'
   },
   {
     key: 'cd_default_km',
@@ -1706,7 +1700,7 @@ function checkData_() {
  *  MANUAL PAY (Elpitiya norm): a person who covers up to the norm area (0.5 ha: two people per hectare) gets the daily wage whatever the hours; every hectare beyond the norm pays
  *  the overtime rate (the pay of one extra block / the block size, pro rata). A crew of n people on h ha: each covers h / n; pay = n x (wage + max(0, h/n - norm) x extra rate per ha).
  *  DRONE DAY: charge per ha x ha + EPP workers x their daily wage + fuel (distance / km per litre x price per litre). The workers and the distance belong to the DAY (one vehicle trip, one
- *  helper), not to each event; the distance is entered by the office (DroneDays) and until then a default distance is used (marked as an estimate).
+ *  helper), not to each event; the distance and helpers come from the drone events themselves (the field officer reports them); an event that says nothing (an older one) uses the usual values (marked as an estimate).
  *  Every cost part says whether EPP supplies it (the helper's wage, the fuel), so a screen can show "what if CAFT supplied it".
  *  The foliar compounds are a separate MATERIAL part (kg of each compound x its price that day), the same per hectare whichever way the area is sprayed unless the day shows otherwise.
  */
@@ -1775,7 +1769,7 @@ function droneDayOf_(date, p) {
 }
 
 /** The drone day from the day's drone events. A drone event reported by the field officer says how many EPP helpers went with the drone and how many km our vehicle drove: those
- *  are added up over the day's drone events (one vehicle and one helper team per division). An older drone event says nothing: the office's Drone days record (or the usual values)
+ *  are added up over the day's drone events (one vehicle and one helper team per division). An older drone event says nothing: the old Drone days record of that date (no longer editable; the screen was removed) or the usual values
  *  then stands for those events, once. `dd` is the office / usual value of the day. */
 function droneDayFromEvents_(dayEvents, dd) {
   const drone = dayEvents.filter(function (e) {
@@ -2201,90 +2195,6 @@ function api_opDetails(token, q) {
       scenarios: scenarios,
       warnings: warnings
     };
-  });
-}
-
-/** Drone days (office entry): the recent days with drone spraying, with the distance and helpers entered for them. */
-function api_listDroneDays(token) {
-  return wrap_(function () {
-    authz_(token, ['cost.dronedays']);
-    const p = getParams_(todayStr_());
-    const days = {};
-    dbAll_(SHEETS.SPRAY_EVENTS).forEach(function (e) {
-      if (e.status !== 'Active' || e.method !== 'Drone' || !isDate_(e.date)) return;
-      const d = days[e.date] || (days[e.date] = { date: e.date, ha: 0, events: 0 });
-      d.ha += Number(e.total_ha) || 0;
-      d.events++;
-    });
-    const rows = {};
-    dbAll_(SHEETS.DRONE_DAYS).forEach(function (r) {
-      if (r.status === 'Active') rows[r.date] = r;
-    });
-    const list = Object.keys(days)
-      .sort()
-      .reverse()
-      .slice(0, 120)
-      .map(function (k) {
-        const r = rows[k];
-        return {
-          date: k,
-          ha: round_(days[k].ha, 3),
-          events: days[k].events,
-          km: r && r.km !== '' ? Number(r.km) : null,
-          workers: r && r.workers !== '' ? Number(r.workers) : null,
-          note: r ? r.note : '',
-          entered_by: r ? r.entered_by : '',
-          entered_at: r ? r.entered_at : ''
-        };
-      });
-    return { days: list, default_km: p.cd_default_km, default_workers: p.cd_workers, today: todayStr_() };
-  });
-}
-
-/** Save the distance (and, when different from the usual, the number of EPP helpers) of one drone day. Blank = use the default again. */
-function api_saveDroneDay(token, q) {
-  return wrap_(function () {
-    const c = authz_(token, ['cost.dronedays']);
-    q = q || {};
-    const date = String(q.date || '');
-    if (!isDate_(date)) fail_('Choose the date.', 'VALIDATION');
-    if (date > todayStr_()) fail_('That day has not come yet.', 'VALIDATION');
-    const km = q.km === '' || q.km === null || q.km === undefined ? '' : cleanNum_(q.km, 'Distance (km)', { min: 0, max: 2000 });
-    const workers = q.workers === '' || q.workers === null || q.workers === undefined ? '' : cleanNum_(q.workers, 'EPP helpers', { min: 0, max: 20 });
-    const note = cleanText_(q.note, 200, 'Note', false);
-    return withLock_(function () {
-      const hasDrone = dbAll_(SHEETS.SPRAY_EVENTS).some(function (e) {
-        return e.status === 'Active' && e.method === 'Drone' && e.date === date;
-      });
-      if (!hasDrone) fail_('There is no drone spray event on ' + date + '.', 'VALIDATION');
-      const now = nowIso_();
-      const old = dbAll_(SHEETS.DRONE_DAYS).filter(function (r) {
-        return r.date === date && r.status === 'Active';
-      })[0];
-      let id;
-      if (old) {
-        id = old.day_id;
-        dbUpdate_(SHEETS.DRONE_DAYS, old._row, { km: km, workers: workers, note: note, edited_by: c.user.username, edited_at: now });
-      } else {
-        id = newId_('DDY');
-        dbAppend_(SHEETS.DRONE_DAYS, [
-          {
-            day_id: id,
-            date: date,
-            km: km,
-            workers: workers,
-            note: note,
-            status: 'Active',
-            entered_by: c.user.username,
-            entered_at: now,
-            edited_by: '',
-            edited_at: ''
-          }
-        ]);
-      }
-      audit_(c.user.username, 'DRONE_DAY_SAVE', 'drone_day', id, { date: date, km: km, workers: workers });
-      return { day_id: id };
-    });
   });
 }
 
