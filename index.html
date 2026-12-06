@@ -15891,7 +15891,7 @@ VIEWS['params.manage'] = function (root) {
   root.appendChild(
     pageHead(
       'Parameters and rates',
-      'Cost rates carry an effective-from date: a new rate applies from that date forward and earlier records keep the rate that applied then. Other settings use the latest value.'
+      'Each cost calculation has its own settings. Rates carry an effective-from date: a new rate applies from that date forward and earlier records keep the rate that applied then. Other settings use the latest value.'
     )
   );
   root.appendChild(out);
@@ -15902,6 +15902,14 @@ VIEWS['params.manage'] = function (root) {
     if (p.value === '' || p.value === null) return '(not set)';
     return p.type === 'number' ? num(p.value, 4) + (p.unit ? ' ' + p.unit : '') : String(p.value);
   }
+  const groupNotes = {
+    'Drone spray cost calculation':
+      'Only what concerns drone spraying: the drone charge, the EPP helpers who go with the team and the vehicle that takes it to the field.',
+    'Manual spray cost calculation':
+      'Only what concerns manual spraying: the daily wage, the norm area and the pay beyond it. The same daily wage is paid to the EPP helpers of the drone team.',
+    'Foliar spray material cost calculation':
+      'Common to both methods: the price of each compound and the standard dose. The material cost of a spray event is the kg of each compound x its price.'
+  };
   function refresh() {
     api('api_listParams')
       .then(function (list) {
@@ -15914,6 +15922,7 @@ VIEWS['params.manage'] = function (root) {
               'div',
               { class: 'card' },
               h('h2', null, g.key),
+              groupNotes[g.key] ? h('p', { class: 'muted small' }, groupNotes[g.key]) : null,
               table(
                 [
                   {

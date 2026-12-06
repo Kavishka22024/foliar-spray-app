@@ -851,7 +851,7 @@ const TASKS = [
     id: 'params.manage',
     group: 'Administration',
     label: 'Parameters and rates',
-    desc: 'Cost rates, green leaf price, experiment windows and entry limits.'
+    desc: 'Drone, manual and foliar material cost settings, green leaf price, experiment windows and entry limits.'
   },
   { id: 'users.manage', group: 'Administration', label: 'Users', sensitive: true, desc: 'Create users, assign fields to AFOs, reset passwords.' },
   {
@@ -882,99 +882,11 @@ function expandTasks_(list) {
 
 /** Parameter registry. dated:true = value has an effective-from date (rates); false = latest value wins. */
 const PARAMS = [
-  // --- Daily cost model (dated): the Daily comparison screen
-  {
-    key: 'cm_wage_day',
-    label: 'Manual spray: daily wage of one person',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'LKR/day',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'What one person is paid for a day of spraying whatever the hours, up to the norm area below. Also the wage of the EPP helper who goes with the drone.'
-  },
-  {
-    key: 'cm_norm_ha',
-    label: 'Manual spray: area one person covers for the daily wage',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'ha',
-    def: 0.5,
-    min: 0.01,
-    dated: true,
-    help: 'The Elpitiya norm: 1 ha takes 2 people, so one person covers 0.5 ha for the daily wage.'
-  },
-  {
-    key: 'cm_extra_ha',
-    label: 'Manual spray: pay for each hectare beyond the norm',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'LKR/ha',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'What a person is paid for every extra hectare after the norm area (1,500 for each extra 0.5 ha is 3,000 per ha). A person covering 2 ha gets the wage + 1.5 ha x this rate.'
-  },
-  {
-    key: 'cd_workers',
-    label: 'Drone day: EPP helpers with the drone team',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'people',
-    def: 1,
-    min: 0,
-    dated: true,
-    help: 'How many EPP workers go with the drone team on a drone spray day (paid the daily wage above). The office can change it for one day on the Drone days screen. The drone charge itself is the "Drone cost per ha" rate under Cost rates.'
-  },
-  {
-    key: 'cd_km_per_l',
-    label: 'Drone day: fuel consumption of the vehicle',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'km/litre',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'Kilometres the vehicle that takes the drone team drives on one litre.'
-  },
-  {
-    key: 'cd_fuel_price',
-    label: 'Drone day: fuel price',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'LKR/litre',
-    def: 0,
-    min: 0,
-    dated: true
-  },
-  {
-    key: 'cd_default_km',
-    label: 'Drone day: usual distance of the vehicle',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'km',
-    def: 0,
-    min: 0,
-    dated: true,
-    help: 'Used for a drone day until the office enters the real distance (such a day is marked as an estimate).'
-  },
-  {
-    key: 'lf_kg_per_worker',
-    label: 'Green leaf one worker plucks in a day',
-    group: 'Daily cost model',
-    type: 'number',
-    unit: 'kg/day',
-    def: 20,
-    min: 0,
-    dated: true,
-    help: 'The norm used for the green leaf capacity that workers freed from spraying could add.'
-  },
-  // --- Cost rates (dated)
+  // --- Drone spray cost calculation (dated): only what concerns drone spraying
   {
     key: 'drone_cost_basis',
     label: 'Drone cost basis',
-    group: 'Cost rates',
+    group: 'Drone spray cost calculation',
     type: 'enum',
     options: ['per_hour', 'per_ha'],
     def: 'per_hour',
@@ -984,7 +896,7 @@ const PARAMS = [
   {
     key: 'drone_rate_per_hour',
     label: 'Drone cost per drone-hour',
-    group: 'Cost rates',
+    group: 'Drone spray cost calculation',
     type: 'number',
     unit: 'LKR/hr',
     def: 0,
@@ -995,7 +907,7 @@ const PARAMS = [
   {
     key: 'drone_rate_per_ha',
     label: 'Drone cost per ha',
-    group: 'Cost rates',
+    group: 'Drone spray cost calculation',
     type: 'number',
     unit: 'LKR/ha',
     def: 0,
@@ -1004,9 +916,86 @@ const PARAMS = [
     help: 'What the drone charges for one hectare sprayed (pilot and machine included). Used when the basis is per_ha.'
   },
   {
+    key: 'cd_workers',
+    label: 'Drone day: EPP helpers with the drone team',
+    group: 'Drone spray cost calculation',
+    type: 'number',
+    unit: 'people',
+    def: 1,
+    min: 0,
+    dated: true,
+    help: 'How many EPP workers go with the drone team on a drone spray day (paid the daily wage set under Manual spray cost calculation). The office can change it for one day on the Drone days screen. The drone charge itself is the "Drone cost per ha" rate above.'
+  },
+  {
+    key: 'cd_km_per_l',
+    label: 'Drone day: fuel consumption of the vehicle',
+    group: 'Drone spray cost calculation',
+    type: 'number',
+    unit: 'km/litre',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'Kilometres the vehicle that takes the drone team drives on one litre.'
+  },
+  {
+    key: 'cd_fuel_price',
+    label: 'Drone day: fuel price',
+    group: 'Drone spray cost calculation',
+    type: 'number',
+    unit: 'LKR/litre',
+    def: 0,
+    min: 0,
+    dated: true
+  },
+  {
+    key: 'cd_default_km',
+    label: 'Drone day: usual distance of the vehicle',
+    group: 'Drone spray cost calculation',
+    type: 'number',
+    unit: 'km',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'Used for a drone day until the office enters the real distance (such a day is marked as an estimate).'
+  },
+  // --- Manual spray cost calculation (dated): only what concerns manual spraying
+  {
+    key: 'cm_wage_day',
+    label: 'Manual spray: daily wage of one person',
+    group: 'Manual spray cost calculation',
+    type: 'number',
+    unit: 'LKR/day',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'What one person is paid for a day of spraying whatever the hours, up to the norm area below. Also the wage of the EPP helper who goes with the drone.'
+  },
+  {
+    key: 'cm_norm_ha',
+    label: 'Manual spray: area one person covers for the daily wage',
+    group: 'Manual spray cost calculation',
+    type: 'number',
+    unit: 'ha',
+    def: 0.5,
+    min: 0.01,
+    dated: true,
+    help: 'The Elpitiya norm: 1 ha takes 2 people, so one person covers 0.5 ha for the daily wage.'
+  },
+  {
+    key: 'cm_extra_ha',
+    label: 'Manual spray: pay for each hectare beyond the norm',
+    group: 'Manual spray cost calculation',
+    type: 'number',
+    unit: 'LKR/ha',
+    def: 0,
+    min: 0,
+    dated: true,
+    help: 'What a person is paid for every extra hectare after the norm area (1,500 for each extra 0.5 ha is 3,000 per ha). A person covering 2 ha gets the wage + 1.5 ha x this rate.'
+  },
+  {
     key: 'worker_rate_per_hour',
     label: 'Manual labour cost per man-hour',
-    group: 'Cost rates',
+    group: 'Manual spray cost calculation',
     type: 'number',
     unit: 'LKR/hr',
     def: 0,
@@ -1014,11 +1003,23 @@ const PARAMS = [
     dated: true,
     help: 'Day wage divided by paid hours per day.'
   },
-  { key: 'product_name', label: 'Spray product', group: 'Cost rates', type: 'text', def: 'ZnSO4', dated: false },
+  {
+    key: 'lf_kg_per_worker',
+    label: 'Green leaf one worker plucks in a day',
+    group: 'Manual spray cost calculation',
+    type: 'number',
+    unit: 'kg/day',
+    def: 20,
+    min: 0,
+    dated: true,
+    help: 'The norm used for the green leaf capacity that workers freed from spraying could add.'
+  },
+  // --- Foliar spray material cost calculation (dated): common to both methods
+  { key: 'product_name', label: 'Spray product', group: 'Foliar spray material cost calculation', type: 'text', def: 'ZnSO4', dated: false },
   {
     key: 'price_zinc_per_kg',
     label: 'Zinc price per kg',
-    group: 'Cost rates',
+    group: 'Foliar spray material cost calculation',
     type: 'number',
     unit: 'LKR/kg',
     def: 0,
@@ -1026,14 +1027,50 @@ const PARAMS = [
     dated: true,
     help: 'What one kg of Zinc costs. The foliar cost of a spray event is the kg of each of its four compounds x the price of that compound on the day of the spray.'
   },
-  { key: 'price_epsom_per_kg', label: 'Epsom salt price per kg', group: 'Cost rates', type: 'number', unit: 'LKR/kg', def: 0, min: 0, dated: true },
-  { key: 'price_wuxal_per_kg', label: 'Wuxal price per kg', group: 'Cost rates', type: 'number', unit: 'LKR/kg', def: 0, min: 0, dated: true },
-  { key: 'price_urea_per_kg', label: 'Urea price per kg', group: 'Cost rates', type: 'number', unit: 'LKR/kg', def: 0, min: 0, dated: true },
-  { key: 'price_t65_per_kg', label: 'T65 price per kg', group: 'Cost rates', type: 'number', unit: 'LKR/kg', def: 0, min: 0, dated: true },
+  {
+    key: 'price_epsom_per_kg',
+    label: 'Epsom salt price per kg',
+    group: 'Foliar spray material cost calculation',
+    type: 'number',
+    unit: 'LKR/kg',
+    def: 0,
+    min: 0,
+    dated: true
+  },
+  {
+    key: 'price_wuxal_per_kg',
+    label: 'Wuxal price per kg',
+    group: 'Foliar spray material cost calculation',
+    type: 'number',
+    unit: 'LKR/kg',
+    def: 0,
+    min: 0,
+    dated: true
+  },
+  {
+    key: 'price_urea_per_kg',
+    label: 'Urea price per kg',
+    group: 'Foliar spray material cost calculation',
+    type: 'number',
+    unit: 'LKR/kg',
+    def: 0,
+    min: 0,
+    dated: true
+  },
+  {
+    key: 'price_t65_per_kg',
+    label: 'T65 price per kg',
+    group: 'Foliar spray material cost calculation',
+    type: 'number',
+    unit: 'LKR/kg',
+    def: 0,
+    min: 0,
+    dated: true
+  },
   {
     key: 'product_unit_price',
     label: 'Foliar price per kg (older events, one total kg)',
-    group: 'Cost rates',
+    group: 'Foliar spray material cost calculation',
     type: 'number',
     unit: 'LKR/kg',
     def: 0,
@@ -1044,7 +1081,7 @@ const PARAMS = [
   {
     key: 'standard_dose_per_ha',
     label: 'Standard product dose per ha',
-    group: 'Cost rates',
+    group: 'Foliar spray material cost calculation',
     type: 'number',
     unit: 'kg/ha',
     def: 0,
@@ -1052,6 +1089,7 @@ const PARAMS = [
     dated: true,
     help: 'Same for both methods. TRI ZnSO4: 1.5 or 2.75 kg/ha per application.'
   },
+  // --- the other settings
   {
     key: 'gl_price_per_kg',
     label: 'Green leaf price',
@@ -1074,7 +1112,6 @@ const PARAMS = [
     dated: true,
     help: 'Plucking, transport and handling of extra leaf.'
   },
-  // --- Experiment settings (latest value wins)
   { key: 'experiment_name', label: 'Experiment name', group: 'Experiment', type: 'text', def: APP_NAME, dated: false },
   { key: 'experiment_start', label: 'Experiment start date', group: 'Experiment', type: 'date', def: '', dated: false },
   { key: 'experiment_end', label: 'Experiment end date (blank = open-ended)', group: 'Experiment', type: 'date', def: '', dated: false },
@@ -1130,7 +1167,6 @@ const PARAMS = [
     dated: false,
     help: 'Pluckings of the same part of a field that are this many days apart or less belong to the same round. The next plucking more than this many days after the last one starts a NEW round, and a round not finished by then stays unfinished (the app card starts again from 0).'
   },
-  // --- Data entry controls
   {
     key: 'edit_window_days',
     label: 'Days a person may void their own entry',
@@ -1938,7 +1974,7 @@ function dayCosts_(date, events, mdays) {
   };
   const warnings = [];
   const need = function (key, label) {
-    if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, Daily cost model)');
+    if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, ' + paramDef_(key).group + ')');
   };
   need('cm_wage_day', 'The daily wage');
   need('cm_extra_ha', 'The extra pay per hectare');
@@ -4134,7 +4170,7 @@ function roundsTimeline_(type, q, c) {
 function expCell_() {
   return { kg: 0, ha: 0, hours: 0, unit_hours: 0, events: 0, cost: 0, mat_cost: 0, leaf_kg: 0, leaf_ha: 0, leaf_n: 0, leaf_rev: 0 };
 }
-/** The cost rates the Admin entered (Parameters, group Cost rates), as a function of the date: each rate is the one in force on that day (dated parameters). */
+/** The cost rates the Admin entered (Parameters: the drone, manual and foliar material cost groups), as a function of the date: each rate is the one in force on that day (dated parameters). */
 function costRates_() {
   const rows = dbAll_(SHEETS.PARAMS);
   const pick = function (key, date) {
@@ -5967,7 +6003,7 @@ function syncEventsOf_(scope) {
   });
   return out;
 }
-const SYNC_PRIVATE_GROUPS = ['Cost rates', 'Revenue']; // parameter groups that hold money
+const SYNC_PRIVATE_GROUPS = ['Drone spray cost calculation', 'Manual spray cost calculation', 'Foliar spray material cost calculation', 'Revenue']; // parameter groups that hold money
 function syncPrivateKeys_() {
   const out = {};
   PARAMS.forEach(function (d) {
