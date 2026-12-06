@@ -2067,159 +2067,6 @@ th.nowrap {
 }
 
 /* ---- foliar spray events ---- */
-.evcreate {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: 'ic t' 'ic s';
-  column-gap: 16px;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  padding: 22px 24px;
-  margin-bottom: 18px;
-  background: var(--surface);
-  border: 2px dashed var(--line-strong);
-  border-radius: var(--r-lg);
-  cursor: pointer;
-  font: inherit;
-  color: var(--ink);
-  transition:
-    border-color 0.15s,
-    background 0.15s,
-    box-shadow 0.15s;
-}
-.evcreate:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  box-shadow: var(--shadow-sm);
-}
-.evcreate:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.evcreate .ec-ic {
-  grid-area: ic;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-ink);
-  display: grid;
-  place-items: center;
-}
-.evcreate .ec-ic svg {
-  width: 28px;
-  height: 28px;
-}
-.evcreate .ec-t {
-  grid-area: t;
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.evcreate .ec-s {
-  grid-area: s;
-  color: var(--muted);
-  font-size: 14px;
-}
-.evcreate.has-draft {
-  border-style: solid;
-  border-color: var(--warn);
-  background: var(--warn-soft);
-}
-.evcreate.has-draft .ec-ic {
-  background: var(--warn);
-}
-.evcreate.editing,
-.evcard.editing {
-  opacity: 0.35;
-}
-.evday {
-  display: flex;
-  gap: 8px 18px;
-  flex-wrap: wrap;
-  align-items: baseline;
-  margin: 0 0 14px;
-  font-size: 14px;
-  color: var(--ink-2);
-}
-.evday b {
-  color: var(--ink);
-}
-.evcard {
-  position: relative;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 6px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  padding: 16px 18px 16px 16px;
-  margin-bottom: 14px;
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition:
-    box-shadow 0.15s,
-    transform 0.15s;
-}
-.evcard:hover {
-  box-shadow: var(--shadow-md);
-}
-.evcard:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.evcard.drone {
-  border-left-color: var(--drone-solid);
-}
-.evcard.manual {
-  border-left-color: var(--manual-solid);
-}
-.evcard.queued {
-  border-style: dashed;
-  border-left-style: solid;
-  background: var(--surface-2);
-}
-.ev-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ev-title {
-  font-weight: 700;
-  font-size: 16px;
-}
-.ev-sub {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-.ev-time {
-  color: var(--muted);
-  font-size: 13px;
-}
-.ev-actions {
-  display: flex;
-  gap: 2px;
-  margin-left: auto;
-}
-.ev-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 14px 0 12px;
-}
-.ev-stat b {
-  display: block;
-  font-size: 22px;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.ev-stat span {
-  font-size: 12.5px;
-  color: var(--muted);
-}
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -3127,8 +2974,12 @@ th.nowrap {
   border-color: var(--bad);
 }
 .ftag.due {
-  border-color: var(--warn);
-  box-shadow: 0 0 0 1px var(--warn);
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--ink-2);
+}
+.ftag.planned {
+  border-style: dashed;
 }
 .ftag.act {
   cursor: pointer;
@@ -3329,16 +3180,6 @@ th.nowrap {
   color: var(--muted);
 }
 @media (max-width: 860px) {
-  .evcreate {
-    padding: 18px;
-    column-gap: 14px;
-  }
-  .evcreate .ec-t {
-    font-size: 17px;
-  }
-  .ev-stat b {
-    font-size: 18px;
-  }
   .covcard.open {
     grid-column: 1 / -1;
   }
@@ -5384,7 +5225,148 @@ nav.tabs button.sub.on::after {
 }
 .rp-go {
   width: 100%;
-  margin-top: 6px;
+  margin: 10px 0 4px;
+}
+.rp-card.editing,
+.rp-rep.editing {
+  opacity: 0.45;
+}
+.rp-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+@media (max-width: 760px) {
+  .rp-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.rps {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rps b {
+  font-size: 20px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.rps span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rps.all {
+  border-color: var(--primary);
+}
+.rps.drone b {
+  color: var(--drone);
+}
+.rps.manual b {
+  color: var(--manual);
+}
+.rp-big {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+}
+.rp-big b {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-big span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.rp-board {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  padding: 10px;
+  margin: 0 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rp-empty {
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+  padding: 14px 6px;
+}
+.rp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.rp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.rp-chip i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-2);
+}
+.rp-chip.done i {
+  background: var(--good-soft);
+  border-color: var(--good);
+}
+.rp-chip.overdue i {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+.rp-chip.due i {
+  background: #e6eae8;
+  border-color: var(--line-strong);
+}
+.rp-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.rp-note {
+  margin-top: 8px;
+}
+.rp-rep-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.rp-rep .ptags {
+  margin: 6px 0;
+}
+.planned-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 8px;
+}
+.planned-head svg {
+  width: 14px;
+  height: 14px;
 }
 .planned-more {
   margin-top: 10px;
@@ -5835,7 +5817,6 @@ function icon(name, cls) {
 const TASK_ICON = {
   home: 'home',
   'foliar.report': 'droplet',
-  'spray.entry': 'droplet',
   'foliar.plan': 'flask',
   'foliar.calendar': 'calendar',
   'foliar.schedule': 'calendar',
@@ -5853,7 +5834,6 @@ const TASK_ICON = {
 const TASK_GROUP = {
   'foliar.report': 'Data entry',
   'division.home': 'Data entry',
-  'spray.entry': 'Data entry',
   'foliar.plan': 'Data entry',
   'foliar.calendar': 'Data entry',
   'foliar.schedule': 'Data entry',
@@ -6446,7 +6426,6 @@ function openChangeUsername() {
 const TAB_ORDER = [
   'home',
   'foliar.report',
-  'spray.entry',
   'foliar.plan',
   'foliar.calendar',
   'foliar.schedule',
@@ -7736,7 +7715,7 @@ const Offline = {
       today = Local.today(),
       list = [['api_homeSummary', []]];
     if (S.me.is_admin) list.push(['api_setupStatus', []]);
-    if (has('spray.entry') || has('foliar.report')) list.push(['api_sprayDay', [today]]);
+    if (has('foliar.report')) list.push(['api_sprayDay', [today]]);
     if (has('division.home')) list.push(['api_divisionDay', [today]]);
     if (has('pluck.entry')) list.push(['api_entryFields', ['pluck', today]], ['api_dayRecords', ['pluck', today]]);
     if (has('estate.manage') || has('users.manage')) list.push(['api_getEstate', []]);
@@ -10346,6 +10325,7 @@ function openSprayEvent(o) {
       );
       return;
     }
+    if (plannedOnly) host.appendChild(h('div', { class: 'planned-head', 'data-role': 'planned-head' }, icon('calendar'), 'Planned for today'));
     groupBy(list, function (f) {
       return f.division || '';
     }).forEach(function (g) {
@@ -10361,7 +10341,8 @@ function openSprayEvent(o) {
           mixed = f.method === 'Mixed',
           om = otherMethod(st.method),
           op = sprayPart(f, om);
-        const blocked = !isMember(id) && (f.done_today || part.done),
+        const planHa = report && st.method === 'Drone' && o.plannedHa ? o.plannedHa[id] : 0,
+          blocked = !isMember(id) && (f.done_today || part.done),
           before = beforeOf(id),
           why = mixed ? st.method + ' part done today' : 'Fully sprayed today';
         grid.appendChild(
@@ -10381,7 +10362,11 @@ function openSprayEvent(o) {
             },
             h('span', { class: 'pk-mark' }, icon('check')),
             h('span', { class: 'pk-code' }, f.code),
-            h('span', { class: 'pk-ha' }, mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'),
+            h(
+              'span',
+              { class: 'pk-ha' },
+              planHa ? 'planned ' + r2(planHa) + ' ha' : mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'
+            ),
             h('span', { class: 'pk-state' }, blocked ? why : before > 0 ? Math.round(before) + '% done earlier' : 'Not sprayed'),
             mixed
               ? h(
@@ -10401,7 +10386,7 @@ function openSprayEvent(o) {
         h(
           'div',
           { class: 'planned-more' },
-          h('div', { class: 'muted small' }, 'These are the fields planned for today. Sprayed another field too?'),
+          h('div', { class: 'muted small' }, 'Sprayed another field too?'),
           h(
             'button',
             {
@@ -10761,7 +10746,7 @@ function openSprayEvent(o) {
     });
   var dlg = modal(
     report
-      ? (o.existing ? 'Change the ' : 'Report: ') + (st.method === 'Drone' ? 'drone' : 'manual') + ' spraying'
+      ? (o.existing ? 'Change the ' : 'New ') + (st.method === 'Drone' ? 'drone' : 'manual') + ' spraying entry'
       : o.existing
         ? 'Change spray event'
         : 'New spray event',
@@ -10786,7 +10771,7 @@ function openSprayEvent(o) {
         onclick: nextStep
       },
       {
-        label: o.existing ? 'Save changes' : report ? 'Submit report' : 'Submit event',
+        label: o.existing ? 'Save changes' : report ? 'Submit entry' : 'Submit event',
         kind: 'primary wiz-submit',
         onclick: function (m) {
           clear(err);
@@ -10824,1179 +10809,6 @@ function openSprayEvent(o) {
     updateGate();
   } // the totals stay in view next to the buttons
 }
-
-VIEWS['spray.entry'] = function (root) {
-  const dateIn = h('input', { type: 'date', value: S.today, max: S.today, 'aria-label': 'Date' });
-  let loadSeq = 0;
-  const bannerBox = h('div'),
-    sumBox = h('div'),
-    createBox = h('div'),
-    dueBox = h('div'),
-    listBox = h('div');
-  let data = { fields: [], events: [] },
-    offlineInfo = '',
-    hadQueue = false;
-  const readOnly = function () {
-    return dateIn.value < S.today;
-  };
-  const isFuture = function () {
-    return dateIn.value > S.today;
-  };
-  /** Who may look at the plan of coming days (the foliar powers; the server decides again) and how far: to the end of the month after next. */
-  const lookAhead = function () {
-    return hasTask('foliar.future') || hasTask('foliar.calendar') || hasTask('foliar.schedule');
-  };
-  const lastDay = function () {
-    return lookAhead() ? data.horizon_to || addDays(S.today, 62) : S.today;
-  };
-  function shiftDay(n) {
-    const d = new Date(dateIn.value + 'T00:00:00Z');
-    d.setUTCDate(d.getUTCDate() + n);
-    const v = d.toISOString().slice(0, 10);
-    if (v > lastDay()) return;
-    dateIn.value = v;
-    loadAll();
-  }
-  const bar = h(
-    'div',
-    { class: 'entry-bar' },
-    h(
-      'div',
-      { class: 'datepick' },
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn iconbtn',
-          'aria-label': 'Previous day',
-          onclick: function () {
-            shiftDay(-1);
-          }
-        },
-        icon('left')
-      ),
-      dateIn,
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn iconbtn',
-          'aria-label': 'Next day',
-          onclick: function () {
-            shiftDay(1);
-          }
-        },
-        icon('right')
-      ),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn today',
-          onclick: function () {
-            dateIn.value = S.today;
-            loadAll();
-          }
-        },
-        'Today'
-      )
-    )
-  );
-  root.appendChild(
-    pageHead(
-      'Foliar spray',
-      'Drone spraying: tap the field tag in the plan below. Manual spraying: Create spray event. Each records the crew, the hectares covered and the kg of each of the four compounds.'
-    )
-  );
-  root.appendChild(bar);
-  root.appendChild(bannerBox);
-  root.appendChild(sumBox);
-  root.appendChild(createBox);
-  root.appendChild(dueBox);
-  root.appendChild(listBox);
-  dateIn.addEventListener('change', function () {
-    dateIn.value = validDay(dateIn.value, lastDay());
-    loadAll();
-  });
-  dateIn.max = lastDay();
-  Sync.onChange(function () {
-    if (!root.isConnected) return false;
-    const waiting = Object.keys(Sync.waitingEvents(dateIn.value)).length;
-    if (hadQueue && !waiting) {
-      hadQueue = false;
-      loadAll();
-    } else {
-      if (waiting) hadQueue = true;
-      renderAll();
-    }
-  });
-  loadAll();
-
-  function loadAll() {
-    clear(listBox).appendChild(skeleton(3));
-    const date = dateIn.value,
-      mine = ++loadSeq;
-    return api('api_sprayDay', date)
-      .then(function (d) {
-        if (mine !== loadSeq) return;
-        data = d;
-        offlineInfo = '';
-        Cache.set('spray:day:' + date, d);
-        Cache.set('spray:fields', {
-          fields: d.fields,
-          methods: d.methods,
-          plans: d.plans || [],
-          fourth: d.fourth_options,
-          tolerance: d.tolerance_pct,
-          saved: new Date().toISOString()
-        });
-        afterLoad();
-      })
-      .catch(function (e) {
-        if (mine !== loadSeq) return;
-        if (!e.network) {
-          clear(listBox).appendChild(msgBox('err', e.message));
-          return;
-        }
-        const cd = Cache.get('spray:day:' + date),
-          cf = Cache.get('spray:fields');
-        if (!cf) {
-          clear(listBox).appendChild(
-            msgBox('warn', 'No signal, and this phone has not loaded your fields yet. Open this screen once with signal, then it works offline.')
-          );
-          return;
-        }
-        data = {
-          fields: cf.fields,
-          methods: cf.methods,
-          events: cd ? cd.events : [],
-          due: cd ? cd.due || [] : [],
-          plans: cf.plans || [],
-          fourth_options: cf.fourth,
-          tolerance_pct: cf.tolerance
-        };
-        offlineInfo =
-          'No signal. Showing what this phone saved on ' +
-          String(cf.saved).replace('T', ' ').slice(0, 16) +
-          '. Events you create are kept on this phone and upload when you have signal.';
-        afterLoad();
-      });
-  }
-  function afterLoad() {
-    hadQueue = Object.keys(Sync.waitingEvents(dateIn.value)).length > 0;
-    dateIn.max = lastDay();
-    renderAll();
-  }
-  function renderAll() {
-    renderBanners();
-    renderSummary();
-    renderCreate();
-    renderDue();
-    renderList();
-  }
-
-  /** THE DRONE PLAN AS A GRID. One ROW is one day: the same weekday as today (on a Friday: the Fridays), with two boxes, MORNING and EVENING, each holding the field tags planned there.
-   *  Rows go from the past to the future as you go down: the Fridays of earlier weeks and months that still have blocks that were not sprayed (delayed, red), today's row, and (only in the edit view)
-   *  the coming Fridays. The rows of the edit view do not disappear until Finish editing, even when they are empty.
-   *  - Without the edit power (the AFO): the delayed rows and today. Tapping a tag of TODAY opens a spray event for that field's DRONE part (planned hectares already set); delayed rows are only to see.
-   *  - With the edit power: Edit plan shows every past and coming row; pick a tag (tap, or drag it) and tap or drop it on an empty place of today or a coming week; a moved tag has a Put back button
-   *    that returns it to the place the plan first had it. The foliar calendar shows the same change. Another day chosen in the date bar (or a coming day): that day's row only, to look at. */
-  let picked = null; // the tag being moved
-  let editing = false; // the edit view is on
-  let editRows = null; // the rows the edit view started with: they stay until Finish editing
-  function renderDue() {
-    clear(dueBox);
-    const due = data.due || [];
-    const date = dateIn.value,
-      today = S.today;
-    const mayEdit = !!data.can_move && date === today;
-    if (!mayEdit && editing) {
-      editing = false;
-      editRows = null;
-      picked = null;
-    }
-    if (!due.length && !mayEdit) {
-      if (date !== today && lookAhead() && !readOnly())
-        dueBox.appendChild(h('div', { class: 'muted small due-empty', 'data-role': 'due-empty' }, 'Nothing is planned for ' + shortDate(date) + '.'));
-      return;
-    }
-    const byId = {};
-    data.fields.forEach(function (f) {
-      byId[f.field_id] = f;
-    });
-    const draft = sprayDraft(date),
-      canDrone = (data.methods || []).indexOf('Drone') >= 0,
-      last = data.horizon_to || addDays(today, 62),
-      load = data.plan_load || { block: {}, day: {} },
-      bmax = data.block_max_ha || 5,
-      dmax = data.day_max_ha || 9;
-    // ---- the rows
-    let rows;
-    if (date !== today) rows = [date];
-    else {
-      const set = {};
-      set[today] = true;
-      due.forEach(function (s) {
-        if (s.date <= today || editing) set[s.date] = true; // (the coming weeks are only sent to, and only shown for, whoever edits)
-      });
-      if (editing) {
-        (editRows || []).forEach(function (d) {
-          set[d] = true;
-        });
-        for (let k = 1; ; k++) {
-          const d = addDays(today, 7 * k);
-          if (d > last) break;
-          set[d] = true;
-        }
-      }
-      rows = Object.keys(set).sort(); // the past first, today, then the future
-    }
-    const box = h('div', { class: 'due plan' + (editing ? ' editing' : ''), 'data-role': 'due' });
-    if (editing) box.setAttribute('data-no-refresh', '1'); // the phone does not redraw the screen under a plan that is being edited
-    box.appendChild(
-      h(
-        'div',
-        { class: 'plan-head' },
-        h(
-          'h3',
-          null,
-          date === today ? 'Drone spray plan' : 'Drone spray plan for ' + weekdayName(date) + ' ' + shortDate(date),
-          ' ',
-          help(
-            'One row is one ' +
-              weekdayName(today) +
-              ': earlier ones still holding blocks that were not sprayed (red), today, and with the edit power the coming ones. Tap a field tag of today to record its drone spraying. A field sprayed by hand: use Create spray event.'
-          )
-        ),
-        mayEdit
-          ? h(
-              'button',
-              {
-                type: 'button',
-                class: 'btn ' + (editing ? 'primary' : ''),
-                'data-role': 'edit-plan',
-                onclick: function () {
-                  if (editing) {
-                    editing = false;
-                    editRows = null;
-                    picked = null;
-                  } else {
-                    editing = true;
-                    editRows = rows.slice();
-                  }
-                  renderDue();
-                }
-              },
-              icon(editing ? 'check' : 'edit'),
-              editing ? 'Finish editing' : 'Edit plan'
-            )
-          : null
-      )
-    );
-    if (editing)
-      box.appendChild(
-        h(
-          'div',
-          { class: 'msg warn plan-help' },
-          icon('edit'),
-          h(
-            'div',
-            null,
-            'Editing: tap a field tag (or drag it), then tap or drop it on an empty place of today or a coming ' +
-              weekdayName(today) +
-              '. A moved tag has Put back. Rows stay until you press Finish editing.'
-          )
-        )
-      );
-    // ---- the grid: a head row, then one row per day, the morning and the evening side by side
-    const grid = h(
-      'div',
-      { class: 'pgrid', role: 'grid' },
-      h('div', { class: 'pgh' }, ''),
-      h('div', { class: 'pgh' }, 'Morning'),
-      h('div', { class: 'pgh' }, 'Evening')
-    );
-    rows.forEach(function (d) {
-      const kind = d < today ? 'past' : d === today ? 'today' : 'future',
-        weeks = Math.round((new Date(d + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 604800000);
-      grid.appendChild(
-        h(
-          'div',
-          { class: 'prow-label ' + kind, 'data-date': d },
-          h('b', null, kind === 'today' ? 'Today' : kind === 'past' ? 'Delayed' : weeks === 1 ? 'Next week' : 'In ' + weeks + ' weeks'),
-          h('span', null, weekdayName(d).slice(0, 3) + ' ' + shortDate(d)),
-          kind === 'past' ? h('span', { class: 'ago' }, agoText(d, today)) : null
-        )
-      );
-      ['AM', 'PM'].forEach(function (half) {
-        grid.appendChild(cellEl(d, half, kind));
-      });
-    });
-    box.appendChild(h('div', { class: 'pgridbox' }, grid));
-    dueBox.appendChild(box);
-    if (picked) markCells();
-
-    // ---- one box (one half of one day) and its field tags
-    function cellEl(d, half, kind) {
-      const list = due.filter(function (s) {
-        return s.date === d && s.half === half;
-      });
-      const open = list.filter(function (s) {
-        return s.state !== 'done';
-      });
-      const used = kind === 'past' ? 0 : load.block[d + ' ' + half] || 0;
-      const top = [];
-      if (editing && kind !== 'past') top.push(h('span', { class: 'pcap' }, r2(used) + ' / ' + bmax + ' ha'));
-      if (!editing && kind === 'today' && date === today && open.length && canDrone)
-        top.push(
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn small',
-              'data-role': 'record-block',
-              disabled: !!draft,
-              title: draft ? 'Finish or discard the unfinished spray event first' : 'Record every field of this block in one spray event',
-              onclick: function (ev) {
-                startFrom(open, ev.currentTarget);
-              }
-            },
-            'Record all'
-          )
-        );
-      const el = h(
-        'div',
-        { class: 'pcell ' + kind + (list.length ? '' : ' empty'), 'data-role': 'cell', 'data-date': d, 'data-half': half },
-        top.length ? h('div', { class: 'pcell-top' }, top) : null,
-        list.length
-          ? h(
-              'div',
-              { class: 'ptags' },
-              list.map(function (s) {
-                return tagEl(s, kind);
-              })
-            )
-          : h('span', { class: 'pnone' }, editing && kind !== 'past' ? 'empty' : '-')
-      );
-      if (editing && kind !== 'past') {
-        el.addEventListener('click', function () {
-          if (picked) tryMove(picked, d, half);
-        });
-        el.addEventListener('dragover', function (ev) {
-          if (picked && fits(picked, d, half) && !(picked.date === d && picked.half === half)) {
-            ev.preventDefault();
-            el.classList.add('over');
-          }
-        });
-        el.addEventListener('dragleave', function () {
-          el.classList.remove('over');
-        });
-        el.addEventListener('drop', function (ev) {
-          ev.preventDefault();
-          el.classList.remove('over');
-          if (picked) tryMove(picked, d, half);
-        });
-      }
-      return el;
-    }
-    function tagEl(s, kind) {
-      const movable = editing && s.state !== 'done',
-        recordable = !editing && kind === 'today' && date === today && s.state !== 'done';
-      const back =
-        movable && s.moved
-          ? h(
-              'button',
-              {
-                type: 'button',
-                class: 'fback',
-                'data-role': 'put-back',
-                'aria-label': 'Put back on ' + shortDate(s.orig_date) + ' ' + (s.orig_half === 'AM' ? 'morning' : 'evening'),
-                title: 'Put back on ' + shortDate(s.orig_date) + ' ' + (s.orig_half === 'AM' ? 'morning' : 'evening'),
-                draggable: 'false',
-                onclick: function (ev) {
-                  ev.stopPropagation();
-                  moveStamp(s, s.orig_date, s.orig_half);
-                }
-              },
-              icon('refresh'),
-              'Put back'
-            )
-          : null;
-      const el = h(
-        'div',
-        {
-          class:
-            'ftag ' +
-            s.state +
-            (movable || recordable ? ' act' : '') +
-            (picked && picked.stamp_id === s.stamp_id ? ' picked' : '') +
-            (s.moved ? ' moved' : ''),
-          'data-field': s.field_id,
-          'data-stamp': s.stamp_id,
-          'data-state': s.state,
-          role: movable || recordable ? 'button' : null,
-          tabindex: movable || recordable ? '0' : null,
-          draggable: movable ? 'true' : null
-        },
-        h('b', null, s.div_abbr + ' ' + s.code),
-        h('span', { class: 'fh' }, r2(s.ha) + ' ha'),
-        s.state === 'done' ? icon('check') : null,
-        s.moved && !movable && s.state !== 'done' ? h('small', null, 'moved') : null,
-        back
-      );
-      const act = function () {
-        if (movable) {
-          picked = picked && picked.stamp_id === s.stamp_id ? null : s;
-          renderDue();
-        } else if (recordable) recordField(s, el);
-        else if (!editing && kind === 'past')
-          toast(
-            data.can_move ? 'Delayed. Press Edit plan to move it to today first.' : 'Delayed: it is recorded after a planner has moved it to today.'
-          );
-      };
-      el.addEventListener('click', act);
-      el.addEventListener('keydown', function (ev) {
-        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) {
-          ev.preventDefault();
-          act();
-        }
-      });
-      if (movable) {
-        el.addEventListener('dragstart', function (ev) {
-          picked = s;
-          try {
-            ev.dataTransfer.setData('text/plain', s.stamp_id);
-            ev.dataTransfer.effectAllowed = 'move';
-          } catch (e) {
-            /* ignore */
-          }
-          markCells();
-        });
-        el.addEventListener('dragend', function () {
-          picked = null;
-          unmarkCells();
-        });
-      }
-      return el;
-    }
-    // ---- where a picked tag can go
-    function fits(s, d, half) {
-      const bUsed = (load.block[d + ' ' + half] || 0) - (s.date === d && s.half === half ? s.ha : 0),
-        dUsed = (load.day[d] || 0) - (s.date === d ? s.ha : 0);
-      return bUsed + s.ha <= bmax + 1e-9 && dUsed + s.ha <= dmax + 1e-9;
-    }
-    function markCells() {
-      Array.prototype.forEach.call(dueBox.querySelectorAll('.pcell'), function (el) {
-        el.classList.remove('can', 'cannot');
-        const d = el.getAttribute('data-date'),
-          half = el.getAttribute('data-half');
-        if (!picked || d < today || (picked.date === d && picked.half === half)) return;
-        el.classList.add(fits(picked, d, half) ? 'can' : 'cannot');
-      });
-    }
-    function unmarkCells() {
-      Array.prototype.forEach.call(dueBox.querySelectorAll('.pcell'), function (el) {
-        el.classList.remove('can', 'cannot', 'over');
-      });
-    }
-    function tryMove(s, d, half) {
-      if (s.date === d && s.half === half) {
-        picked = null;
-        renderDue();
-        return;
-      }
-      if (!fits(s, d, half)) {
-        toast('That place is full: a block holds ' + bmax + ' ha, a day ' + dmax + ' ha.', true);
-        return;
-      }
-      moveStamp(s, d, half);
-    }
-    /** Move a tag (or put it back): it moves on the screen at once; the server (or the phone's own copy) does the same and a refusal puts it back. */
-    function moveStamp(s, d, half) {
-      const bump = function (map, key, ha) {
-        map[key] = Math.round(((map[key] || 0) + ha) * 1000) / 1000;
-      };
-      const was = { date: s.date, half: s.half, moved: s.moved, state: s.state };
-      if (was.date >= today) {
-        bump(load.block, was.date + ' ' + was.half, -s.ha);
-        bump(load.day, was.date, -s.ha);
-      }
-      if (d >= today) {
-        bump(load.block, d + ' ' + half, s.ha);
-        bump(load.day, d, s.ha);
-      }
-      s.date = d;
-      s.half = half;
-      s.moved = d !== s.orig_date || half !== s.orig_half;
-      s.state = d < today ? 'overdue' : d === today ? 'due' : 'planned';
-      picked = null;
-      renderDue();
-      api('api_moveFoliarStamp', { stamp_id: s.stamp_id, date: d, half: half }).then(
-        function (r) {
-          if (r.moved)
-            toast(
-              s.moved
-                ? 'Moved to ' + weekdayName(d).slice(0, 3) + ' ' + shortDate(d) + (half === 'AM' ? ' morning' : ' evening')
-                : 'Put back where it was planned'
-            );
-          loadAll();
-        },
-        function (e) {
-          toast(e.message, true);
-          loadAll();
-        }
-      );
-    }
-    /** A field tag of today was tapped: a spray event for that field's DRONE part, at the planned hectares. */
-    function recordField(s, from) {
-      const f = byId[s.field_id];
-      if (!f) return;
-      startFrom([s], from);
-    }
-    function startFrom(list, from) {
-      if (sprayDraft(date)) {
-        toast('Finish or discard the unfinished spray event first.');
-        return;
-      } // (the button may have been drawn before the draft existed)
-      const st = newEventState(date, 'Drone'),
-        pos = {};
-      list.forEach(function (s) {
-        const f = byId[s.field_id];
-        if (!f) return;
-        const part = sprayPart(f, 'Drone');
-        if (!(part.ha > 0) || part.done) return;
-        pos[f.field_id] = (pos[f.field_id] === undefined ? part.done_ha : pos[f.field_id]) + Math.max(0, s.ha - s.done_ha);
-      });
-      Object.keys(pos).forEach(function (id) {
-        const part = sprayPart(byId[id], 'Drone');
-        if (pos[id] > part.done_ha + 0.004) st.pct[id] = pos[id] >= part.ha - 0.005 ? 100 : (pos[id] / part.ha) * 100;
-      });
-      if (!Object.keys(st.pct).length) {
-        toast('Nothing left to record: these fields are already fully sprayed in their round.');
-        return;
-      }
-      from.classList.add('editing');
-      openSprayEvent({
-        st: st,
-        fields: data.fields,
-        methods: ['Drone'], // the drone parts are recorded from the plan's field tags only
-        plans: data.plans,
-        fourth: data.fourth_options,
-        tolerance: data.tolerance_pct,
-        existing: null,
-        persist: true,
-        from: from,
-        onDone: renderAll,
-        onClosed: function () {
-          from.classList.remove('editing');
-          renderCreate();
-          renderDue();
-        }
-      });
-    }
-  }
-
-  function renderBanners() {
-    clear(bannerBox);
-    if (offlineInfo) bannerBox.appendChild(msgBox('warn', offlineInfo));
-    if (isFuture())
-      bannerBox.appendChild(
-        h(
-          'div',
-          { class: 'msg warn' },
-          icon('calendar'),
-          h('div', null, 'Looking ahead to ' + shortDate(dateIn.value) + '. Spray events can only be recorded on the day.')
-        )
-      );
-    else if (readOnly())
-      bannerBox.appendChild(
-        h(
-          'div',
-          { class: 'msg warn' },
-          icon('lock'),
-          h('div', null, 'Viewing ' + shortDate(dateIn.value) + '. Past days are view only: spray events can only be created or changed for today.')
-        )
-      );
-    else {
-      Draft.dates('sprayevent')
-        .filter(function (d) {
-          return d < S.today;
-        })
-        .forEach(function (d) {
-          const cur = sprayDraft(d);
-          if (!cur) return;
-          bannerBox.appendChild(
-            h(
-              'div',
-              { class: 'msg warn' },
-              icon('alert'),
-              h(
-                'div',
-                { style: 'flex:1' },
-                'An unfinished spray event from ' +
-                  shortDate(d) +
-                  ' (' +
-                  Object.keys(cur.pct).length +
-                  ' field' +
-                  (Object.keys(cur.pct).length === 1 ? '' : 's') +
-                  ') is still on this phone.'
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  class: 'btn small',
-                  onclick: function () {
-                    Draft.set('sprayevent', d, {});
-                    const ev = eventPayload(cur);
-                    ev.method = cur.method;
-                    const names = {};
-                    data.fields.forEach(function (f) {
-                      names[f.field_id] = f.code;
-                    });
-                    Sync.queueEvent(ev, names);
-                    renderBanners();
-                  }
-                },
-                'Submit it'
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  class: 'btn small danger',
-                  onclick: function () {
-                    Draft.set('sprayevent', d, {});
-                    renderBanners();
-                  }
-                },
-                'Discard'
-              )
-            )
-          );
-        });
-    }
-    const failed = Sync.items().filter(function (i) {
-      return i.failed && i.type === 'spray';
-    });
-    if (failed.length)
-      bannerBox.appendChild(
-        h(
-          'div',
-          { class: 'msg err' },
-          icon('alert'),
-          h('div', { style: 'flex:1' }, failed.length + ' spray event' + (failed.length === 1 ? ' was' : 's were') + ' rejected: ' + failed[0].error),
-          h('button', { type: 'button', class: 'btn small', onclick: openSyncPanel }, 'Review')
-        )
-      );
-  }
-
-  // cards: the server's events, with a waiting (queued) copy replacing the original when one was edited, and new waiting events at the end
-  function cards() {
-    const queued = Sync.waitingEvents(dateIn.value),
-      byId = {};
-    data.fields.forEach(function (f) {
-      byId[f.field_id] = f;
-    });
-    const out = [],
-      seen = {};
-    data.events.forEach(function (e) {
-      seen[e.event_id] = true;
-      if (queued[e.event_id]) out.push(fromQueued(queued[e.event_id], e, e.no));
-      else out.push(fromServer(e));
-    });
-    Object.keys(queued).forEach(function (id) {
-      if (!seen[id]) out.push(fromQueued(queued[id], null, 0));
-    });
-    return out;
-    function fromServer(e) {
-      return {
-        kind: 'recorded',
-        event_id: e.event_id,
-        no: e.no,
-        method: e.method,
-        kg: e.kg,
-        mix: e.mix,
-        men: e.men,
-        drones: e.drones,
-        start: e.start_time,
-        end: e.end_time,
-        total_ha: e.total_ha,
-        kg_per_ha: e.kg_per_ha,
-        lines: e.lines.map(function (l) {
-          return { code: l.code, pct: l.pct_method !== undefined ? l.pct_method : l.pct_total, id: l.field_id, mixed: !!l.mixed, ha: l.area_ha };
-        }),
-        can_edit: e.can_edit,
-        can_delete: e.can_delete,
-        lock_reason: e.lock_reason,
-        by: e.entered_by,
-        server: e,
-        flags: e.flags
-      };
-    }
-    function fromQueued(ev, server, no) {
-      const before = {};
-      if (server && server.method === ev.method)
-        server.lines.forEach(function (l) {
-          before[l.field_id] = l.before_pct;
-        });
-      let ha = 0;
-      const lines = ev.lines.map(function (l) {
-        const f = byId[l.field_id],
-          part = f ? sprayPart(f, ev.method) : { ha: 0, done_pct: 0 },
-          b = before[l.field_id] !== undefined ? before[l.field_id] : part.done_pct,
-          mine = (part.ha * (l.pct - b)) / 100;
-        ha += mine;
-        return { code: f ? f.code : '?', pct: l.pct, id: l.field_id, mixed: !!f && f.method === 'Mixed', ha: mine };
-      });
-      return {
-        kind: 'queued',
-        event_id: ev.event_id,
-        no: no,
-        method: ev.method || (byId[ev.lines[0].field_id] || {}).method || 'Manual',
-        kg: ev.kg,
-        mix: mixListOf(ev),
-        men: ev.men,
-        drones: ev.drones,
-        start: ev.start_time,
-        end: ev.end_time,
-        total_ha: round2(ha),
-        kg_per_ha: ha > 0 ? round2(ev.kg / ha) : '',
-        lines: lines,
-        can_edit: true,
-        can_delete: true,
-        lock_reason: '',
-        by: S.me.username,
-        server: server,
-        queuedEvent: ev
-      };
-    }
-  }
-  function round2(v) {
-    return Math.round(v * 100) / 100;
-  }
-
-  function renderSummary() {
-    clear(sumBox);
-    const ev = data.events;
-    if (!ev.length) return;
-    let ha = 0,
-      kg = 0;
-    ev.forEach(function (e) {
-      ha += e.total_ha;
-      kg += e.kg;
-    });
-    sumBox.appendChild(
-      h(
-        'div',
-        { class: 'evday' },
-        h('b', null, ev.length + (ev.length === 1 ? ' spray event' : ' spray events')),
-        h('span', null, r2(ha).toFixed(2) + ' ha'),
-        h('span', null, r2(kg) + ' kg of foliar')
-      )
-    );
-  }
-
-  /** The ways of spraying the Create spray event button offers: manual only (the drone parts come from the plan's field tags), unless the Admin switched that off. */
-  function createMethods() {
-    const all = data.methods || [];
-    return data.create_manual_only === false
-      ? all
-      : all.filter(function (m) {
-          return m === 'Manual';
-        });
-  }
-  function renderCreate() {
-    clear(createBox);
-    if (readOnly() || isFuture()) return;
-    const draft = sprayDraft(dateIn.value),
-      n = draft ? Object.keys(draft.pct).length : 0;
-    if (!data.fields.length) {
-      createBox.appendChild(
-        h(
-          'div',
-          { class: 'card' },
-          msgBox(
-            'warn',
-            S.me.field_scope === 'assigned'
-              ? 'No fields are ready for you yet. Either none are assigned to you, or their area and last prune date are not filled in. Ask the Admin.'
-              : 'No fields are ready yet. Their area and last prune date must be filled in under Estate setup.'
-          )
-        )
-      );
-      return;
-    }
-    const cm = createMethods();
-    if (
-      !draft &&
-      !data.fields.some(function (f) {
-        return cm.some(function (m) {
-          return sprayPart(f, m).ha > 0;
-        });
-      })
-    )
-      return; // nothing to create here (a drone pilot's fields are recorded from the plan's tags)
-    const btn = h(
-      'button',
-      {
-        type: 'button',
-        class: 'evcreate' + (draft ? ' has-draft' : ''),
-        'data-role': 'create-event',
-        onclick: function () {
-          openNew(btn);
-        }
-      },
-      h('span', { class: 'ec-ic' }, icon('plus')),
-      h('span', { class: 'ec-t' }, draft ? 'Continue the unfinished spray event' : 'Create spray event'),
-      draft
-        ? h(
-            'span',
-            { class: 'ec-s' },
-            n +
-              (n === 1 ? ' field' : ' fields') +
-              (draft.mix && mixTotal(draft.mix) ? ', ' + mixTotal(draft.mix) + ' kg' : '') +
-              '. Saved on this phone.'
-          )
-        : null
-    );
-    createBox.appendChild(btn);
-  }
-  function openNew(from) {
-    const cur = sprayDraft(dateIn.value);
-    from.classList.add('editing');
-    openSprayEvent({
-      st: cur || newEventState(dateIn.value, ''),
-      fields: data.fields,
-      methods: cur && cur.method ? [cur.method] : createMethods(), // (an unfinished event keeps its own way of spraying)
-      plans: data.plans,
-      fourth: data.fourth_options,
-      tolerance: data.tolerance_pct,
-      existing: null,
-      persist: true,
-      from: from,
-      onDone: renderAll,
-      onClosed: function () {
-        from.classList.remove('editing');
-        renderCreate();
-        renderDue();
-      }
-    });
-  }
-
-  function renderList() {
-    clear(listBox);
-    const list = cards();
-    if (!list.length) {
-      listBox.appendChild(
-        emptyState(
-          isFuture()
-            ? 'Nothing is recorded yet: spray events are recorded on the day.'
-            : readOnly()
-              ? 'No spray events were recorded on this day.'
-              : 'No spray event yet today. Tap "Create spray event" to record the first one.',
-          'droplet'
-        )
-      );
-      return;
-    }
-    list.forEach(function (c) {
-      listBox.appendChild(eventCard(c));
-    });
-  }
-
-  function eventCard(c) {
-    const open = function () {
-      openCard(c, el);
-    };
-    const stat = function (big, small) {
-      return h('div', { class: 'ev-stat' }, h('b', null, big), h('span', null, small));
-    };
-    const actions = [];
-    if (!readOnly() && c.can_edit)
-      actions.push(
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'iconbtn ghost',
-            'aria-label': 'Edit this spray event',
-            onclick: function (ev) {
-              ev.stopPropagation();
-              openCard(c, el);
-            }
-          },
-          icon('edit')
-        )
-      );
-    if (!readOnly() && c.can_delete)
-      actions.push(
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'iconbtn ghost danger',
-            'aria-label': 'Delete this spray event',
-            onclick: function (ev) {
-              ev.stopPropagation();
-              askDelete(c);
-            }
-          },
-          icon('trash')
-        )
-      );
-    const el = h(
-      'div',
-      {
-        class: 'evcard ' + c.method.toLowerCase() + (c.kind === 'queued' ? ' queued' : ''),
-        role: 'button',
-        tabindex: '0',
-        'data-event': c.event_id,
-        'data-kind': c.kind,
-        onclick: open,
-        onkeydown: function (ev) {
-          if (ev.target === el && (ev.key === 'Enter' || ev.key === ' ')) {
-            ev.preventDefault();
-            open();
-          }
-        }
-      },
-      h(
-        'div',
-        { class: 'ev-head' },
-        h('div', { class: 'ev-title' }, c.no ? 'Spray event ' + c.no : 'New spray event'),
-        methodBadge(c.method),
-        h('div', { class: 'ev-actions' }, actions)
-      ),
-      h(
-        'div',
-        { class: 'ev-sub' },
-        h('span', { class: 'ev-time' }, c.start + ' to ' + c.end),
-        c.kind === 'queued' ? h('span', { class: 'badge warn' }, icon('upload'), 'Waiting to upload') : null
-      ),
-      h(
-        'div',
-        { class: 'ev-stats' },
-        stat(r2(c.total_ha).toFixed(2), 'ha covered'),
-        stat(String(r2(c.kg)), 'kg used' + (c.kg_per_ha !== '' ? ' (' + r2(c.kg_per_ha) + ' kg/ha)' : '')),
-        stat(crewText(c.method, c.men, c.drones), 'crew')
-      ),
-      c.mix ? h('div', { class: 'ev-mix small muted', 'aria-label': 'Kg of each compound' }, mixText(c.mix)) : null,
-      h(
-        'div',
-        { class: 'tags', 'aria-label': 'Fields sprayed' },
-        c.lines.map(function (l) {
-          return h(
-            'span',
-            { class: 'tag' + (l.mixed || l.pct < 100 ? ' part' : '') },
-            l.mixed ? l.code + ' ' + r2(l.ha) + ' ha' : l.code + (l.pct < 100 ? ' ' + Math.round(l.pct) + '%' : '')
-          );
-        })
-      ),
-      c.flags ? h('div', { class: 'small', style: 'color:var(--warn);margin-top:8px' }, 'Check: ' + c.flags) : null,
-      !readOnly() && !c.can_edit && c.lock_reason
-        ? h('div', { class: 'small muted', style: 'margin-top:8px' }, icon('lock'), ' ' + c.lock_reason)
-        : null
-    );
-    return el;
-  }
-
-  function openCard(c, from) {
-    if (readOnly() || !c.can_edit) {
-      viewEvent(c, from);
-      return;
-    }
-    const st = c.queuedEvent
-      ? {
-          event_id: c.event_id,
-          date: dateIn.value,
-          method: c.method,
-          mix: mixFromList(mixListOf(c.queuedEvent)),
-          men: c.queuedEvent.men,
-          drones: c.queuedEvent.drones,
-          helpers: c.queuedEvent.helpers === undefined ? '' : c.queuedEvent.helpers,
-          km: c.queuedEvent.km === undefined ? '' : c.queuedEvent.km,
-          start: c.queuedEvent.start_time,
-          end: c.queuedEvent.end_time,
-          pct: c.queuedEvent.lines.reduce(function (m, l) {
-            m[l.field_id] = l.pct;
-            return m;
-          }, {})
-        }
-      : {
-          event_id: c.event_id,
-          date: dateIn.value,
-          method: c.method,
-          mix: mixFromList(c.mix),
-          men: c.men,
-          drones: c.drones || 1,
-          helpers: c.server && c.server.helpers !== undefined ? c.server.helpers : '',
-          km: c.server && c.server.km !== undefined ? c.server.km : '',
-          start: c.start,
-          end: c.end,
-          pct: c.lines.reduce(function (m, l) {
-            m[l.id] = l.pct;
-            return m;
-          }, {})
-        };
-    from.classList.add('editing');
-    openSprayEvent({
-      st: st,
-      fields: data.fields,
-      methods: data.methods,
-      plans: data.plans,
-      fourth: data.fourth_options,
-      tolerance: data.tolerance_pct,
-      existing: c.server,
-      persist: false,
-      from: from,
-      onDone: renderAll,
-      onDelete: function () {
-        askDelete(c);
-      },
-      onClosed: function () {
-        from.classList.remove('editing');
-      }
-    });
-  }
-
-  function viewEvent(c, from) {
-    const facts = h('dl', { class: 'facts' });
-    [
-      ['Time', c.start + ' to ' + c.end],
-      ['Foliar applied', r2(c.kg) + ' kg' + (c.mix ? ' (' + mixText(c.mix).replace(/ kg$/, '') + ')' : '')],
-      ['Area covered', r2(c.total_ha).toFixed(2) + ' ha' + (c.kg_per_ha !== '' ? ' (' + r2(c.kg_per_ha) + ' kg/ha)' : '')],
-      ['Crew', crewText(c.method, c.men, c.drones)],
-      ['Entered by', c.by]
-    ].forEach(function (x) {
-      facts.appendChild(h('dt', null, x[0]));
-      facts.appendChild(h('dd', null, x[1]));
-    });
-    const rows = (c.server ? c.server.lines : []).map(function (l) {
-      return { f: l.label, pct: l.pct_total, ha: l.area_ha, kg: l.kg };
-    });
-    modal(
-      'Spray event' + (c.no ? ' ' + c.no : ''),
-      h(
-        'div',
-        { class: 'stack' },
-        c.lock_reason ? h('div', { class: 'msg warn', style: 'margin:0' }, icon('lock'), h('div', null, c.lock_reason)) : null,
-        facts,
-        rows.length
-          ? table(
-              [
-                { label: 'Field', key: 'f' },
-                {
-                  label: 'Covered (total)',
-                  cls: 'num',
-                  render: function (r) {
-                    return Math.round(r.pct) + '%';
-                  }
-                },
-                {
-                  label: 'ha this event',
-                  cls: 'num',
-                  render: function (r) {
-                    return r2(r.ha).toFixed(2);
-                  }
-                },
-                {
-                  label: 'kg share',
-                  cls: 'num',
-                  render: function (r) {
-                    return r2(r.kg);
-                  }
-                }
-              ],
-              rows,
-              null,
-              { scroll: true }
-            )
-          : null
-      ),
-      [
-        {
-          label: 'Close',
-          onclick: function (m) {
-            m.close();
-          }
-        }
-      ],
-      { from: from }
-    );
-  }
-
-  function askDelete(c) {
-    modal(
-      'Delete this spray event?',
-      h(
-        'div',
-        { class: 'stack' },
-        h(
-          'div',
-          null,
-          'Spray event' +
-            (c.no ? ' ' + c.no : '') +
-            ': ' +
-            r2(c.total_ha).toFixed(2) +
-            ' ha, ' +
-            r2(c.kg) +
-            ' kg, ' +
-            c.lines.length +
-            (c.lines.length === 1 ? ' field' : ' fields') +
-            '.'
-        ),
-        help(
-          c.kind === 'queued' && !c.server
-            ? 'It has not been uploaded yet. It will simply be removed from this phone.'
-            : 'It no longer counts in any total. The fields go back to how much was sprayed before it. A record of the deletion is kept.'
-        )
-      ),
-      [
-        {
-          label: 'Keep it',
-          onclick: function (m) {
-            m.close();
-          }
-        },
-        {
-          label: 'Delete event',
-          kind: 'danger',
-          onclick: function (m, btn) {
-            const item = Sync.items().filter(function (i) {
-              return i.event && i.event.event_id === c.event_id;
-            })[0];
-            if (item) Sync.remove(item.id);
-            if (!c.server) {
-              m.close();
-              toast('Event removed');
-              renderAll();
-              return;
-            }
-            if (navigator.onLine === false) {
-              toast('Deleting an event needs a signal. Try again when you are online.', true);
-              m.close();
-              renderAll();
-              return;
-            }
-            run(btn, function () {
-              return api('api_deleteSprayEvent', c.event_id)
-                .then(function () {
-                  m.close();
-                  toast('Spray event deleted');
-                  loadAll();
-                })
-                .catch(function (e) {
-                  m.close();
-                  toast(e.message, true);
-                  loadAll();
-                });
-            });
-          }
-        }
-      ]
-    );
-  }
-};
 
 // ---------------------------------------------------------------- Plucking
 // A field sprayed partly by drone and partly by hand is plucked in TWO PARTS, entered side by side: left = the drone part (blue), right = the manual
@@ -12686,29 +11498,52 @@ VIEWS['records.manage'] = function (root) {
   }
 };
 
-// ---------------------------------------------------------------- Foliar report (the field officer's end-of-day report of the division)
-// One page, two cards: MANUAL spraying and DRONE spraying of the division for the chosen day. A card opens the same four-step window as the Foliar spray screen
-// (the crew, the fields, the hectares with a small dashboard of the division over the sliders, the mix), with the field officer's extras for a drone report: our
-// helpers who mixed, the km our vehicle drove, and the fields planned for the day first (Add a field shows the rest). A report can be changed during the day.
+// ---------------------------------------------------------------- Foliar report (the foliar spray page: the plan, what was sprayed, and as many entries as there were crews)
+// One page for the day, two boxes: MANUAL spraying and DRONE spraying (the Foliar spray screen was merged into this page on 2026-12-06).
+//  - Each box shows, on top, the fields at a glance. Drone: the plan (delayed blocks red, today's blocks grey until sprayed and green once sprayed), with the edit power to move blocks.
+//    Manual: empty until an entry is made, then the fields sprayed by hand with the hectares of each.
+//  - Under it, as many ENTRIES as the person wants: one per crew (men, start and end time, fields and hectares covered) or per drone team. Each opens the same four-step window
+//    (the crew, the fields, the hectares with a small dashboard of the division over the sliders, the mix); the planned fields come first for a drone entry.
+//  - A strip over the boxes gives the totals of the day: all, by drone, by hand, fields, entries.
 VIEWS['foliar.report'] = function (root) {
   const dateIn = h('input', { type: 'date', value: S.today, max: S.today, 'aria-label': 'Date' });
   let loadSeq = 0,
     data = { fields: [], events: [], due: [] },
     offlineInfo = '',
-    hadQueue = false;
-  if (S.rpDate && S.rpDate <= S.today) dateIn.value = S.rpDate;
+    hadQueue = false,
+    picked = null, // the plan tag being moved
+    editing = false, // the plan edit view is on
+    editRows = null; // the rows the edit view started with: they stay until Finish editing
+  /** Who may look at the plan of coming days (the foliar powers; the server decides again) and how far: to the end of the month after next. */
+  const lookAhead = function () {
+    return hasTask('foliar.future') || hasTask('foliar.calendar') || hasTask('foliar.schedule');
+  };
+  const lastDay = function () {
+    return lookAhead() ? data.horizon_to || addDays(S.today, 62) : S.today;
+  };
+  if (S.rpDate && S.rpDate <= lastDay()) dateIn.value = S.rpDate;
+  dateIn.max = lastDay();
   const banner = h('div'),
     divBox = h('div', { class: 'rp-divs' }),
+    stripBox = h('div'),
     cards = h('div', { class: 'rp-cards' });
   const dayOf = function () {
     return dateIn.value;
   };
-  const editable = function () {
-    return dayOf() <= S.today && (!data.editable_from || dayOf() >= data.editable_from);
+  const isFuture = function () {
+    return dayOf() > S.today;
   };
-  function shiftDay(n) {
-    const v = addDays(dateIn.value, n);
-    if (v > S.today) return;
+  const editable = function () {
+    return dayOf() === S.today; // entries are made and changed on the day only (an entry made offline today still uploads later)
+  };
+  const mayEditPlan = function () {
+    return !!data.can_move && dayOf() === S.today && editable();
+  };
+  function goDay(v) {
+    if (v > lastDay()) return;
+    editing = false;
+    editRows = null;
+    picked = null;
     dateIn.value = v;
     S.rpDate = v;
     loadAll();
@@ -12716,7 +11551,7 @@ VIEWS['foliar.report'] = function (root) {
   root.appendChild(
     pageHead(
       'Foliar report',
-      'Report the foliar spraying of your division for the day: one report for manual spraying and one for drone spraying. You can change a report during the day.'
+      'The foliar spraying of the day. Add one entry for each crew or drone team: the men or drones, the times, the fields and the hectares covered.'
     )
   );
   root.appendChild(
@@ -12733,7 +11568,7 @@ VIEWS['foliar.report'] = function (root) {
             class: 'btn iconbtn',
             'aria-label': 'Previous day',
             onclick: function () {
-              shiftDay(-1);
+              goDay(addDays(dateIn.value, -1));
             }
           },
           icon('left')
@@ -12746,7 +11581,7 @@ VIEWS['foliar.report'] = function (root) {
             class: 'btn iconbtn',
             'aria-label': 'Next day',
             onclick: function () {
-              shiftDay(1);
+              goDay(addDays(dateIn.value, 1));
             }
           },
           icon('right')
@@ -12757,9 +11592,7 @@ VIEWS['foliar.report'] = function (root) {
             type: 'button',
             class: 'btn today',
             onclick: function () {
-              dateIn.value = S.today;
-              S.rpDate = S.today;
-              loadAll();
+              goDay(S.today);
             }
           },
           'Today'
@@ -12769,11 +11602,10 @@ VIEWS['foliar.report'] = function (root) {
   );
   root.appendChild(banner);
   root.appendChild(divBox);
+  root.appendChild(stripBox);
   root.appendChild(cards);
   dateIn.addEventListener('change', function () {
-    dateIn.value = validDay(dateIn.value, S.today);
-    S.rpDate = dateIn.value;
-    loadAll();
+    goDay(validDay(dateIn.value, lastDay()));
   });
   Sync.onChange(function () {
     if (!root.isConnected) return false;
@@ -12829,26 +11661,117 @@ VIEWS['foliar.report'] = function (root) {
           due: cd ? cd.due || [] : [],
           plans: cf.plans || [],
           fourth_options: cf.fourth,
-          tolerance_pct: cf.tolerance
+          tolerance_pct: cf.tolerance,
+          can_move: cd ? cd.can_move : false,
+          horizon_to: cd ? cd.horizon_to : '',
+          plan_load: cd ? cd.plan_load : null,
+          day_max_ha: cd ? cd.day_max_ha : 0,
+          block_max_ha: cd ? cd.block_max_ha : 0
         };
         offlineInfo =
           'No signal. Showing what this phone saved on ' +
           String(cf.saved).replace('T', ' ').slice(0, 16) +
-          '. A report you make is kept on this phone and uploads when you have signal.';
+          '. An entry you make is kept on this phone and uploads when you have signal.';
         after();
       });
   }
   function after() {
     hadQueue = Object.keys(Sync.waitingEvents(dayOf())).length > 0;
+    dateIn.max = lastDay();
     renderAll();
   }
   function renderAll() {
     clear(banner);
     if (offlineInfo) banner.appendChild(msgBox('warn', offlineInfo));
-    if (!editable() && dayOf() <= S.today)
-      banner.appendChild(h('div', { class: 'msg warn' }, icon('lock'), h('div', null, 'This day is closed: past reports are view only.')));
+    if (isFuture())
+      banner.appendChild(
+        h(
+          'div',
+          { class: 'msg warn' },
+          icon('calendar'),
+          h('div', null, 'Looking ahead to ' + shortDate(dayOf()) + '. Entries can only be made on the day.')
+        )
+      );
+    else if (!editable())
+      banner.appendChild(
+        h(
+          'div',
+          { class: 'msg warn' },
+          icon('lock'),
+          h('div', null, 'Viewing ' + shortDate(dayOf()) + '. Past days are view only: entries can only be made or changed for today.')
+        )
+      );
+    else
+      Draft.dates('sprayevent')
+        .filter(function (d) {
+          return d < S.today;
+        })
+        .forEach(function (d) {
+          const cur = sprayDraft(d);
+          if (!cur) return;
+          banner.appendChild(oldDraftBanner(d, cur));
+        });
+    const failed = Sync.items().filter(function (i) {
+      return i.failed && i.type === 'spray';
+    });
+    if (failed.length)
+      banner.appendChild(
+        h(
+          'div',
+          { class: 'msg err' },
+          icon('alert'),
+          h('div', { style: 'flex:1' }, failed.length + ' entr' + (failed.length === 1 ? 'y was' : 'ies were') + ' rejected: ' + failed[0].error),
+          h('button', { type: 'button', class: 'btn small', onclick: openSyncPanel }, 'Review')
+        )
+      );
     renderDivisions();
+    renderStrip();
     renderCards();
+  }
+  /** An unfinished entry of an earlier day that is still on this phone: submit it or throw it away. */
+  function oldDraftBanner(d, cur) {
+    const n = Object.keys(cur.pct).length;
+    return h(
+      'div',
+      { class: 'msg warn' },
+      icon('alert'),
+      h(
+        'div',
+        { style: 'flex:1' },
+        'An unfinished entry from ' + shortDate(d) + ' (' + n + ' field' + (n === 1 ? '' : 's') + ') is still on this phone.'
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn small',
+          onclick: function () {
+            Draft.set('sprayevent', d, {});
+            const ev = eventPayload(cur);
+            ev.method = cur.method;
+            const names = {};
+            data.fields.forEach(function (f) {
+              names[f.field_id] = f.code;
+            });
+            Sync.queueEvent(ev, names);
+            renderAll();
+          }
+        },
+        'Submit it'
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn small danger',
+          onclick: function () {
+            Draft.set('sprayevent', d, {});
+            renderAll();
+          }
+        },
+        'Discard'
+      )
+    );
   }
 
   // ---- the division
@@ -12875,6 +11798,34 @@ VIEWS['foliar.report'] = function (root) {
       return !d || f.division === d;
     });
   };
+  const fieldById = function () {
+    const byId = {};
+    data.fields.forEach(function (f) {
+      byId[f.field_id] = f;
+    });
+    return byId;
+  };
+  /** Short name of a division: New Peacock -> NP (the same rule the plan tags use). */
+  function abbr(name) {
+    const w = String(name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    return w.length > 1
+      ? w
+          .map(function (x) {
+            return x.charAt(0);
+          })
+          .join('')
+          .toUpperCase()
+          .slice(0, 3)
+      : String(name || '')
+          .slice(0, 2)
+          .toUpperCase();
+  }
+  const labelOf = function (f) {
+    return f ? abbr(f.division) + ' ' + f.code : '?';
+  };
   function renderDivisions() {
     clear(divBox);
     const names = divNames();
@@ -12889,6 +11840,9 @@ VIEWS['foliar.report'] = function (root) {
             'data-division': n,
             onclick: function () {
               S.rpDiv = n;
+              editing = false;
+              editRows = null;
+              picked = null;
               renderAll();
             }
           },
@@ -12898,27 +11852,21 @@ VIEWS['foliar.report'] = function (root) {
     });
   }
 
-  // ---- the reports of the day, by method (the ones recorded on the server and the ones waiting on this phone)
+  // ---- the entries of the day, by method (the ones recorded on the server and the ones waiting on this phone)
   function reportsOf(m) {
     const d = curDiv(),
-      fs = divFields(),
-      byId = {};
-    data.fields.forEach(function (f) {
-      byId[f.field_id] = f;
-    });
+      byId = fieldById();
     const queued = Sync.waitingEvents(dayOf()),
       out = [],
       seen = {};
     (data.events || []).forEach(function (e) {
       if (e.method !== m) return;
-      if (
-        !e.lines.some(function (l) {
-          return !l.hidden && (!d || l.division === d);
-        })
-      )
-        return;
+      const lines = e.lines.filter(function (l) {
+        return !l.hidden && (!d || l.division === d);
+      });
+      if (!lines.length) return;
       seen[e.event_id] = true;
-      out.push(queued[e.event_id] ? fromQueued(queued[e.event_id], e) : fromServer(e));
+      out.push(queued[e.event_id] ? fromQueued(queued[e.event_id], e) : fromServer(e, lines));
     });
     Object.keys(queued).forEach(function (id) {
       const q = queued[id];
@@ -12927,15 +11875,24 @@ VIEWS['foliar.report'] = function (root) {
       if (f && d && f.division !== d) return;
       out.push(fromQueued(q, null));
     });
+    out.forEach(function (r, i) {
+      r.no = i + 1;
+    });
     return out;
-    function fromServer(e) {
+    function fromServer(e, lines) {
+      const ls = lines.map(function (l) {
+        return { id: l.field_id, ha: l.area_ha, pct: l.pct_method !== undefined ? l.pct_method : l.pct_total };
+      });
       return {
         kind: 'recorded',
         event_id: e.event_id,
         method: e.method,
-        ha: e.total_ha,
-        fields: e.lines.length,
+        ha: ls.reduce(function (t, l) {
+          return t + l.ha;
+        }, 0),
+        lines: ls,
         kg: e.kg,
+        mix: e.mix,
         men: e.men,
         drones: e.drones,
         helpers: e.helpers,
@@ -12954,19 +11911,22 @@ VIEWS['foliar.report'] = function (root) {
           before[l.field_id] = l.before_pct;
         });
       let ha = 0;
-      ev.lines.forEach(function (l) {
+      const ls = ev.lines.map(function (l) {
         const f = byId[l.field_id],
           part = f ? sprayPart(f, ev.method) : { ha: 0, done_pct: 0 },
-          b = before[l.field_id] !== undefined ? before[l.field_id] : part.done_pct;
-        ha += Math.max(0, (part.ha * (l.pct - b)) / 100);
+          b = before[l.field_id] !== undefined ? before[l.field_id] : part.done_pct,
+          mine = Math.max(0, (part.ha * (l.pct - b)) / 100);
+        ha += mine;
+        return { id: l.field_id, ha: mine, pct: l.pct };
       });
       return {
         kind: 'queued',
         event_id: ev.event_id,
         method: ev.method,
         ha: Math.round(ha * 100) / 100,
-        fields: ev.lines.length,
+        lines: ls,
         kg: ev.kg,
+        mix: mixListOf(ev),
         men: ev.men,
         drones: ev.drones,
         helpers: ev.helpers,
@@ -12980,28 +11940,74 @@ VIEWS['foliar.report'] = function (root) {
       };
     }
   }
+  /** The hectares sprayed today in each field by one method, from its entries: {field_id: ha}. */
+  function sprayedOf(reps) {
+    const out = {};
+    reps.forEach(function (r) {
+      r.lines.forEach(function (l) {
+        out[l.id] = (out[l.id] || 0) + l.ha;
+      });
+    });
+    return out;
+  }
+  const sumMap = function (map) {
+    return Object.keys(map).reduce(function (t, k) {
+      return t + map[k];
+    }, 0);
+  };
+
+  /** The totals of the day over the boxes. */
+  function renderStrip() {
+    clear(stripBox);
+    if (!data.fields.length) return;
+    const rd = reportsOf('Drone'),
+      rm = reportsOf('Manual'),
+      sd = sprayedOf(rd),
+      sm = sprayedOf(rm),
+      ids = {};
+    Object.keys(sd)
+      .concat(Object.keys(sm))
+      .forEach(function (k) {
+        ids[k] = true;
+      });
+    const stat = function (cls, big, small) {
+      return h('div', { class: 'rps ' + cls }, h('b', null, big), h('span', null, small));
+    };
+    stripBox.appendChild(
+      h(
+        'div',
+        { class: 'rp-strip', 'data-role': 'day-total' },
+        stat('all', r2(sumMap(sd) + sumMap(sm)).toFixed(2), 'ha sprayed in all'),
+        stat('drone', r2(sumMap(sd)).toFixed(2), 'ha by drone'),
+        stat('manual', r2(sumMap(sm)).toFixed(2), 'ha by hand'),
+        stat('', String(Object.keys(ids).length), Object.keys(ids).length === 1 ? 'field' : 'fields'),
+        stat('', String(rd.length + rm.length), rd.length + rm.length === 1 ? 'entry' : 'entries')
+      )
+    );
+  }
 
   function renderCards() {
     clear(cards);
     if (!data.fields.length) {
-      cards.appendChild(emptyState('You have no fields yet. Ask the office to give your division to your account.', 'droplet'));
+      cards.appendChild(emptyState('You have no fields yet. Ask the office to give your fields or division to your account.', 'droplet'));
       return;
     }
+    const allowed = data.methods && data.methods.length ? data.methods : ['Manual', 'Drone'];
     ['Manual', 'Drone'].forEach(function (m) {
-      cards.appendChild(methodCard(m));
+      if (allowed.indexOf(m) >= 0) cards.appendChild(methodCard(m));
     });
   }
 
   function methodCard(m) {
-    const fs = divFields().filter(function (f) {
+    const key = m.toLowerCase(),
+      fs = divFields().filter(function (f) {
         return sprayPart(f, m).ha > 0;
       }),
       reps = reportsOf(m),
-      key = m.toLowerCase();
-    const card = h('div', { class: 'rp-card ' + key, 'data-method': m });
-    const partHa = fs.reduce(function (t, f) {
-      return t + sprayPart(f, m).ha;
-    }, 0);
+      done = sprayedOf(reps),
+      doneIds = Object.keys(done),
+      card = h('div', { class: 'rp-card ' + key, 'data-method': m });
+    if (m === 'Drone' && editing) card.setAttribute('data-no-refresh', '1'); // the phone does not redraw the page under a plan that is being edited
     card.appendChild(
       h(
         'div',
@@ -13010,63 +12016,506 @@ VIEWS['foliar.report'] = function (root) {
         h(
           'div',
           { class: 'rp-t' },
-          h('b', null, m + ' spraying'),
-          h(
-            'span',
-            { class: 'muted small' },
-            fs.length + (fs.length === 1 ? ' field, ' : ' fields, ') + r2(partHa).toFixed(1) + ' ha in the division'
-          )
+          h('b', null, m === 'Drone' ? 'Drone spraying' : 'Manual spraying'),
+          h('span', { class: 'muted small' }, doneIds.length + (doneIds.length === 1 ? ' field' : ' fields') + ' sprayed')
         ),
-        reps.length
-          ? h('span', { class: 'badge good' }, icon('check'), 'Reported')
-          : h('span', { class: 'badge' }, dayOf() <= S.today ? 'Not reported yet' : 'Not yet')
+        h('div', { class: 'rp-big', 'data-role': 'box-total' }, h('b', null, r2(sumMap(done)).toFixed(2)), h('span', null, 'ha sprayed')),
+        m === 'Drone' && mayEditPlan()
+          ? h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn small ' + (editing ? 'primary' : ''),
+                'data-role': 'edit-plan',
+                onclick: function () {
+                  if (editing) {
+                    editing = false;
+                    editRows = null;
+                    picked = null;
+                  } else editing = true;
+                  renderCards();
+                }
+              },
+              icon(editing ? 'check' : 'edit'),
+              editing ? 'Finish editing' : 'Edit plan'
+            )
+          : null
       )
     );
     if (!fs.length) {
       card.appendChild(h('div', { class: 'muted small' }, 'No field of this division has a ' + key + ' part.'));
       return card;
     }
+    card.appendChild(m === 'Drone' ? droneBoard(done) : manualBoard(done));
+    card.appendChild(addButton(m, reps, card));
     reps.forEach(function (r) {
-      card.appendChild(reportBlock(r, m));
+      card.appendChild(entryBlock(r, m));
     });
-    const draft = !reps.length && sprayDraft(dayOf(), 'report-' + m);
-    if (!reps.length && editable() && dayOf() === S.today) {
-      const btn = h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn primary rp-go',
-          'data-role': 'report-' + key,
-          onclick: function () {
-            openReport(m, null, card);
-          }
-        },
-        icon(draft ? 'edit' : 'plus'),
-        draft ? 'Continue the unfinished ' + key + ' report' : 'Report ' + key + ' spraying'
-      );
-      card.appendChild(btn);
-    } else if (!reps.length && editable()) {
-      card.appendChild(
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn rp-go',
-            'data-role': 'report-' + key,
-            onclick: function () {
-              openReport(m, null, card);
-            }
-          },
-          icon('plus'),
-          'Report ' + key + ' spraying for this day'
-        )
-      );
-    } else if (!reps.length)
-      card.appendChild(h('div', { class: 'muted small' }, dayOf() > S.today ? 'Reports are made on the day.' : 'Nothing was reported on this day.'));
     return card;
   }
 
-  function reportBlock(r, m) {
+  // ---- the manual box: what was sprayed by hand (empty until the first entry)
+  function manualBoard(done) {
+    const byId = fieldById(),
+      ids = Object.keys(done).sort(function (a, b) {
+        const fa = byId[a] || {},
+          fb = byId[b] || {};
+        return fa.division === fb.division
+          ? (fa.seq || 0) - (fb.seq || 0) || String(fa.code).localeCompare(String(fb.code))
+          : String(fa.division).localeCompare(String(fb.division));
+      });
+    const box = h('div', { class: 'rp-board', 'data-role': 'manual-board' });
+    if (!ids.length) {
+      box.appendChild(h('div', { class: 'rp-empty' }, isFuture() ? 'Nothing is recorded yet.' : 'Nothing sprayed by hand yet.'));
+      return box;
+    }
+    box.appendChild(
+      h(
+        'div',
+        { class: 'rp-chips' },
+        h('span', { class: 'rp-chip done' }, h('i'), 'Sprayed'),
+        h('span', { class: 'muted small' }, 'hectares covered in each field')
+      )
+    );
+    const tags = h('div', { class: 'ptags' });
+    ids.forEach(function (id) {
+      const f = byId[id];
+      tags.appendChild(
+        h(
+          'div',
+          { class: 'ftag done', 'data-field': id, 'data-state': 'done' },
+          h('b', null, labelOf(f)),
+          h('span', { class: 'fh' }, r2(done[id]).toFixed(2) + ' ha'),
+          icon('check')
+        )
+      );
+    });
+    box.appendChild(tags);
+    return box;
+  }
+
+  // ---- the drone box: the plan at a glance (one ROW per day: today and the delayed ones; the edit view adds the coming ones), the morning and the evening side by side
+  function droneBoard(done) {
+    const date = dayOf(),
+      today = S.today,
+      div = curDiv(),
+      byId = fieldById(),
+      due = (data.due || []).filter(function (s) {
+        return !div || s.division === div;
+      }),
+      mayEdit = mayEditPlan();
+    if (!mayEdit && editing) {
+      editing = false;
+      editRows = null;
+      picked = null;
+    }
+    const load = data.plan_load || { block: {}, day: {} },
+      bmax = data.block_max_ha || 5,
+      dmax = data.day_max_ha || 9,
+      last = data.horizon_to || addDays(today, 62),
+      draft = sprayDraft(date, 'report-Drone');
+    const box = h('div', { class: 'rp-board plan' + (editing ? ' editing' : ''), 'data-role': 'due' });
+    // what the plan says in numbers
+    let planned = 0,
+      todo = 0,
+      overdue = 0;
+    due.forEach(function (s) {
+      const left = Math.max(0, s.ha - (s.done_ha || 0));
+      if (s.date === date) {
+        planned += s.ha;
+        if (s.state !== 'done') todo += left;
+      } else if (s.date < today && s.state === 'overdue' && date === today) overdue += left;
+    });
+    box.appendChild(
+      h(
+        'div',
+        { class: 'rp-chips', 'data-role': 'plan-legend' },
+        h('span', { class: 'rp-chip done' }, h('i'), 'Sprayed ' + r2(sumMap(done)).toFixed(2) + ' ha'),
+        h('span', { class: 'rp-chip due' }, h('i'), 'Planned, not sprayed ' + r2(todo).toFixed(2) + ' ha'),
+        overdue > 0 ||
+          due.some(function (s) {
+            return s.state === 'overdue';
+          })
+          ? h('span', { class: 'rp-chip overdue' }, h('i'), 'Overdue ' + r2(overdue).toFixed(2) + ' ha')
+          : null
+      )
+    );
+    if (editing)
+      box.appendChild(
+        h(
+          'div',
+          { class: 'msg warn plan-help' },
+          icon('edit'),
+          h(
+            'div',
+            null,
+            'Tap a field tag (or drag it), then tap or drop it on an empty place of today or a coming ' +
+              weekdayName(today) +
+              '. A moved tag has Put back. Rows stay until you press Finish editing.'
+          )
+        )
+      );
+    // the rows
+    let rows;
+    if (date !== today) rows = [date];
+    else {
+      const set = {};
+      set[today] = true;
+      due.forEach(function (s) {
+        if (s.date <= today || editing) set[s.date] = true; // (the coming weeks are only sent to, and only shown for, whoever edits)
+      });
+      if (editing) {
+        (editRows || []).forEach(function (d) {
+          set[d] = true;
+        });
+        for (let k = 1; ; k++) {
+          const d = addDays(today, 7 * k);
+          if (d > last) break;
+          set[d] = true;
+        }
+      }
+      rows = Object.keys(set).sort(); // the past first, today, then the future
+    }
+    if (editing && !editRows) editRows = rows.slice();
+    const planIds = {};
+    if (!due.length && !mayEdit) {
+      box.appendChild(
+        h(
+          'div',
+          { class: 'rp-empty', 'data-role': 'due-empty' },
+          date === today ? 'Nothing is planned for today.' : 'Nothing is planned for ' + shortDate(date) + '.'
+        )
+      );
+    } else {
+      const grid = h(
+        'div',
+        { class: 'pgrid', role: 'grid' },
+        h('div', { class: 'pgh' }, ''),
+        h('div', { class: 'pgh' }, 'Morning'),
+        h('div', { class: 'pgh' }, 'Evening')
+      );
+      rows.forEach(function (d) {
+        const kind = d < today ? 'past' : d === today ? 'today' : 'future',
+          weeks = Math.round((new Date(d + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 604800000);
+        grid.appendChild(
+          h(
+            'div',
+            { class: 'prow-label ' + kind, 'data-date': d },
+            h(
+              'b',
+              null,
+              date !== today
+                ? weekdayName(d)
+                : kind === 'today'
+                  ? 'Today'
+                  : kind === 'past'
+                    ? 'Delayed'
+                    : weeks === 1
+                      ? 'Next week'
+                      : 'In ' + weeks + ' weeks'
+            ),
+            h('span', null, weekdayName(d).slice(0, 3) + ' ' + shortDate(d)),
+            kind === 'past' && date === today ? h('span', { class: 'ago' }, agoText(d, today)) : null
+          )
+        );
+        ['AM', 'PM'].forEach(function (half) {
+          grid.appendChild(cellEl(d, half, kind));
+        });
+      });
+      box.appendChild(h('div', { class: 'pgridbox' }, grid));
+    }
+    // fields sprayed by drone that are not on the plan rows above (sprayed outside the plan, or a delayed block caught up today)
+    const extra = Object.keys(done).filter(function (id) {
+      return !planIds[id];
+    });
+    if (extra.length) {
+      const tags = h('div', { class: 'ptags' });
+      extra.forEach(function (id) {
+        tags.appendChild(
+          h(
+            'div',
+            { class: 'ftag done', 'data-field': id, 'data-state': 'done' },
+            h('b', null, labelOf(byId[id])),
+            h('span', { class: 'fh' }, r2(done[id]).toFixed(2) + ' ha'),
+            icon('check')
+          )
+        );
+      });
+      box.appendChild(h('div', { class: 'rp-extra' }, h('div', { class: 'rp-sub' }, 'Also sprayed'), tags));
+    }
+    if (picked) markCells(); // the places the picked tag can go stay lit
+    return box;
+
+    // ---- one box (one half of one day) and its field tags
+    function cellEl(d, half, kind) {
+      const list = due.filter(function (s) {
+        return s.date === d && s.half === half;
+      });
+      const open = list.filter(function (s) {
+        return s.state !== 'done';
+      });
+      const used = kind === 'past' ? 0 : load.block[d + ' ' + half] || 0;
+      const top = [];
+      if (editing && kind !== 'past') top.push(h('span', { class: 'pcap' }, r2(used) + ' / ' + bmax + ' ha'));
+      if (!editing && kind === 'today' && date === today && open.length && editable())
+        top.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn small',
+              'data-role': 'record-block',
+              disabled: !!draft,
+              title: draft ? 'Finish or discard the unfinished drone entry first' : 'Make one entry for every field of this block',
+              onclick: function (ev) {
+                startFrom(open, ev.currentTarget);
+              }
+            },
+            'Record all'
+          )
+        );
+      const el = h(
+        'div',
+        { class: 'pcell ' + kind + (list.length ? '' : ' empty'), 'data-role': 'cell', 'data-date': d, 'data-half': half },
+        top.length ? h('div', { class: 'pcell-top' }, top) : null,
+        list.length
+          ? h(
+              'div',
+              { class: 'ptags' },
+              list.map(function (s) {
+                return tagEl(s, kind);
+              })
+            )
+          : h('span', { class: 'pnone' }, editing && kind !== 'past' ? 'empty' : '-')
+      );
+      if (editing && kind !== 'past') {
+        el.addEventListener('click', function () {
+          if (picked) tryMove(picked, d, half);
+        });
+        el.addEventListener('dragover', function (ev) {
+          if (picked && fits(picked, d, half) && !(picked.date === d && picked.half === half)) {
+            ev.preventDefault();
+            el.classList.add('over');
+          }
+        });
+        el.addEventListener('dragleave', function () {
+          el.classList.remove('over');
+        });
+        el.addEventListener('drop', function (ev) {
+          ev.preventDefault();
+          el.classList.remove('over');
+          if (picked) tryMove(picked, d, half);
+        });
+      }
+      return el;
+    }
+    function tagEl(s, kind) {
+      planIds[s.field_id] = true;
+      const movable = editing && s.state !== 'done',
+        recordable = !editing && kind === 'today' && date === today && s.state !== 'done' && editable();
+      const back =
+        movable && s.moved
+          ? h(
+              'button',
+              {
+                type: 'button',
+                class: 'fback',
+                'data-role': 'put-back',
+                'aria-label': 'Put back on ' + shortDate(s.orig_date) + ' ' + (s.orig_half === 'AM' ? 'morning' : 'evening'),
+                title: 'Put back on ' + shortDate(s.orig_date) + ' ' + (s.orig_half === 'AM' ? 'morning' : 'evening'),
+                draggable: 'false',
+                onclick: function (ev) {
+                  ev.stopPropagation();
+                  moveStamp(s, s.orig_date, s.orig_half);
+                }
+              },
+              icon('refresh'),
+              'Put back'
+            )
+          : null;
+      const sprayedHa = done[s.field_id] !== undefined ? done[s.field_id] : s.ha,
+        ha = s.state === 'done' ? r2(sprayedHa) + ' ha' : s.done_ha > 0 ? r2(s.done_ha) + ' of ' + r2(s.ha) + ' ha' : r2(s.ha) + ' ha';
+      const el = h(
+        'div',
+        {
+          class:
+            'ftag ' +
+            s.state +
+            (movable || recordable ? ' act' : '') +
+            (picked && picked.stamp_id === s.stamp_id ? ' picked' : '') +
+            (s.moved ? ' moved' : ''),
+          'data-field': s.field_id,
+          'data-stamp': s.stamp_id,
+          'data-state': s.state,
+          role: movable || recordable ? 'button' : null,
+          tabindex: movable || recordable ? '0' : null,
+          draggable: movable ? 'true' : null
+        },
+        h('b', null, s.div_abbr + ' ' + s.code),
+        h('span', { class: 'fh' }, ha),
+        s.state === 'done' ? icon('check') : null,
+        s.moved && !movable && s.state !== 'done' ? h('small', null, 'moved') : null,
+        back
+      );
+      const act = function () {
+        if (movable) {
+          picked = picked && picked.stamp_id === s.stamp_id ? null : s;
+          renderCards();
+        } else if (recordable) startFrom([s], el);
+        else if (!editing && kind === 'past')
+          toast(
+            data.can_move ? 'Delayed. Press Edit plan to move it to today first.' : 'Delayed: it is recorded after a planner has moved it to today.'
+          );
+      };
+      el.addEventListener('click', act);
+      el.addEventListener('keydown', function (ev) {
+        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) {
+          ev.preventDefault();
+          act();
+        }
+      });
+      if (movable) {
+        el.addEventListener('dragstart', function (ev) {
+          picked = s;
+          try {
+            ev.dataTransfer.setData('text/plain', s.stamp_id);
+            ev.dataTransfer.effectAllowed = 'move';
+          } catch (e) {
+            /* ignore */
+          }
+          markCells();
+        });
+        el.addEventListener('dragend', function () {
+          picked = null;
+          unmarkCells();
+        });
+      }
+      return el;
+    }
+    // ---- where a picked tag can go
+    function fits(s, d, half) {
+      const bUsed = (load.block[d + ' ' + half] || 0) - (s.date === d && s.half === half ? s.ha : 0),
+        dUsed = (load.day[d] || 0) - (s.date === d ? s.ha : 0);
+      return bUsed + s.ha <= bmax + 1e-9 && dUsed + s.ha <= dmax + 1e-9;
+    }
+    function markCells() {
+      Array.prototype.forEach.call(box.querySelectorAll('.pcell'), function (el) {
+        el.classList.remove('can', 'cannot');
+        const d = el.getAttribute('data-date'),
+          half = el.getAttribute('data-half');
+        if (!picked || d < today || (picked.date === d && picked.half === half)) return;
+        el.classList.add(fits(picked, d, half) ? 'can' : 'cannot');
+      });
+    }
+    function unmarkCells() {
+      Array.prototype.forEach.call(box.querySelectorAll('.pcell'), function (el) {
+        el.classList.remove('can', 'cannot', 'over');
+      });
+    }
+    function tryMove(s, d, half) {
+      if (s.date === d && s.half === half) {
+        picked = null;
+        renderCards();
+        return;
+      }
+      if (!fits(s, d, half)) {
+        toast('That place is full: a block holds ' + bmax + ' ha, a day ' + dmax + ' ha.', true);
+        return;
+      }
+      moveStamp(s, d, half);
+    }
+    /** Move a tag (or put it back): it moves on the screen at once; the server (or the phone's own copy) does the same and a refusal puts it back. */
+    function moveStamp(s, d, half) {
+      const bump = function (map, k, ha) {
+        map[k] = Math.round(((map[k] || 0) + ha) * 1000) / 1000;
+      };
+      const was = { date: s.date, half: s.half };
+      if (was.date >= today) {
+        bump(load.block, was.date + ' ' + was.half, -s.ha);
+        bump(load.day, was.date, -s.ha);
+      }
+      if (d >= today) {
+        bump(load.block, d + ' ' + half, s.ha);
+        bump(load.day, d, s.ha);
+      }
+      s.date = d;
+      s.half = half;
+      s.moved = d !== s.orig_date || half !== s.orig_half;
+      s.state = d < today ? 'overdue' : d === today ? 'due' : 'planned';
+      picked = null;
+      renderCards();
+      api('api_moveFoliarStamp', { stamp_id: s.stamp_id, date: d, half: half }).then(
+        function (r) {
+          if (r.moved)
+            toast(
+              s.moved
+                ? 'Moved to ' + weekdayName(d).slice(0, 3) + ' ' + shortDate(d) + (half === 'AM' ? ' morning' : ' evening')
+                : 'Put back where it was planned'
+            );
+          loadAll();
+        },
+        function (e) {
+          toast(e.message, true);
+          loadAll();
+        }
+      );
+    }
+    /** A tag of today (or Record all of a block): a drone entry with those fields chosen, at the planned hectares. */
+    function startFrom(list, from) {
+      if (sprayDraft(date, 'report-Drone')) {
+        toast('Finish or discard the unfinished drone entry first.');
+        return;
+      } // (the button may have been drawn before the draft existed)
+      const pct = {},
+        pos = {};
+      list.forEach(function (s) {
+        const f = byId[s.field_id];
+        if (!f) return;
+        const part = sprayPart(f, 'Drone');
+        if (!(part.ha > 0) || part.done) return;
+        pos[f.field_id] = (pos[f.field_id] === undefined ? part.done_ha : pos[f.field_id]) + Math.max(0, s.ha - s.done_ha);
+      });
+      Object.keys(pos).forEach(function (id) {
+        const part = sprayPart(byId[id], 'Drone');
+        if (pos[id] > part.done_ha + 0.004) pct[id] = pos[id] >= part.ha - 0.005 ? 100 : (pos[id] / part.ha) * 100;
+      });
+      if (!Object.keys(pct).length) {
+        toast('Nothing left to record: these fields are already fully sprayed in their round.');
+        return;
+      }
+      openEntry('Drone', null, from, pct);
+    }
+  }
+
+  // ---- the button that adds an entry (as many as the person wants) and the entries made
+  function addButton(m, reps, card) {
+    const key = m.toLowerCase();
+    if (isFuture()) return h('div', { class: 'muted small rp-note' }, 'Entries are made on the day.');
+    if (!editable()) return h('div', { class: 'muted small rp-note' }, reps.length ? '' : 'Nothing was reported on this day.');
+    const cur = sprayDraft(dayOf(), 'report-' + m),
+      n = cur ? Object.keys(cur.pct).length : 0,
+      draft = n > 0 ? cur : null; // a draft with no field chosen has nothing to continue
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn rp-go ' + (reps.length || draft ? '' : 'primary'),
+        'data-role': 'report-' + key,
+        onclick: function () {
+          openEntry(m, null, card);
+        }
+      },
+      icon(draft ? 'edit' : 'plus'),
+      draft
+        ? 'Continue the unfinished ' + key + ' entry (' + n + (n === 1 ? ' field' : ' fields') + ')'
+        : reps.length
+          ? 'Add another ' + key + ' entry'
+          : 'Add ' + key + ' entry'
+    );
+  }
+
+  function entryBlock(r, m) {
+    const byId = fieldById();
     const stat = function (big, small) {
       return h('div', { class: 'rp-stat' }, h('b', null, big), h('span', null, small));
     };
@@ -13080,59 +12529,89 @@ VIEWS['foliar.report'] = function (root) {
         : [stat(String(r.men), r.men === 1 ? 'man' : 'men')];
     const box = h(
       'div',
-      { class: 'rp-rep', 'data-event': r.event_id },
+      { class: 'rp-rep', 'data-event': r.event_id, 'data-kind': r.kind },
+      h(
+        'div',
+        { class: 'rp-rep-head' },
+        h('b', null, 'Entry ' + r.no),
+        h('span', { class: 'muted small' }, r.start + ' to ' + r.end),
+        r.kind === 'queued' ? h('span', { class: 'badge warn' }, 'Waiting to upload') : null
+      ),
       h(
         'div',
         { class: 'rp-stats' },
-        stat(r2(r.ha).toFixed(2), 'ha sprayed'),
-        stat(String(r.fields), r.fields === 1 ? 'field' : 'fields'),
+        stat(r2(r.ha).toFixed(2), 'ha covered'),
+        stat(String(r.lines.length), r.lines.length === 1 ? 'field' : 'fields'),
         crew,
         stat(r.kg ? String(r2(r.kg)) : '-', 'kg of foliar')
       ),
       h(
         'div',
-        { class: 'muted small' },
-        r.start + ' to ' + r.end,
-        r.by ? ' - entered by ' + r.by : '',
-        r.kind === 'queued' ? h('span', { class: 'badge warn' }, 'Waiting to upload') : null
-      )
+        { class: 'ptags', 'aria-label': 'Fields covered' },
+        r.lines.map(function (l) {
+          return h('span', { class: 'ftag done' }, h('b', null, labelOf(byId[l.id])), h('span', { class: 'fh' }, r2(l.ha).toFixed(2) + ' ha'));
+        })
+      ),
+      r.mix ? h('div', { class: 'ev-mix small muted', 'aria-label': 'Kg of each compound' }, mixText(r.mix)) : null,
+      r.by ? h('div', { class: 'muted small' }, 'Entered by ' + r.by) : null
     );
     if (r.server && r.server.flags) box.appendChild(h('div', { class: 'msg warn small' }, icon('alert'), h('div', null, r.server.flags)));
     if (r.can_edit) {
-      const row = h('div', { class: 'rp-acts' });
-      row.appendChild(
+      box.appendChild(
         h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn',
-            'data-role': 'edit-report',
-            onclick: function () {
-              openReport(m, r, box);
-            }
-          },
-          icon('edit'),
-          'Change this report'
+          'div',
+          { class: 'rp-acts' },
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn',
+              'data-role': 'edit-report',
+              onclick: function () {
+                openEntry(m, r, box);
+              }
+            },
+            icon('edit'),
+            'Change this entry'
+          ),
+          r.kind === 'queued' || (r.server && r.server.can_delete)
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'btn danger',
+                  'data-role': 'delete-entry',
+                  onclick: function () {
+                    askDeleteEntry(r);
+                  }
+                },
+                icon('trash'),
+                'Delete'
+              )
+            : null
         )
       );
-      box.appendChild(row);
-    } else if (!r.can_edit && r.server && r.server.lock_reason)
-      box.appendChild(h('div', { class: 'muted small' }, icon('lock'), ' ' + r.server.lock_reason));
+    } else if (r.server && r.server.lock_reason) box.appendChild(h('div', { class: 'muted small' }, icon('lock'), ' ' + r.server.lock_reason));
     return box;
   }
 
   // ---- the four-step window
+  /** The drone fields planned for the day that are not sprayed yet (and, today, the delayed ones): their ids and the hectares planned. */
   function plannedFor(m) {
-    if (m !== 'Drone') return [];
-    const day = dayOf(),
-      ids = [];
+    const out = { ids: [], ha: {} };
+    if (m !== 'Drone') return out;
+    const day = dayOf();
     (data.due || []).forEach(function (s) {
       if (s.part !== 'Drone' || s.state === 'done') return;
-      if (s.date === day || (day === S.today && s.date < day)) if (ids.indexOf(s.field_id) < 0) ids.push(s.field_id);
+      if (s.date === day || (day === S.today && s.date < day)) {
+        if (out.ids.indexOf(s.field_id) < 0) out.ids.push(s.field_id);
+        out.ha[s.field_id] = (out.ha[s.field_id] || 0) + Math.max(0, s.ha - (s.done_ha || 0));
+      }
     });
-    return ids;
+    return out;
   }
-  function openReport(m, r, from) {
+  /** Open the window: a new entry (r is null; pre = the fields to start with, from a plan tag), or a change of an entry made. */
+  function openEntry(m, r, from, pre) {
     const date = dayOf();
     let st;
     if (r) {
@@ -13172,14 +12651,16 @@ VIEWS['foliar.report'] = function (root) {
           };
     } else {
       st = sprayDraft(date, 'report-' + m) || newEventState(date, m);
+      if (pre) Object.assign(st.pct, pre);
       if (!st.start) st.start = '07:30';
-      if (!st.end) st.end = '15:30'; // a working day: the officer changes it when it was different
+      if (!st.end) st.end = '15:30'; // a working day: the person changes it when it was different
     }
     st.method = m;
+    const pl = plannedFor(m);
     from.classList.add('editing');
     openSprayEvent({
       st: st,
-      fields: divFields(),
+      fields: data.fields, // every field of the person: one entry may cover fields of several divisions (a drone team travels), the picker groups them by division
       methods: [m],
       plans: data.plans,
       fourth: data.fourth_options,
@@ -13188,13 +12669,14 @@ VIEWS['foliar.report'] = function (root) {
       persist: !r,
       draftKey: 'report-' + m,
       report: true,
-      planned: plannedFor(m),
+      planned: pl.ids,
+      plannedHa: pl.ha,
       from: from,
       onDone: renderAll,
       onDelete:
         r && r.kind === 'recorded' && r.server && r.server.can_delete
           ? function () {
-              askDeleteReport(r);
+              askDeleteEntry(r);
             }
           : null,
       onClosed: function () {
@@ -13203,14 +12685,18 @@ VIEWS['foliar.report'] = function (root) {
       }
     });
   }
-  function askDeleteReport(r) {
+  function askDeleteEntry(r) {
     modal(
-      'Delete this report?',
+      'Delete this entry?',
       h(
         'div',
         { class: 'stack' },
-        h('div', null, r2(r.ha).toFixed(2) + ' ha, ' + r.fields + (r.fields === 1 ? ' field' : ' fields') + '.'),
-        help('It no longer counts in any total. A record of the deletion is kept.')
+        h('div', null, 'Entry ' + r.no + ': ' + r2(r.ha).toFixed(2) + ' ha, ' + r.lines.length + (r.lines.length === 1 ? ' field' : ' fields') + '.'),
+        help(
+          r.kind === 'queued' && !r.server
+            ? 'It has not been uploaded yet. It will simply be removed from this phone.'
+            : 'It no longer counts in any total. The fields go back to how much was sprayed before it. A record of the deletion is kept.'
+        )
       ),
       [
         {
@@ -13220,19 +12706,30 @@ VIEWS['foliar.report'] = function (root) {
           }
         },
         {
-          label: 'Delete report',
+          label: 'Delete entry',
           kind: 'danger',
           onclick: function (mm, btn) {
-            if (navigator.onLine === false) {
-              toast('Deleting a report needs a signal. Try again when you are online.', true);
+            const item = Sync.items().filter(function (i) {
+              return i.event && i.event.event_id === r.event_id;
+            })[0];
+            if (item) Sync.remove(item.id);
+            if (!r.server) {
               mm.close();
+              toast('Entry removed');
+              renderAll();
+              return;
+            }
+            if (navigator.onLine === false) {
+              toast('Deleting an entry needs a signal. Try again when you are online.', true);
+              mm.close();
+              renderAll();
               return;
             }
             run(btn, function () {
               return api('api_deleteSprayEvent', r.event_id)
                 .then(function () {
                   mm.close();
-                  toast('Report deleted');
+                  toast('Entry deleted');
                   loadAll();
                 })
                 .catch(function (e) {
@@ -14702,7 +14199,7 @@ VIEWS['roles.manage'] = function (root) {
         field('Role name', name),
         field('Description', desc),
         isNew ? null : field('Status', act),
-        field('Which fields can this role record on?', scope, 'Applies to Foliar spray and Plucking'),
+        field('Which fields can this role record on?', scope, 'Applies to Foliar report and Plucking'),
         h('div', null, h('strong', null, 'Tasks (tabs) this role can use'), groups),
         msgBox('warn', 'Admin-level tasks let a person create accounts and change permissions. Give them only to trusted administrators.'),
         err
@@ -14949,7 +14446,7 @@ VIEWS['params.manage'] = function (root) {
 };
 
 // ---------------------------------------------------------------- Foliar planning
-/** What is mixed for ONE hectare: kg of Zinc, Epsom salt, Wuxal and Urea or T65. The ratio entered last is the active one (no dates). The Foliar spray screen multiplies it by the hectares sprayed. */
+/** What is mixed for ONE hectare: kg of Zinc, Epsom salt, Wuxal and Urea or T65. The ratio entered last is the active one (no dates). The Foliar report multiplies it by the hectares sprayed. */
 VIEWS['foliar.plan'] = function (root) {
   const out = h('div');
   root.appendChild(
