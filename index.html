@@ -6401,6 +6401,110 @@ nav.tabs button.sub.on::after {
   cursor: pointer;
   font-size: 14px;
 }
+/* Operation details: the two method cards and the three scenario columns */
+.op-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.op-period {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.op-h {
+  margin: 18px 0 10px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.op-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .op-two {
+    grid-template-columns: 1fr;
+  }
+}
+.op-card h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.op-manual {
+  border-top: 4px solid var(--manual, #d98a2b);
+}
+.op-drone {
+  border-top: 4px solid var(--drone, #2f7fbf);
+}
+.op-empty {
+  min-height: 90px;
+}
+.op-fields {
+  max-height: 220px;
+  overflow-y: auto;
+}
+.op-field {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.op-field b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.op-two,
+.dc-grid {
+  align-items: stretch;
+}
+.op-card,
+.dc-card {
+  display: flex;
+  flex-direction: column;
+}
+.op-card > :nth-last-child(2),
+.dc-card > :nth-last-child(2) {
+  margin-bottom: 16px;
+}
+.op-conclusion {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 2px solid var(--line-strong);
+}
+.op-msg {
+  margin: 14px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.op-parts {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.op-parts summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.op-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--good);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
 /* ================= Foliar report (field officer) + Division home ================= */
 .rp-divs {
   display: flex;
@@ -20503,17 +20607,21 @@ VIEWS['monitor.experiment'] = function (root) {
   root.appendChild(page);
   experimentScreen(page);
 };
-// ---------------------------------------------------------------- Daily comparison: one day of foliar spraying in three scenarios
+// ---------------------------------------------------------------- Operation details: what happened over a day, a week or a month, and the same area in three scenarios
 /** Rs with thousands separators, no decimals. */
 function rs(v) {
   return 'Rs ' + num(v === null || v === undefined ? 0 : v, 0);
 }
+const OP_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const OP_MANPOWER = ['manual_wages', 'manual_extra', 'drone_helper']; // the cost parts that are pay of people
 VIEWS['monitor.daily'] = function (root) {
-  let date = S.dailyDate || addDays(S.today, -1);
+  let mode = S.opMode || 'day',
+    date = S.dailyDate || S.today;
   const noEpp = { helper: false, fuel: false }; // the "what if CAFT supplied it" switches (a part that EPP supplies is left out of the cost when switched)
   let last = null; // the last answer: the switches draw it again without asking the server
   const body = h('div'),
-    dateIn = h('input', { type: 'date', value: date, max: S.today, 'aria-label': 'Day' });
+    dateIn = h('input', { type: 'date', value: date, max: S.today, 'aria-label': 'Any day of the period' }),
+    modeBar = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Period' });
   function go(d) {
     if (!d) return;
     date = d > S.today ? S.today : d;
@@ -20521,12 +20629,52 @@ VIEWS['monitor.daily'] = function (root) {
     dateIn.value = date;
     load();
   }
+  function step(n) {
+    if (mode === 'day') return go(addDays(date, n));
+    if (mode === 'week') return go(addDays(date, 7 * n));
+    const m = Number(date.slice(5, 7)) - 1 + n,
+      y = Number(date.slice(0, 4)) + Math.floor(m / 12),
+      mm = ((m % 12) + 12) % 12;
+    go(y + '-' + String(mm + 1).padStart(2, '0') + '-01');
+  }
   dateIn.addEventListener('change', function () {
     go(dateIn.value);
   });
+  [
+    ['day', 'Day'],
+    ['week', 'Week'],
+    ['month', 'Month']
+  ].forEach(function (t) {
+    modeBar.appendChild(
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'tab',
+          'data-mode': t[0],
+          onclick: function () {
+            mode = t[0];
+            S.opMode = mode;
+            marks();
+            load();
+          }
+        },
+        t[1]
+      )
+    );
+  });
+  function marks() {
+    Array.prototype.forEach.call(modeBar.children, function (b) {
+      const on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  const periodText = h('div', { class: 'op-period' });
   const bar = h(
     'div',
-    { class: 'entry-bar' },
+    { class: 'entry-bar op-bar' },
+    modeBar,
     h(
       'div',
       { class: 'datepick' },
@@ -20535,9 +20683,9 @@ VIEWS['monitor.daily'] = function (root) {
         {
           type: 'button',
           class: 'btn iconbtn',
-          'aria-label': 'Previous day',
+          'aria-label': 'Previous',
           onclick: function () {
-            go(addDays(date, -1));
+            step(-1);
           }
         },
         icon('left')
@@ -20548,9 +20696,9 @@ VIEWS['monitor.daily'] = function (root) {
         {
           type: 'button',
           class: 'btn iconbtn',
-          'aria-label': 'Next day',
+          'aria-label': 'Next',
           onclick: function () {
-            go(addDays(date, 1));
+            step(1);
           }
         },
         icon('right')
@@ -20570,73 +20718,59 @@ VIEWS['monitor.daily'] = function (root) {
   );
   root.appendChild(
     pageHead(
-      'Daily comparison',
-      'One day of foliar spraying in three ways: what actually happened, what it would have been if all of it was sprayed by hand, and if all of it was sprayed by drone. For each: the cost in parts, the workers it needed and the green leaf capacity of the workers it freed. The number of men per hectare comes from the manual spraying of the same day (or of the latest earlier day that had some).'
+      'Operation details',
+      'What happened in the foliar spraying: the fields sprayed, the area, the cost and the cost per hectare of each method. Below it, the same area worked out three ways: all by hand, what actually happened, and all by drone, with the workers each way needs and the green leaf the freed workers could pluck. Choose a day, a week or a month.'
     )
   );
   root.appendChild(bar);
+  root.appendChild(periodText);
   root.appendChild(body);
+  marks();
   load();
 
+  function label(d) {
+    if (d.mode === 'month') return OP_MONTHS[Number(d.from.slice(5, 7)) - 1] + ' ' + d.from.slice(0, 4);
+    if (d.mode === 'week') return shortDate(d.from) + ' to ' + shortDate(d.to);
+    return shortDate(d.from);
+  }
+  function word(d) {
+    return d.mode === 'day' ? 'this day' : d.mode === 'week' ? 'this week' : 'this month';
+  }
   function load() {
     clear(body).appendChild(skeleton(4));
-    api('api_dayCosts', date)
+    api('api_opDetails', { mode: mode, date: date })
       .then(function (d) {
         last = d;
         clear(body);
+        periodText.textContent = label(d);
         draw(d);
       })
       .catch(function (e) {
         clear(body).appendChild(msgBox('err', e.message));
       });
   }
-  /** A scenario with the switched-off parts taken out and the workers counted again. */
-  function adjust(s, d) {
-    const parts = s.parts.map(function (p) {
-      const off = (p.key === 'drone_helper' && noEpp.helper) || (p.key === 'drone_fuel' && noEpp.fuel);
-      return { key: p.key, label: p.label, method: p.method, amount: p.amount, epp: p.epp, off: off };
+  /** A cost part list with the switched-off parts marked and the totals worked out again. */
+  function adjParts(parts) {
+    return parts.map(function (p) {
+      return {
+        key: p.key,
+        label: p.label,
+        method: p.method,
+        amount: p.amount,
+        epp: p.epp,
+        off: (p.key === 'drone_helper' && noEpp.helper) || (p.key === 'drone_fuel' && noEpp.fuel)
+      };
     });
-    const sum = function (f) {
-      return parts.reduce(function (t, p) {
-        return t + (p.off || !f(p) ? 0 : p.amount);
-      }, 0);
-    };
-    const total = sum(function () {
-        return true;
-      }),
-      droneCost = sum(function (p) {
-        return p.method === 'Drone';
-      }),
-      manualCost = sum(function (p) {
-        return p.method === 'Manual';
-      });
-    const helpers = noEpp.helper ? 0 : s.helpers;
-    const persons = s.persons + helpers;
-    const base = d.scenarios[1].unavailable ? null : d.scenarios[1].persons_total;
-    const norm = d.facts.leaf_kg_per_worker || 0;
-    const actualPersons = d.scenarios[0].persons + (noEpp.helper ? 0 : d.scenarios[0].helpers);
-    return {
-      parts: parts,
-      cost: total,
-      per_ha: s.ha > 0 ? total / s.ha : 0,
-      drone: { ha: s.drone.ha, cost: droneCost, per_ha: s.drone.ha > 0 ? droneCost / s.drone.ha : 0 },
-      manual: { ha: s.manual.ha, cost: manualCost, per_ha: s.manual.ha > 0 ? manualCost / s.manual.ha : 0 },
-      persons: persons,
-      saved: base === null ? null : base - persons,
-      leaf: base === null ? null : (base - persons) * norm,
-      leafVsActual: (actualPersons - persons) * norm
-    };
   }
-  function kg(v) {
-    if (v === null || v === undefined) return '-';
-    return (v > 0 ? '+' : v < 0 ? '-' : '') + num(Math.abs(v), 0) + ' kg';
+  function total(parts, f) {
+    return parts.reduce(function (t, p) {
+      return t + (p.off || (f && !f(p)) ? 0 : p.amount);
+    }, 0);
   }
-  function scenarioCard(s, d) {
-    if (s.unavailable) return h('div', { class: 'card dc-card' }, h('h2', null, s.label), h('div', { class: 'muted' }, s.unavailable));
-    const a = adjust(s, d);
-    const parts = h('div', { class: 'dc-parts' });
-    a.parts.forEach(function (p) {
-      parts.appendChild(
+  function partRows(parts) {
+    const box = h('div', { class: 'dc-parts' });
+    parts.forEach(function (p) {
+      box.appendChild(
         h(
           'div',
           { class: 'dc-part' + (p.off ? ' off' : '') },
@@ -20645,63 +20779,180 @@ VIEWS['monitor.daily'] = function (root) {
         )
       );
     });
-    const kinds = h('div', { class: 'dc-kinds' });
-    [
-      ['Manual', a.manual],
-      ['Drone', a.drone]
-    ].forEach(function (k) {
-      if (k[1].ha > 0)
-        kinds.appendChild(
-          h('div', null, h('span', { class: 'muted' }, k[0] + ' ' + num(k[1].ha, 2) + ' ha'), ' ', h('b', null, rs(k[1].per_ha) + ' per ha'))
-        );
+    return box;
+  }
+  function kg(v) {
+    if (v === null || v === undefined) return '-';
+    return (v > 0 ? '+' : v < 0 ? '-' : '') + num(Math.abs(v), 0) + ' kg';
+  }
+  function row(l, v, cls) {
+    return h('div', { class: 'dc-part' }, h('span', { class: 'dc-pl' }, l), h('b', { class: cls || '' }, v));
+  }
+  // ---- the two method cards
+  function methodCard(m, d) {
+    const x = d.methods[m],
+      title = m === 'Manual' ? 'Manual spraying' : 'Drone spraying',
+      cls = 'card op-card op-' + m.toLowerCase();
+    if (!(x.ha > 0))
+      return h(
+        'div',
+        { class: cls + ' op-empty' },
+        h('h2', null, title),
+        h('div', { class: 'muted' }, 'No ' + m.toLowerCase() + ' spraying ' + word(d) + '.')
+      );
+    const parts = adjParts(x.parts),
+      cost = total(parts) + x.material,
+      perHa = cost / x.ha;
+    const fields = h('div', { class: 'op-fields' });
+    if (!x.fields.length) fields.appendChild(h('div', { class: 'muted small' }, 'The fields of these events were not recorded.'));
+    x.fields.forEach(function (f) {
+      fields.appendChild(
+        h(
+          'div',
+          { class: 'op-field' },
+          h('span', null, f.label, d.mode === 'day' || f.days < 2 ? null : h('span', { class: 'muted small' }, '  ' + f.days + ' days')),
+          h('b', null, num(f.ha, 2) + ' ha')
+        )
+      );
     });
-    const leafBase = a.leaf === null ? 'Not known: no manual spraying recorded yet.' : kg(a.leaf);
+    const info =
+      m === 'Drone'
+        ? 'Vehicle ' +
+          num(x.km, 0) +
+          ' km, ' +
+          num(x.helpers, 0) +
+          ' EPP helper' +
+          (x.helpers === 1 ? '' : 's') +
+          (x.estimated ? ' (usual values: the real ones are not entered yet)' : '')
+        : num(x.men, 0) + ' men in ' + x.events + ' crew' + (x.events === 1 ? '' : 's');
+    return h(
+      'div',
+      { class: cls },
+      h('h2', null, title),
+      h('div', { class: 'dc-sec' }, 'Fields sprayed (' + x.fields.length + ')'),
+      fields,
+      h('div', { class: 'dc-sec' }, 'Totals'),
+      row('Area covered', num(x.ha, 2) + ' ha'),
+      row('Total cost', rs(cost)),
+      h('div', { class: 'muted small' }, info),
+      h('div', { class: 'dc-sec' }, 'Cost in parts'),
+      partRows(parts.concat([{ key: 'material', label: 'Foliar compounds (material)', amount: x.material, epp: false, off: false }])),
+      h(
+        'div',
+        { class: 'op-conclusion' },
+        h('span', { class: 'muted' }, 'Cost per hectare'),
+        h('div', { class: 'dc-big' }, rs(perHa), h('small', null, ' per ha'))
+      )
+    );
+  }
+  // ---- the three scenarios
+  function adjust(s) {
+    const parts = adjParts(s.parts);
+    return {
+      parts: parts,
+      cost: total(parts),
+      per_ha: s.ha > 0 ? total(parts) / s.ha : 0,
+      persons: s.persons + (noEpp.helper ? 0 : s.helpers),
+      manpower: total(parts, function (p) {
+        return OP_MANPOWER.indexOf(p.key) >= 0;
+      })
+    };
+  }
+  function scenarioCard(s, a, all, d, lowest) {
+    const norm = d.leaf_kg_per_worker || 0,
+      man = all[1],
+      act = all[0];
+    const head = { actual: 'What actually happened', all_manual: 'What if 100% manual', all_drone: 'What if 100% drone' }[s.key];
+    const sub = {
+      actual:
+        s.manual_ha > 0 && s.drone_ha > 0
+          ? 'Drone and manual together'
+          : s.drone_ha > 0
+            ? 'All of it was sprayed by drone'
+            : 'All of it was sprayed by hand',
+      all_manual: 'All the area sprayed by hand',
+      all_drone: 'All the area sprayed by drone'
+    }[s.key];
+    const savedVsMan = man.persons - a.persons,
+      leafVsMan = savedVsMan * norm,
+      leafVsAct = (act.persons - a.persons) * norm,
+      manpowerVsMan = man.manpower - a.manpower,
+      manpowerVsAct = a.manpower - act.manpower;
+    let msg;
+    if (s.key === 'all_manual')
+      msg =
+        'Spraying all ' +
+        num(s.ha, 2) +
+        ' ha by hand needs ' +
+        num(a.persons, 1) +
+        ' workers, manpower costing ' +
+        rs(a.manpower) +
+        '. Against what actually happened that is ' +
+        num(Math.abs(a.persons - act.persons), 1) +
+        (a.persons >= act.persons ? ' more' : ' fewer') +
+        ' workers and ' +
+        rs(Math.abs(manpowerVsAct)) +
+        (manpowerVsAct >= 0 ? ' more' : ' less') +
+        ' in manpower' +
+        (leafVsAct < 0
+          ? '; those workers would not be plucking, so about ' + num(-leafVsAct, 0) + ' kg of green leaf could be lost.'
+          : leafVsAct > 0
+            ? ', and about ' + num(leafVsAct, 0) + ' kg more green leaf could be plucked.'
+            : '.');
+    else if (s.key === 'actual')
+      msg =
+        'Against spraying everything by hand, the way it was done ' +
+        (savedVsMan >= 0 ? 'saved ' : 'needed ') +
+        num(Math.abs(savedVsMan), 1) +
+        (savedVsMan >= 0 ? ' workers and ' : ' more workers and ') +
+        rs(Math.abs(manpowerVsMan)) +
+        (manpowerVsMan >= 0 ? ' of manpower' : ' more manpower') +
+        (leafVsMan >= 0
+          ? '. Those workers could pluck about ' + num(leafVsMan, 0) + ' kg more green leaf.'
+          : '; about ' + num(-leafVsMan, 0) + ' kg of green leaf could be lost.');
+    else
+      msg =
+        'Against spraying everything by hand, 100% drone ' +
+        (savedVsMan >= 0 ? 'saves ' : 'needs ') +
+        num(Math.abs(savedVsMan), 1) +
+        (savedVsMan >= 0 ? ' workers and ' : ' more workers and ') +
+        rs(Math.abs(manpowerVsMan)) +
+        (manpowerVsMan >= 0 ? ' of manpower' : ' more manpower') +
+        (leafVsMan >= 0
+          ? ', and about ' + num(leafVsMan, 0) + ' kg more green leaf could be plucked.'
+          : '; about ' + num(-leafVsMan, 0) + ' kg of green leaf could be lost.') +
+        ' Against what actually happened: ' +
+        num(Math.abs(act.persons - a.persons), 1) +
+        (act.persons >= a.persons ? ' fewer' : ' more') +
+        ' workers, ' +
+        kg(leafVsAct) +
+        ' green leaf.';
     return h(
       'div',
       { class: 'card dc-card dc-' + s.key },
-      h('h2', null, s.label),
-      h('div', { class: 'dc-big' }, rs(a.per_ha), h('small', null, ' per ha')),
-      h('div', { class: 'muted' }, rs(a.cost) + ' for ' + num(s.ha, 2) + ' ha'),
-      kinds,
-      h('div', { class: 'dc-sec' }, 'Cost in parts'),
-      parts,
-      h('div', { class: 'dc-sec' }, 'Workers'),
-      h(
-        'div',
-        { class: 'dc-part' },
-        h('span', { class: 'dc-pl' }, s.manual_ha > 0 ? (s.key === 'all_manual' ? 'Needed by hand' : 'Spray crew') : 'Spray crew'),
-        h('b', null, num(s.persons, 1))
-      ),
-      s.helpers > 0
-        ? h(
-            'div',
-            { class: 'dc-part' + (noEpp.helper ? ' off' : '') },
-            h('span', { class: 'dc-pl' }, 'EPP helper with the drone'),
-            h('b', null, noEpp.helper ? '-' : num(s.helpers, 0))
-          )
-        : null,
-      h('div', { class: 'dc-part total' }, h('span', { class: 'dc-pl' }, 'EPP workers on spraying'), h('b', null, num(a.persons, 1))),
-      h(
-        'div',
-        { class: 'dc-part' },
-        h('span', { class: 'dc-pl' }, 'Saved against all by hand'),
-        h('b', null, a.saved === null ? '-' : num(a.saved, 1))
-      ),
-      h('div', { class: 'dc-sec' }, 'Green leaf capacity'),
-      h(
-        'div',
-        { class: 'dc-part' },
-        h('span', { class: 'dc-pl' }, 'Against all by hand'),
-        h('b', { class: a.leaf > 0 ? 'good' : a.leaf < 0 ? 'bad' : '' }, leafBase)
-      ),
-      s.key === 'actual'
+      h('h2', null, head, lowest ? h('span', { class: 'op-badge' }, 'Lowest cost per ha') : null),
+      h('div', { class: 'muted small' }, sub),
+      h('div', { class: 'dc-sec' }, 'Totals'),
+      row('Area', num(s.ha, 2) + ' ha'),
+      row('Total cost', rs(a.cost)),
+      row('Workers on spraying', num(a.persons, 1)),
+      row('Manpower cost', rs(a.manpower)),
+      s.key === 'all_manual'
         ? null
-        : h(
-            'div',
-            { class: 'dc-part' },
-            h('span', { class: 'dc-pl' }, 'Against what happened'),
-            h('b', { class: a.leafVsActual > 0 ? 'good' : a.leafVsActual < 0 ? 'bad' : '' }, kg(a.leafVsActual))
-          )
+        : row('Workers saved against all by hand', num(savedVsMan, 1), savedVsMan > 0 ? 'good' : savedVsMan < 0 ? 'bad' : ''),
+      row(
+        s.key === 'all_manual' ? 'Green leaf against what happened' : 'Green leaf against all by hand',
+        s.key === 'all_manual' ? kg(leafVsAct) : kg(leafVsMan),
+        (s.key === 'all_manual' ? leafVsAct : leafVsMan) > 0 ? 'good' : (s.key === 'all_manual' ? leafVsAct : leafVsMan) < 0 ? 'bad' : ''
+      ),
+      h('div', { class: 'op-msg' }, msg),
+      h('details', { class: 'op-parts' }, h('summary', null, 'Cost in parts'), partRows(a.parts)),
+      h(
+        'div',
+        { class: 'op-conclusion' },
+        h('span', { class: 'muted' }, 'Cost per hectare'),
+        h('div', { class: 'dc-big' }, rs(a.per_ha), h('small', null, ' per ha'))
+      )
     );
   }
   function sw(label, key) {
@@ -20715,54 +20966,13 @@ VIEWS['monitor.daily'] = function (root) {
     return h('label', { class: 'dc-sw' }, box, h('span', null, label));
   }
   function draw(d) {
-    const f = d.facts;
-    if (d.warnings.length)
-      d.warnings.forEach(function (w) {
-        body.appendChild(msgBox('warn', w));
-      });
-    if (!(f.total_ha > 0)) {
-      body.appendChild(emptyState('No foliar spraying was recorded on ' + date + '.', 'inbox'));
+    d.warnings.forEach(function (w) {
+      body.appendChild(msgBox('warn', w));
+    });
+    if (!(d.total_ha > 0)) {
+      body.appendChild(emptyState('No foliar spraying was recorded ' + (d.mode === 'day' ? 'on ' : 'in ') + label(d) + '.', 'inbox'));
       return;
     }
-    const ref =
-      f.men_per_ha === null
-        ? 'not known yet'
-        : num(f.men_per_ha, 2) +
-          ' men per ha' +
-          (f.men_per_ha_source === 'earlier' ? ' (from ' + shortDate(f.men_per_ha_from) + ', the latest day with manual spraying)' : ' (this day)');
-    body.appendChild(
-      h(
-        'div',
-        { class: 'card dc-facts' },
-        h('div', null, h('span', { class: 'muted' }, 'Drone'), h('b', null, num(f.drone_ha, 2) + ' ha')),
-        h('div', null, h('span', { class: 'muted' }, 'Manual'), h('b', null, num(f.manual_ha, 2) + ' ha')),
-        h('div', null, h('span', { class: 'muted' }, 'Manual crews'), h('b', null, ref)),
-        f.drone_area_men_needed === null
-          ? null
-          : h(
-              'div',
-              null,
-              h('span', { class: 'muted' }, 'Drone area by hand'),
-              h('b', null, num(f.drone_area_men_needed, 1) + ' workers = ' + num(f.drone_area_leaf_kg, 0) + ' kg leaf')
-            )
-      )
-    );
-    if (d.drone_day)
-      body.appendChild(
-        h(
-          'div',
-          { class: 'muted small dc-note' },
-          'Drone day: vehicle ' +
-            num(d.drone_day.km, 0) +
-            ' km' +
-            (d.drone_day.km_estimated ? ' (usual distance: the office has not entered the real one)' : '') +
-            ', ' +
-            num(d.drone_day.workers, 0) +
-            ' EPP helper' +
-            (d.drone_day.workers === 1 ? '' : 's') +
-            '.'
-        )
-      );
     body.appendChild(
       h(
         'div',
@@ -20772,12 +20982,44 @@ VIEWS['monitor.daily'] = function (root) {
         sw('the vehicle fuel', 'fuel')
       )
     );
+    body.appendChild(h('h3', { class: 'op-h' }, 'What happened'));
+    body.appendChild(h('div', { class: 'op-two' }, methodCard('Manual', d), methodCard('Drone', d)));
+    body.appendChild(h('h3', { class: 'op-h' }, 'The same area, three ways'));
+    if (!(d.days_compared > 0)) {
+      body.appendChild(
+        msgBox('warn', 'The three ways cannot be worked out yet: no manual spraying has been recorded, so the men needed per hectare are not known.')
+      );
+      return;
+    }
+    if (d.days_not_compared > 0)
+      body.appendChild(
+        h(
+          'div',
+          { class: 'muted small dc-note' },
+          d.days_not_compared +
+            ' day' +
+            (d.days_not_compared === 1 ? '' : 's') +
+            ' left out of the three ways below: no manual spraying had been recorded by then, so the men per hectare were not known.'
+        )
+      );
+    // the three columns in the order the user reads them: all by hand, what happened, all by drone
+    const byKey = {};
+    d.scenarios.forEach(function (s) {
+      byKey[s.key] = s;
+    });
+    const order = [byKey.all_manual, byKey.actual, byKey.all_drone],
+      adj = order.map(adjust);
+    const all = [adj[1], adj[0], adj[2]]; // [actual, all manual, all drone]
+    let lowest = 0;
+    adj.forEach(function (a, i) {
+      if (a.per_ha < adj[lowest].per_ha) lowest = i;
+    });
     body.appendChild(
       h(
         'div',
         { class: 'dc-grid' },
-        d.scenarios.map(function (s) {
-          return scenarioCard(s, d);
+        order.map(function (s, i) {
+          return scenarioCard(s, adj[i], all, d, i === lowest);
         })
       )
     );

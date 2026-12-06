@@ -836,9 +836,9 @@ const TASKS = [
   {
     id: 'monitor.daily',
     group: 'Monitoring',
-    label: 'Daily comparison',
+    label: 'Operation details',
     wholeEstate: true,
-    desc: 'One day of foliar spraying in three scenarios (what happened, all by hand, all by drone): cost parts, workers needed and green leaf capacity. It uses wages and prices of the whole estate, so only a role that can see every field can have it.'
+    desc: 'What happened in the foliar spraying on a chosen day, week or month: fields sprayed, area, cost and cost per hectare of each method, then the same area all by hand, as it happened and all by drone, with the workers needed and the green leaf capacity of the workers freed. It uses wages and prices of the whole estate, so only a role that can see every field can have it.'
   },
   { id: 'records.manage', group: 'Administration', label: 'Records', desc: 'See every spray and plucking record; edit or void any of them.' },
   {
@@ -2000,7 +2000,9 @@ function dayCosts_(date, events, mdays) {
     men_needed_by_hand: menNeeded === null ? null : round_(menNeeded, 2),
     drone_area_men_needed: ref ? round_(droneHa * ref.value, 2) : null, // the workers the drone area alone would have needed by hand
     drone_area_leaf_kg: ref ? round_(droneHa * ref.value * p.lf_kg_per_worker, 1) : null, // and the green leaf those workers could pluck (gross: the EPP helper of the drone is not taken off)
-    leaf_kg_per_worker: p.lf_kg_per_worker
+    leaf_kg_per_worker: p.lf_kg_per_worker,
+    material_drone: round_(matDrone, 2),
+    material_manual: round_(matManual, 2)
   };
   out.drone_day = droneHa > 0 ? dd : null;
   return out;
@@ -2015,6 +2017,219 @@ function api_dayCosts(token, date) {
       return e.status === 'Active' && isDate_(e.date);
     });
     return dayCosts_(d, events, manualDays_(events));
+  });
+}
+
+/** The period of the Operation details screen: one day, the week (Monday to Sunday) or the calendar month that holds `date`, never past today. {from, to, label_mode}. */
+function opPeriod_(mode, date, today) {
+  let from = date,
+    to = date;
+  if (mode === 'week') {
+    const dow = (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7; // Monday = 0
+    from = addDays_(date, -dow);
+    to = addDays_(from, 6);
+  } else if (mode === 'month') {
+    from = date.slice(0, 7) + '-01';
+    const next = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 1)); // first day of the next month
+    to = addDays_(next.toISOString().slice(0, 10), -1);
+  }
+  return { from: from, to: to > today ? today : to };
+}
+
+/** Add the amounts of cost parts that share a key: parts is a list of lists of {key, label, method, amount, epp}. */
+function sumParts_(lists) {
+  const order = [],
+    byKey = {};
+  lists.forEach(function (list) {
+    list.forEach(function (x) {
+      if (!byKey[x.key]) {
+        byKey[x.key] = { key: x.key, label: x.label, method: x.method, amount: 0, epp: x.epp };
+        order.push(x.key);
+      }
+      byKey[x.key].amount += x.amount;
+    });
+  });
+  return order.map(function (k) {
+    byKey[k].amount = round_(byKey[k].amount, 2);
+    return byKey[k];
+  });
+}
+
+/** Operation details screen: what happened over a day, a week or a month (the method cards: fields, area, cost, cost per ha) and the same area in the three scenarios (what actually happened,
+ *  all by hand, all by drone), added up day by day (a day's men per ha, wages and drone day are its own). A day with no manual spraying recorded yet cannot say how many workers all-by-hand would
+ *  need, so it is left out of the three scenarios (and counted in days_not_compared); the method cards always cover every day. q = {mode: 'day' | 'week' | 'month', date}. */
+function api_opDetails(token, q) {
+  return wrap_(function () {
+    authz_(token, ['monitor.daily']);
+    q = q || {};
+    const mode = ['day', 'week', 'month'].indexOf(q.mode) >= 0 ? q.mode : 'day',
+      today = todayStr_(),
+      date = String(q.date || today);
+    if (!isDate_(date)) fail_('Choose a date.', 'VALIDATION');
+    const per = opPeriod_(mode, date > today ? today : date, today);
+    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+      return e.status === 'Active' && isDate_(e.date);
+    });
+    const mdays = manualDays_(events),
+      rateAt = costRates_(),
+      inRange = events.filter(function (e) {
+        return e.date >= per.from && e.date <= per.to;
+      });
+    const dates = [];
+    inRange.forEach(function (e) {
+      if (dates.indexOf(e.date) < 0) dates.push(e.date);
+    });
+    dates.sort();
+    // the fields sprayed, with the area each one was covered by each method
+    const methodOf = {};
+    inRange.forEach(function (e) {
+      methodOf[e.event_id] = e.method;
+    });
+    const idx = fieldIndex_(),
+      fieldRows = { Manual: {}, Drone: {} };
+    dbAll_(SHEETS.SPRAY).forEach(function (l) {
+      const m = methodOf[l.event_id];
+      if (l.status !== 'Active' || !m || !(Number(l.area_ha) > 0)) return;
+      const f = idx[l.field_id],
+        row =
+          fieldRows[m][l.field_id] || (fieldRows[m][l.field_id] = { field_id: l.field_id, label: f ? fieldLabel_(f) : l.field_id, ha: 0, days: {} });
+      row.ha += Number(l.area_ha);
+      row.days[l.date] = true;
+    });
+    const fieldList = function (m) {
+      return Object.keys(fieldRows[m])
+        .map(function (k) {
+          const r = fieldRows[m][k];
+          return { field_id: r.field_id, label: r.label, ha: round_(r.ha, 3), days: Object.keys(r.days).length };
+        })
+        .sort(function (a, b) {
+          return a.label < b.label ? -1 : a.label > b.label ? 1 : 0;
+        });
+    };
+    // day by day
+    const warnings = [],
+      scen = { actual: [], all_manual: [], all_drone: [] };
+    const tot = {
+      Manual: { ha: 0, events: 0, men: 0, material: 0, parts: [] },
+      Drone: { ha: 0, events: 0, helpers: 0, km: 0, estimated: false, material: 0, parts: [] }
+    };
+    let compared = 0,
+      norm = 0;
+    dates.forEach(function (d) {
+      const dc = dayCosts_(d, events, mdays),
+        actual = dc.scenarios[0];
+      dc.warnings.forEach(function (w) {
+        if (warnings.indexOf(w) < 0) warnings.push(w);
+      });
+      norm = dc.facts.leaf_kg_per_worker;
+      tot.Manual.ha += dc.facts.manual_ha;
+      tot.Manual.events += dc.facts.manual_events;
+      tot.Manual.men += dc.facts.manual_men;
+      tot.Manual.material += dc.facts.material_manual;
+      tot.Manual.parts.push(
+        actual.parts.filter(function (x) {
+          return x.method === 'Manual';
+        })
+      );
+      tot.Drone.ha += dc.facts.drone_ha;
+      tot.Drone.events += dc.facts.drone_events;
+      tot.Drone.material += dc.facts.material_drone;
+      tot.Drone.parts.push(
+        actual.parts.filter(function (x) {
+          return x.method === 'Drone';
+        })
+      );
+      if (dc.drone_day) {
+        tot.Drone.helpers += dc.drone_day.workers;
+        tot.Drone.km += dc.drone_day.km;
+        if (dc.drone_day.km_estimated || dc.drone_day.workers_estimated) tot.Drone.estimated = true;
+      }
+      if (!dc.scenarios[1].unavailable) {
+        compared++;
+        dc.scenarios.forEach(function (s) {
+          scen[s.key].push(s);
+        });
+      }
+    });
+    const sumKey = function (list, k) {
+      return list.reduce(function (t, s) {
+        return t + (s[k] || 0);
+      }, 0);
+    };
+    const scenarios = ['actual', 'all_manual', 'all_drone'].map(function (key) {
+      const list = scen[key],
+        parts = sumParts_(
+          list.map(function (s) {
+            return s.parts;
+          })
+        ),
+        ha = sumKey(list, 'ha'),
+        kind = function (m) {
+          const c = parts
+              .filter(function (x) {
+                return x.method === m;
+              })
+              .reduce(function (t, x) {
+                return t + x.amount;
+              }, 0),
+            mha = sumKey(list, m === 'Manual' ? 'manual_ha' : 'drone_ha');
+          return { ha: round_(mha, 3), cost: round_(c, 2), per_ha: mha > 0 ? round_(c / mha, 2) : 0 };
+        };
+      const cost = parts.reduce(function (t, x) {
+        return t + x.amount;
+      }, 0);
+      return {
+        key: key,
+        label: SCENARIO_LABELS[key],
+        ha: round_(ha, 3),
+        manual_ha: round_(sumKey(list, 'manual_ha'), 3),
+        drone_ha: round_(sumKey(list, 'drone_ha'), 3),
+        parts: parts,
+        cost: round_(cost, 2),
+        per_ha: ha > 0 ? round_(cost / ha, 2) : 0,
+        manual: kind('Manual'),
+        drone: kind('Drone'),
+        persons: round_(sumKey(list, 'persons'), 2),
+        helpers: round_(sumKey(list, 'helpers'), 2),
+        persons_total: round_(sumKey(list, 'persons_total'), 2)
+      };
+    });
+    const methods = {};
+    ['Manual', 'Drone'].forEach(function (m) {
+      const t = tot[m],
+        parts = sumParts_(t.parts);
+      const cost =
+        parts.reduce(function (x, y) {
+          return x + y.amount;
+        }, 0) + t.material;
+      methods[m] = {
+        ha: round_(t.ha, 3),
+        events: t.events,
+        fields: fieldList(m),
+        parts: parts,
+        material: round_(t.material, 2),
+        cost: round_(cost, 2),
+        per_ha: t.ha > 0 ? round_(cost / t.ha, 2) : 0
+      };
+    });
+    methods.Manual.men = tot.Manual.men;
+    methods.Drone.helpers = round_(tot.Drone.helpers, 2);
+    methods.Drone.km = round_(tot.Drone.km, 1);
+    methods.Drone.estimated = tot.Drone.estimated;
+    return {
+      mode: mode,
+      from: per.from,
+      to: per.to,
+      today: today,
+      days_with_spraying: dates.length,
+      days_compared: compared,
+      days_not_compared: dates.length - compared,
+      total_ha: round_(tot.Manual.ha + tot.Drone.ha, 3),
+      leaf_kg_per_worker: norm,
+      methods: methods,
+      scenarios: scenarios,
+      warnings: warnings
+    };
   });
 }
 
