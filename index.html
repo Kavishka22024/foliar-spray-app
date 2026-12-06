@@ -16630,6 +16630,42 @@ VIEWS['monitor.daily'] = function (root) {
   function row(l, v, cls) {
     return h('div', { class: 'dc-part' }, h('span', { class: 'dc-pl' }, l), h('b', { class: cls || '' }, v));
   }
+  /** "How the pay is worked out": for each crew the people share the area equally; each gets the wage, plus the overtime rate for every hectare beyond the norm. */
+  function workingsBox(list, title) {
+    if (!list || !list.length) return null;
+    const box = h('details', { class: 'op-parts', 'data-role': 'pay-workings' }, h('summary', null, title));
+    list.forEach(function (w, i) {
+      box.appendChild(
+        h(
+          'div',
+          { class: 'muted small dc-note', 'data-role': 'pay-crew' },
+          (list.length > 1 ? 'Crew ' + (i + 1) + ': ' : '') +
+            num(w.persons, 2) +
+            ' ' +
+            (w.persons === 1 ? 'person' : 'people') +
+            ' on ' +
+            num(w.ha, 2) +
+            ' ha = ' +
+            num(w.ha_each, 2) +
+            ' ha each. Each is paid ' +
+            rs(w.wage) +
+            (w.extra_ha_each > 0
+              ? ' + ' + num(w.extra_ha_each, 2) + ' ha beyond the ' + num(w.norm_ha, 2) + ' ha norm x ' + rs(w.extra_rate_per_ha) + ' per ha'
+              : ' (within the ' + num(w.norm_ha, 2) + ' ha norm: no extra)') +
+            ' = ' +
+            rs(w.pay_each) +
+            ', so the crew costs ' +
+            rs(w.total) +
+            '.'
+        )
+      );
+    });
+    return box;
+  }
+  /** Man hours: the people x the hours they worked. */
+  function hrsText(v) {
+    return v === null || v === undefined ? '-' : num(v, 1) + ' h';
+  }
   // ---- the two method cards
   function methodCard(m, d) {
     const x = d.methods[m],
@@ -16676,9 +16712,11 @@ VIEWS['monitor.daily'] = function (root) {
       h('div', { class: 'dc-sec' }, 'Totals'),
       row('Area covered', num(x.ha, 2) + ' ha'),
       row('Total cost', rs(cost)),
+      row('Man hours', hrsText(x.man_hours), 'num'),
       h('div', { class: 'muted small' }, info),
       h('div', { class: 'dc-sec' }, 'Cost in parts'),
       partRows(parts.concat([{ key: 'material', label: 'Foliar compounds (material)', amount: x.material, epp: false, off: false }])),
+      m === 'Manual' && d.mode === 'day' && d.workings ? workingsBox(d.workings.actual, 'How the pay is worked out') : null,
       h(
         'div',
         { class: 'op-conclusion' },
@@ -16695,6 +16733,7 @@ VIEWS['monitor.daily'] = function (root) {
       cost: total(parts),
       per_ha: s.ha > 0 ? total(parts) / s.ha : 0,
       persons: s.persons + (noEpp.helper ? 0 : s.helpers),
+      hours: s.man_hours === null || s.man_hours === undefined ? null : s.man_hours - (noEpp.helper ? s.helper_hours || 0 : 0),
       manpower: total(parts, function (p) {
         return OP_MANPOWER.indexOf(p.key) >= 0;
       })
@@ -16715,24 +16754,40 @@ VIEWS['monitor.daily'] = function (root) {
       all_manual: 'All the area sprayed by hand',
       all_drone: 'All the area sprayed by drone'
     }[s.key];
-    const savedVsMan = man.persons - a.persons,
+    const savedH = man.hours === null || a.hours === null ? null : man.hours - a.hours, // man hours saved against all by hand
+      hoursVsAct = act.hours === null || a.hours === null ? null : a.hours - act.hours, // more than what happened = positive
+      mh = function (v) {
+        return num(Math.abs(v), 1) + ' man hours';
+      },
+      savedVsMan = man.persons - a.persons,
       leafVsMan = savedVsMan * norm,
       leafVsAct = (act.persons - a.persons) * norm,
       manpowerVsMan = man.manpower - a.manpower,
       manpowerVsAct = a.manpower - act.manpower;
+    // "saved 12.5 man hours" / "needed 3.0 man hours more" (the workers are told only when the hours of a day are not known)
+    const savedText = function (past) {
+      if (savedH === null)
+        return (
+          (savedVsMan >= 0 ? (past ? 'saved ' : 'saves ') : past ? 'needed ' : 'needs ') +
+          num(Math.abs(savedVsMan), 1) +
+          (savedVsMan >= 0 ? ' workers' : ' more workers')
+        );
+      return (savedH >= 0 ? (past ? 'saved ' : 'saves ') : past ? 'needed ' : 'needs ') + mh(savedH) + (savedH >= 0 ? '' : ' more');
+    };
     let msg;
     if (s.key === 'all_manual')
       msg =
         'Spraying all ' +
         num(s.ha, 2) +
         ' ha by hand needs ' +
-        num(a.persons, 1) +
-        ' workers, manpower costing ' +
+        (a.hours === null ? num(a.persons, 1) + ' workers' : mh(a.hours)) +
+        ', manpower costing ' +
         rs(a.manpower) +
         '. Against what actually happened that is ' +
-        num(Math.abs(a.persons - act.persons), 1) +
-        (a.persons >= act.persons ? ' more' : ' fewer') +
-        ' workers and ' +
+        (hoursVsAct === null
+          ? num(Math.abs(a.persons - act.persons), 1) + (a.persons >= act.persons ? ' more' : ' fewer') + ' workers'
+          : mh(hoursVsAct) + (hoursVsAct >= 0 ? ' more' : ' fewer')) +
+        ' and ' +
         rs(Math.abs(manpowerVsAct)) +
         (manpowerVsAct >= 0 ? ' more' : ' less') +
         ' in manpower' +
@@ -16744,9 +16799,8 @@ VIEWS['monitor.daily'] = function (root) {
     else if (s.key === 'actual')
       msg =
         'Against spraying everything by hand, the way it was done ' +
-        (savedVsMan >= 0 ? 'saved ' : 'needed ') +
-        num(Math.abs(savedVsMan), 1) +
-        (savedVsMan >= 0 ? ' workers and ' : ' more workers and ') +
+        savedText(true) +
+        ' and ' +
         rs(Math.abs(manpowerVsMan)) +
         (manpowerVsMan >= 0 ? ' of manpower' : ' more manpower') +
         (leafVsMan >= 0
@@ -16755,18 +16809,18 @@ VIEWS['monitor.daily'] = function (root) {
     else
       msg =
         'Against spraying everything by hand, 100% drone ' +
-        (savedVsMan >= 0 ? 'saves ' : 'needs ') +
-        num(Math.abs(savedVsMan), 1) +
-        (savedVsMan >= 0 ? ' workers and ' : ' more workers and ') +
+        savedText(false) +
+        ' and ' +
         rs(Math.abs(manpowerVsMan)) +
         (manpowerVsMan >= 0 ? ' of manpower' : ' more manpower') +
         (leafVsMan >= 0
           ? ', and about ' + num(leafVsMan, 0) + ' kg more green leaf could be plucked.'
           : '; about ' + num(-leafVsMan, 0) + ' kg of green leaf could be lost.') +
         ' Against what actually happened: ' +
-        num(Math.abs(act.persons - a.persons), 1) +
-        (act.persons >= a.persons ? ' fewer' : ' more') +
-        ' workers, ' +
+        (hoursVsAct === null
+          ? num(Math.abs(act.persons - a.persons), 1) + (act.persons >= a.persons ? ' fewer' : ' more') + ' workers'
+          : mh(hoursVsAct) + (hoursVsAct <= 0 ? ' fewer' : ' more')) +
+        ', ' +
         kg(leafVsAct) +
         ' green leaf.';
     return h(
@@ -16778,10 +16832,11 @@ VIEWS['monitor.daily'] = function (root) {
       row('Area', num(s.ha, 2) + ' ha'),
       row('Total cost', rs(a.cost)),
       row('Workers on spraying', num(a.persons, 1)),
+      row('Man hours on spraying', hrsText(a.hours)),
       row('Manpower cost', rs(a.manpower)),
       s.key === 'all_manual'
         ? null
-        : row('Workers saved against all by hand', num(savedVsMan, 1), savedVsMan > 0 ? 'good' : savedVsMan < 0 ? 'bad' : ''),
+        : row('Man hours saved against all by hand', savedH === null ? '-' : num(savedH, 1) + ' h', savedH > 0 ? 'good' : savedH < 0 ? 'bad' : ''),
       row(
         s.key === 'all_manual' ? 'Green leaf against what happened' : 'Green leaf against all by hand',
         s.key === 'all_manual' ? kg(leafVsAct) : kg(leafVsMan),
@@ -16789,6 +16844,7 @@ VIEWS['monitor.daily'] = function (root) {
       ),
       h('div', { class: 'op-msg' }, msg),
       h('details', { class: 'op-parts' }, h('summary', null, 'Cost in parts'), partRows(a.parts)),
+      s.key === 'all_manual' && d.mode === 'day' && d.workings ? workingsBox(d.workings.all_manual, 'How the pay is worked out') : null,
       h(
         'div',
         { class: 'op-conclusion' },

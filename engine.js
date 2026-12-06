@@ -1725,16 +1725,105 @@ function manualPay_(persons, ha, p) {
   return { wages: wages, extra: extra, total: wages + extra };
 }
 
+/** The workings of one crew's pay, to show on the screen: `persons` people share `ha` equally; each gets the wage and, for every hectare beyond the norm, the overtime rate. Null when there is no crew. */
+function workings_(persons, ha, p) {
+  if (!(persons > 0) || !(ha > 0)) return null;
+  const each = ha / persons,
+    extraHa = Math.max(0, each - p.cm_norm_ha),
+    rate = extraRatePerHa_(p),
+    payEach = p.cm_wage_day + extraHa * rate;
+  return {
+    persons: round_(persons, 2),
+    ha: round_(ha, 3),
+    ha_each: round_(each, 3),
+    norm_ha: p.cm_norm_ha,
+    wage: p.cm_wage_day,
+    extra_ha_each: round_(extraHa, 3),
+    extra_rate_per_ha: round_(rate, 2),
+    pay_each: round_(payEach, 2),
+    total: round_(persons * payEach, 2)
+  };
+}
+
+/** The cost-model rates are dated (effective from a day). A day BEFORE the first value of a rate used to get the default (0), so its pay silently lost the overtime or the wage. Now such a day uses the
+ *  rate's first value, and `notes` says so (the screen shows it as a warning). */
+const COST_RATE_KEYS = [
+  'cm_wage_day',
+  'cm_norm_ha',
+  'cm_extra_block_ha',
+  'cm_extra_block_pay',
+  'drone_rate_per_ha',
+  'cd_helper_wage',
+  'cd_km_per_l',
+  'cd_fuel_price',
+  'cd_workers',
+  'cd_default_km',
+  'lf_kg_per_worker'
+];
+function costParams_(date, notes) {
+  const p = getParams_(date),
+    rows = dbAll_(SHEETS.PARAMS);
+  COST_RATE_KEYS.forEach(function (key) {
+    const def = paramDef_(key);
+    if (!def || !def.dated) return;
+    const mine = rows.filter(function (r) {
+      return r.key === key;
+    });
+    if (
+      !mine.length ||
+      mine.some(function (r) {
+        return r.effective_from <= date;
+      })
+    )
+      return;
+    let first = mine[0];
+    mine.forEach(function (r) {
+      if (r.effective_from < first.effective_from) first = r;
+    });
+    p[key] = parseParam_(def, first.value);
+    notes.push(
+      '"' + def.label + '" starts on ' + first.effective_from + '; the days before it use that first value (Parameters, ' + def.group + ').'
+    );
+  });
+  return p;
+}
+
 /** The manual men and hectares of every day that has manual spraying: {date: {men, ha}}. */
 function manualDays_(events) {
   const out = {};
   events.forEach(function (e) {
     if (e.method !== 'Manual') return;
-    const d = out[e.date] || (out[e.date] = { men: 0, ha: 0 });
+    const d = out[e.date] || (out[e.date] = { men: 0, ha: 0, mh: 0 });
     d.men += Number(e.men) || 0;
     d.ha += Number(e.total_ha) || 0;
+    d.mh += (Number(e.men) || 0) * (Number(e.hours) || 0); // man hours: the men of the crew x the hours it worked
   });
   return out;
+}
+
+/** The drone days: {date: {ha, hours, hh}} with the drone area, the hours the drones worked (the events added up) and the helper hours (each event's helpers x its hours). */
+function droneDays_(events) {
+  const out = {};
+  events.forEach(function (e) {
+    if (e.method !== 'Drone') return;
+    const hrs = Number(e.hours) || 0,
+      d = out[e.date] || (out[e.date] = { ha: 0, hours: 0, hh: 0 });
+    d.ha += Number(e.total_ha) || 0;
+    d.hours += hrs;
+    d.hh += (Number(e.helpers) || 0) * hrs;
+  });
+  return out;
+}
+
+/** A rate per hectare for a day: its own value when that day has the area and the figure, else the latest EARLIER day that has both. `key` is the figure of the day (mh, hours). Null when no day has it. */
+function ratePerHaOf_(date, days, key) {
+  const own = days[date];
+  if (own && own.ha > 0 && own[key] > 0) return own[key] / own.ha;
+  let best = '';
+  Object.keys(days).forEach(function (d) {
+    if (d < date && days[d].ha > 0 && days[d][key] > 0 && d > best) best = d;
+  });
+  return best ? days[best][key] / days[best].ha : null;
 }
 
 /** Men per hectare to use for a day: its own manual spraying, else the latest earlier day that had some. {value, source, from} or null. */
@@ -1807,8 +1896,10 @@ function droneDayFromEvents_(dayEvents, dd) {
 }
 
 /** A scenario from the area sprayed by hand (manual: {persons, ha, pay}: the pay worked out crew by crew, or from the whole group when not given) and by drone (ha), with the day's drone-day facts and the material cost. */
-function scenario_(key, manual, droneHa, dd, p, charge, material) {
+function scenario_(key, manual, droneHa, dd, p, charge, material, hrs) {
+  hrs = hrs || { manual: null, helper: null };
   const parts = [];
+  const crews = manual.crews || (manual.ha > 0 ? [workings_(manual.persons, manual.ha, p)] : []);
   const pay = manual.pay || manualPay_(manual.persons, manual.ha, p);
   const add = function (k, label, method, amount, epp) {
     parts.push({ key: k, label: label, method: method, amount: round_(amount, 2), epp: !!epp });
@@ -1855,6 +1946,10 @@ function scenario_(key, manual, droneHa, dd, p, charge, material) {
     operating_per_ha: ha > 0 ? round_(operating / ha, 2) : 0,
     manual: { ha: round_(manual.ha, 3), cost: round_(sum('Manual'), 2), per_ha: manual.ha > 0 ? round_(sum('Manual') / manual.ha, 2) : 0 },
     drone: { ha: round_(droneHa, 3), cost: round_(sum('Drone'), 2), per_ha: droneHa > 0 ? round_(sum('Drone') / droneHa, 2) : 0 },
+    crews: crews.filter(Boolean),
+    manual_hours: hrs.manual === null ? null : round_(hrs.manual, 2),
+    helper_hours: hrs.helper === null ? null : round_(hrs.helper, 2),
+    man_hours: hrs.manual === null || hrs.helper === null ? null : round_(hrs.manual + hrs.helper, 2),
     persons: round_(manual.persons, 2),
     helpers: droneDay ? dd.workers : 0,
     persons_total: round_(manual.persons + (droneDay ? dd.workers : 0), 2)
@@ -1863,7 +1958,8 @@ function scenario_(key, manual, droneHa, dd, p, charge, material) {
 
 /** The three scenarios of one day. */
 function dayCosts_(date, events, mdays) {
-  const p = getParams_(date),
+  const notes = [],
+    p = costParams_(date, notes),
     rates = costRates_()(date);
   const day = events.filter(function (e) {
     return e.date === date;
@@ -1891,33 +1987,55 @@ function dayCosts_(date, events, mdays) {
   });
   const totalHa = droneHa + manHa,
     ref = menPerHa_(date, mdays),
-    dd = droneDayFromEvents_(day, droneDayOf_(date, p));
+    ddBase = droneDayOf_(date, p),
+    dd = droneDayFromEvents_(day, ddBase);
   dd.litres = p.cd_km_per_l > 0 ? dd.km / p.cd_km_per_l : 0;
   // the manual pay of what really happened: crew by crew (each manual event is one crew's work of the day)
-  const actualManual = { persons: 0, ha: 0, pay: { wages: 0, extra: 0, total: 0 } };
+  const actualManual = { persons: 0, ha: 0, crews: [], pay: { wages: 0, extra: 0, total: 0 } };
   day.forEach(function (e) {
     if (e.method !== 'Manual') return;
     const men = Number(e.men) || 0,
       ha = Number(e.total_ha) || 0,
       pay = manualPay_(men, ha, p);
     actualManual.persons += men;
+    actualManual.crews.push(workings_(men, ha, p));
     actualManual.ha += ha;
     actualManual.pay.wages += pay.wages;
     actualManual.pay.extra += pay.extra;
     actualManual.pay.total += pay.total;
   });
+  // man hours: the men of every manual crew x its hours, and the drone helpers x the hours of the drone events (an event that did not say how many helpers went counts the usual number)
+  let manualHours = 0,
+    helperHours = 0,
+    missHrs = 0;
+  day.forEach(function (e) {
+    const hrs = Number(e.hours) || 0;
+    if (e.method === 'Manual') manualHours += (Number(e.men) || 0) * hrs;
+    else if (e.method === 'Drone') {
+      if (e.helpers !== '' && e.helpers !== null && e.helpers !== undefined && isFinite(Number(e.helpers))) helperHours += Number(e.helpers) * hrs;
+      else missHrs = Math.max(missHrs, hrs);
+    }
+  });
+  helperHours += ddBase.workers * missHrs;
+  const refManualH = ratePerHaOf_(date, mdays, 'mh'),
+    refDroneH = ratePerHaOf_(date, droneDays_(events), 'hours');
   const matPerHa = totalHa > 0 ? (matDrone + matManual) / totalHa : 0;
   const matOf = function (method) {
     if (method === 'Drone' && droneHa > 0) return matDrone / droneHa;
     if (method === 'Manual' && manHa > 0) return matManual / manHa;
     return matPerHa;
   };
-  const warnings = [];
-  const need = function (key, label) {
-    if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, ' + paramDef_(key).group + ')');
+  const warnings = notes.slice();
+  const need = function (key, label, effect) {
+    if (!(p[key] > 0)) warnings.push(label + ' is not set (Parameters, ' + paramDef_(key).group + ')' + (effect ? ': ' + effect : ''));
   };
   need('cm_wage_day', 'The daily wage');
-  need('cm_extra_block_pay', 'The overtime pay');
+  need(
+    'cm_extra_block_pay',
+    'The overtime pay for each extra block',
+    'until it is set, no extra pay is counted for the hectares beyond the norm, so the manual cost is too low'
+  );
+  need('cm_extra_block_ha', 'The size of one overtime block', 'no extra pay is counted for the hectares beyond the norm');
   if (droneHa > 0 || totalHa > 0) need('drone_rate_per_ha', 'The drone charge per hectare');
   if (droneHa > 0) {
     need('cd_helper_wage', 'The drone helper wage');
@@ -1925,12 +2043,20 @@ function dayCosts_(date, events, mdays) {
     need('cd_fuel_price', 'The fuel price');
   }
   const out = { date: date, facts: {}, scenarios: [], warnings: warnings };
-  const actual = scenario_('actual', actualManual, droneHa, dd, p, p.drone_rate_per_ha, matDrone + matManual);
+  const actual = scenario_('actual', actualManual, droneHa, dd, p, p.drone_rate_per_ha, matDrone + matManual, {
+    manual: manualHours,
+    helper: helperHours
+  });
   out.scenarios.push(actual);
   // all by hand: how many workers the whole area would need
   const menNeeded = ref ? totalHa * ref.value : null;
   if (menNeeded !== null && totalHa > 0) {
-    out.scenarios.push(scenario_('all_manual', { persons: menNeeded, ha: totalHa }, 0, dd, p, p.drone_rate_per_ha, totalHa * matOf('Manual')));
+    out.scenarios.push(
+      scenario_('all_manual', { persons: menNeeded, ha: totalHa }, 0, dd, p, p.drone_rate_per_ha, totalHa * matOf('Manual'), {
+        manual: refManualH === null ? null : totalHa * refManualH,
+        helper: 0
+      })
+    );
   } else
     out.scenarios.push({
       key: 'all_manual',
@@ -1940,15 +2066,22 @@ function dayCosts_(date, events, mdays) {
   // all by drone
   out.scenarios.push(
     totalHa > 0
-      ? scenario_('all_drone', { persons: 0, ha: 0 }, totalHa, dd, p, p.drone_rate_per_ha, totalHa * matOf('Drone'))
+      ? scenario_('all_drone', { persons: 0, ha: 0 }, totalHa, dd, p, p.drone_rate_per_ha, totalHa * matOf('Drone'), {
+          manual: 0,
+          helper: refDroneH === null ? null : dd.workers * refDroneH * totalHa
+        })
       : { key: 'all_drone', label: SCENARIO_LABELS.all_drone, unavailable: 'No spraying this day.' }
   );
   // workers saved and green leaf, against the all-manual baseline and against what happened
   const base = out.scenarios[1].unavailable ? null : out.scenarios[1].persons_total,
-    act = actual.persons_total;
+    act = actual.persons_total,
+    baseH = out.scenarios[1].unavailable ? null : out.scenarios[1].man_hours,
+    actH = actual.man_hours;
   out.scenarios.forEach(function (s) {
     if (s.unavailable) return;
     s.saved_persons = base === null ? null : round_(base - s.persons_total, 2);
+    s.saved_hours = baseH === null || s.man_hours === null ? null : round_(baseH - s.man_hours, 2);
+    s.hours_vs_actual = actH === null || s.man_hours === null ? null : round_(actH - s.man_hours, 2);
     s.leaf_added_kg = base === null ? null : round_((base - s.persons_total) * p.lf_kg_per_worker, 1);
     s.leaf_vs_actual_kg = round_((act - s.persons_total) * p.lf_kg_per_worker, 1);
   });
@@ -2035,6 +2168,7 @@ function api_opDetails(token, q) {
     const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
       return e.status === 'Active' && isDate_(e.date);
     });
+    let dayWork = null;
     const mdays = manualDays_(events),
       rateAt = costRates_(),
       inRange = events.filter(function (e) {
@@ -2075,8 +2209,8 @@ function api_opDetails(token, q) {
     const warnings = [],
       scen = { actual: [], all_manual: [], all_drone: [] };
     const tot = {
-      Manual: { ha: 0, events: 0, men: 0, material: 0, parts: [] },
-      Drone: { ha: 0, events: 0, helpers: 0, km: 0, estimated: false, material: 0, parts: [] }
+      Manual: { ha: 0, events: 0, men: 0, hours: 0, material: 0, parts: [] },
+      Drone: { ha: 0, events: 0, helpers: 0, hours: 0, km: 0, estimated: false, material: 0, parts: [] }
     };
     let compared = 0,
       norm = 0;
@@ -2087,9 +2221,12 @@ function api_opDetails(token, q) {
         if (warnings.indexOf(w) < 0) warnings.push(w);
       });
       norm = dc.facts.leaf_kg_per_worker;
+      if (mode === 'day') dayWork = { actual: actual.crews, all_manual: dc.scenarios[1].unavailable ? [] : dc.scenarios[1].crews };
       tot.Manual.ha += dc.facts.manual_ha;
       tot.Manual.events += dc.facts.manual_events;
       tot.Manual.men += dc.facts.manual_men;
+      tot.Manual.hours += actual.manual_hours || 0;
+      tot.Drone.hours += actual.helper_hours || 0;
       tot.Manual.material += dc.facts.material_manual;
       tot.Manual.parts.push(
         actual.parts.filter(function (x) {
@@ -2120,6 +2257,15 @@ function api_opDetails(token, q) {
       return list.reduce(function (t, s) {
         return t + (s[k] || 0);
       }, 0);
+    };
+    // man hours add up only when every day of the list knows them
+    const hoursOf = function (list, k) {
+      return list.length &&
+        list.every(function (s) {
+          return s[k] !== null && s[k] !== undefined;
+        })
+        ? round_(sumKey(list, k), 2)
+        : null;
     };
     const scenarios = ['actual', 'all_manual', 'all_drone'].map(function (key) {
       const list = scen[key],
@@ -2154,6 +2300,9 @@ function api_opDetails(token, q) {
         per_ha: ha > 0 ? round_(cost / ha, 2) : 0,
         manual: kind('Manual'),
         drone: kind('Drone'),
+        manual_hours: hoursOf(list, 'manual_hours'),
+        helper_hours: hoursOf(list, 'helper_hours'),
+        man_hours: hoursOf(list, 'man_hours'),
         persons: round_(sumKey(list, 'persons'), 2),
         helpers: round_(sumKey(list, 'helpers'), 2),
         persons_total: round_(sumKey(list, 'persons_total'), 2)
@@ -2178,6 +2327,8 @@ function api_opDetails(token, q) {
       };
     });
     methods.Manual.men = tot.Manual.men;
+    methods.Manual.man_hours = round_(tot.Manual.hours, 2);
+    methods.Drone.man_hours = round_(tot.Drone.hours, 2);
     methods.Drone.helpers = round_(tot.Drone.helpers, 2);
     methods.Drone.km = round_(tot.Drone.km, 1);
     methods.Drone.estimated = tot.Drone.estimated;
@@ -2193,6 +2344,7 @@ function api_opDetails(token, q) {
       leaf_kg_per_worker: norm,
       methods: methods,
       scenarios: scenarios,
+      workings: dayWork,
       warnings: warnings
     };
   });
