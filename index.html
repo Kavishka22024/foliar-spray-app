@@ -16630,10 +16630,26 @@ VIEWS['monitor.daily'] = function (root) {
   function row(l, v, cls) {
     return h('div', { class: 'dc-part' }, h('span', { class: 'dc-pl' }, l), h('b', { class: cls || '' }, v));
   }
+  /** How many men the all-by-hand case needs: the norm (no manual spraying that day) or the day's own men per hectare. */
+  function menLine(m) {
+    if (!m) return null;
+    return (
+      'Men needed: ' +
+      num(m.ha, 2) +
+      ' ha x ' +
+      num(m.per_ha, 2) +
+      ' men per ha (' +
+      (m.source === 'norm' ? 'the norm: no manual spraying this day' : "this day's own manual crews: their men / their ha") +
+      ') = ' +
+      num(m.needed, 1) +
+      ' men.'
+    );
+  }
   /** "How the pay is worked out": for each crew the people share the area equally; each gets the wage, plus the overtime rate for every hectare beyond the norm. */
-  function workingsBox(list, title) {
+  function workingsBox(list, title, lead) {
     if (!list || !list.length) return null;
     const box = h('details', { class: 'op-parts', 'data-role': 'pay-workings' }, h('summary', null, title));
+    if (lead) box.appendChild(h('div', { class: 'muted small dc-note', 'data-role': 'men-needed' }, lead));
     list.forEach(function (w, i) {
       box.appendChild(
         h(
@@ -16874,7 +16890,9 @@ VIEWS['monitor.daily'] = function (root) {
       ),
       h('div', { class: 'op-msg' }, msg),
       h('details', { class: 'op-parts' }, h('summary', null, 'Cost in parts'), partRows(a.parts)),
-      s.key === 'all_manual' && d.mode === 'day' && d.workings ? workingsBox(d.workings.all_manual, 'How the pay is worked out') : null,
+      s.key === 'all_manual' && d.mode === 'day' && d.workings
+        ? workingsBox(d.workings.all_manual, 'How the pay is worked out', menLine(d.workings.men))
+        : null,
       h(
         'div',
         { class: 'op-conclusion' },

@@ -1688,7 +1688,7 @@ function checkData_() {
 /** The DAILY COST MODEL: what one day of foliar spraying cost, in three scenarios, and how many workers and how much green leaf it freed.
  *
  *  For a day the app knows the hectares sprayed by drone and by hand, and the men of the manual crews. From them:
- *   - MEN PER HECTARE (manual) = that day's manual men / that day's manual hectares. When nobody sprayed by hand that day, the most recent EARLIER day that had manual spraying is used.
+ *   - MEN PER HECTARE (manual) = that day's manual men / that day's manual hectares. When nobody sprayed by hand that day, the NORM is used (0.5 ha per person = 2 men per ha).
  *   - The workers a given area would need by hand = hectares x men per hectare.
  *   - Green leaf capacity = workers x the leaf norm of one worker (kg per day) (a capacity: it becomes leaf only when those people really pluck).
  *
@@ -1826,15 +1826,23 @@ function ratePerHaOf_(date, days, key) {
   return best ? days[best][key] / days[best].ha : null;
 }
 
-/** Men per hectare to use for a day: its own manual spraying, else the latest earlier day that had some. {value, source, from} or null. */
-function menPerHa_(date, mdays) {
+/** Men per hectare to use for a day: its own manual spraying (the men and the area of that day), else the NORM (the area one person must cover for the daily wage: 0.5 ha = 2 men per ha).
+ *  {value, source: 'today' | 'norm', from} or null when there is no norm either. (Until 2026-12-06 a day with no manual spraying borrowed the latest earlier manual day's men per ha; the user wants the norm.) */
+function menPerHa_(date, mdays, p) {
   const own = mdays[date];
   if (own && own.ha > 0 && own.men > 0) return { value: own.men / own.ha, source: 'today', from: date };
+  return p && p.cm_norm_ha > 0 ? { value: 1 / p.cm_norm_ha, source: 'norm', from: '' } : null;
+}
+
+/** Hours one man works on a manual day: the day's own (man hours / men), else the latest earlier day that has both. Null when none. */
+function hoursPerManOf_(date, mdays) {
+  const own = mdays[date];
+  if (own && own.men > 0 && own.mh > 0) return own.mh / own.men;
   let best = '';
   Object.keys(mdays).forEach(function (d) {
-    if (d < date && mdays[d].ha > 0 && mdays[d].men > 0 && d > best) best = d;
+    if (d < date && mdays[d].men > 0 && mdays[d].mh > 0 && d > best) best = d;
   });
-  return best ? { value: mdays[best].men / mdays[best].ha, source: 'earlier', from: best } : null;
+  return best ? mdays[best].mh / mdays[best].men : null;
 }
 
 /** The drone day record of a date (workers, km) or the defaults. */
@@ -1986,7 +1994,7 @@ function dayCosts_(date, events, mdays) {
     }
   });
   const totalHa = droneHa + manHa,
-    ref = menPerHa_(date, mdays),
+    ref = menPerHa_(date, mdays, p),
     ddBase = droneDayOf_(date, p),
     dd = droneDayFromEvents_(day, ddBase);
   dd.litres = p.cd_km_per_l > 0 ? dd.km / p.cd_km_per_l : 0;
@@ -2021,7 +2029,7 @@ function dayCosts_(date, events, mdays) {
     }
   });
   helperHours += ddBase.workers * missHrs;
-  const refManualH = ratePerHaOf_(date, mdays, 'mh'),
+  const hoursPerMan = hoursPerManOf_(date, mdays),
     refDroneH = ratePerHaOf_(date, droneDays_(events), 'hours');
   const matPerHa = totalHa > 0 ? (matDrone + matManual) / totalHa : 0;
   const matOf = function (method) {
@@ -2067,7 +2075,7 @@ function dayCosts_(date, events, mdays) {
   if (menNeeded !== null && totalHa > 0) {
     out.scenarios.push(
       scenario_('all_manual', { persons: menNeeded, ha: totalHa }, 0, dd, p, p.drone_rate_per_ha, totalHa * matOf('Manual'), {
-        manual: refManualH === null ? null : totalHa * refManualH,
+        manual: hoursPerMan === null ? null : menNeeded * hoursPerMan,
         helper: 0
       })
     );
@@ -2075,7 +2083,10 @@ function dayCosts_(date, events, mdays) {
     out.scenarios.push({
       key: 'all_manual',
       label: SCENARIO_LABELS.all_manual,
-      unavailable: totalHa > 0 ? 'No manual spraying has been recorded yet, so the men per hectare are not known.' : 'No spraying this day.'
+      unavailable:
+        totalHa > 0
+          ? 'The norm (the area one person must cover for the daily wage) is not set, so the men per hectare are not known.'
+          : 'No spraying this day.'
     });
   // all by drone
   out.scenarios.push(
@@ -2236,7 +2247,15 @@ function api_opDetails(token, q) {
       });
       norm = dc.facts.leaf_kg_per_worker;
       if (mode === 'day')
-        dayWork = { actual: actual.crews, all_manual: dc.scenarios[1].unavailable ? [] : dc.scenarios[1].crews, drone: dc.drone_day };
+        dayWork = {
+          actual: actual.crews,
+          all_manual: dc.scenarios[1].unavailable ? [] : dc.scenarios[1].crews,
+          drone: dc.drone_day,
+          men:
+            dc.facts.men_per_ha === null
+              ? null
+              : { per_ha: dc.facts.men_per_ha, source: dc.facts.men_per_ha_source, needed: dc.facts.men_needed_by_hand, ha: dc.facts.total_ha }
+        };
       tot.Manual.ha += dc.facts.manual_ha;
       tot.Manual.events += dc.facts.manual_events;
       tot.Manual.men += dc.facts.manual_men;
