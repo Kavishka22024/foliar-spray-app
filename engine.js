@@ -625,8 +625,10 @@ const SCHEMA = {
     'wuxal_kg',
     'fourth_name',
     'fourth_kg',
-    'plan_id'
-  ], // kg_applied = the sum of the four compounds; blank compounds = an older event that recorded one total kg
+    'plan_id',
+    'helpers',
+    'km'
+  ], // helpers + km: a Drone event only (EPP helpers who went with the drone, km driven by our vehicle); kg_applied = the sum of the four compounds; blank compounds = an older event that recorded one total kg
   // the foliar plan: what is mixed for ONE hectare, from an effective date on (Zinc, Epsom salt, Wuxal and Urea or T65)
   // the monthly drone spray schedule (the plan file): one row per planned block of one field's drone part: which weekday (1 = Monday), which week of the month (1st, 2nd ... occurrence of that weekday), morning or evening, how many ha
   FoliarTemplate: ['slot_id', 'field_id', 'part', 'weekday', 'week_no', 'half', 'ha', 'status'],
@@ -694,6 +696,7 @@ const SCHEMA = {
 const NUMERIC_COLS = [
   'km',
   'workers',
+  'helpers',
   'seq',
   'area_ha',
   'hours',
@@ -784,6 +787,18 @@ const TASKS = [
     group: 'Data entry',
     label: 'Move foliar blocks',
     desc: 'On the Foliar spray screen, move a delayed or planned drone spray block to today or to a later day (the same weekday of a coming week), by drag and drop or by tapping. The change shows on the foliar calendar too. Without it a person sees the delayed blocks but cannot move them. Included with Foliar scheduling.'
+  },
+  {
+    id: 'foliar.report',
+    group: 'Data entry',
+    label: 'Foliar report',
+    desc: "The field officer's end-of-day foliar spray report for the division, page by page: the crew, the fields sprayed, the hectares by sliders. One report for manual spraying and one for drone spraying (drones, EPP helpers, kilometres driven). It can be changed during the day. Includes seeing the foliar plan."
+  },
+  {
+    id: 'division.home',
+    group: 'Data entry',
+    label: 'Division home',
+    desc: "A home dashboard for the fields in the role's scope: for any chosen day the plucking (fields, ha, weight) and the manual and drone spraying (area, crew, drones, kilometres, chemicals), totals and field by field."
   },
   {
     id: 'cost.dronedays',
@@ -1231,6 +1246,13 @@ const SEED_ROLES = [
     name: 'Assistant Field Officer',
     description: 'Enters foliar spray and plucking for the fields assigned to them.',
     tasks: ['spray.entry', 'pluck.entry'],
+    scope: 'assigned'
+  },
+  {
+    name: 'Field Officer',
+    description:
+      "Reports the division's foliar spraying (manual and drone) and sees the foliar plan and the division home dashboard. Plucking is entered by the AFOs.",
+    tasks: ['foliar.report', 'foliar.calendar', 'division.home'],
     scope: 'assigned'
   },
   { name: 'Drone Pilot', description: 'Enters foliar spray details for drone fields.', tasks: ['spray.entry'], scope: 'drone' },
@@ -1770,6 +1792,44 @@ function droneDayOf_(date, p) {
   };
 }
 
+/** The drone day from the day's drone events. A drone event reported by the field officer says how many EPP helpers went with the drone and how many km our vehicle drove: those
+ *  are added up over the day's drone events (one vehicle and one helper team per division). An older drone event says nothing: the office's Drone days record (or the usual values)
+ *  then stands for those events, once. `dd` is the office / usual value of the day. */
+function droneDayFromEvents_(dayEvents, dd) {
+  const drone = dayEvents.filter(function (e) {
+    return e.method === 'Drone';
+  });
+  const told = function (v) {
+    return v !== '' && v !== null && v !== undefined && isFinite(Number(v));
+  };
+  let km = 0,
+    helpers = 0,
+    kmAny = false,
+    helpAny = false,
+    kmMissing = false,
+    helpMissing = false;
+  drone.forEach(function (e) {
+    if (told(e.km)) {
+      km += Number(e.km);
+      kmAny = true;
+    } else kmMissing = true;
+    if (told(e.helpers)) {
+      helpers += Number(e.helpers);
+      helpAny = true;
+    } else helpMissing = true;
+  });
+  if (!kmAny && !helpAny) return dd; // nothing was reported with the events
+  const useKm = km + (kmMissing ? dd.km : 0),
+    useHelpers = helpers + (helpMissing ? dd.workers : 0);
+  return Object.assign({}, dd, {
+    km: useKm,
+    km_estimated: kmMissing && dd.km_estimated,
+    workers: useHelpers,
+    workers_estimated: helpMissing && dd.workers_estimated,
+    from_events: true
+  });
+}
+
 /** A scenario from the area sprayed by hand (manual: {persons, ha, pay}: the pay worked out crew by crew, or from the whole group when not given) and by drone (ha), with the day's drone-day facts and the material cost. */
 function scenario_(key, manual, droneHa, dd, p, charge, material) {
   const parts = [];
@@ -1855,7 +1915,8 @@ function dayCosts_(date, events, mdays) {
   });
   const totalHa = droneHa + manHa,
     ref = menPerHa_(date, mdays),
-    dd = droneDayOf_(date, p);
+    dd = droneDayFromEvents_(day, droneDayOf_(date, p));
+  dd.litres = p.cd_km_per_l > 0 ? dd.km / p.cd_km_per_l : 0;
   // the manual pay of what really happened: crew by crew (each manual event is one crew's work of the day)
   const actualManual = { persons: 0, ha: 0, pay: { wages: 0, extra: 0, total: 0 } };
   day.forEach(function (e) {
@@ -2026,6 +2087,250 @@ function api_saveDroneDay(token, q) {
       audit_(c.user.username, 'DRONE_DAY_SAVE', 'drone_day', id, { date: date, km: km, workers: workers });
       return { day_id: id };
     });
+  });
+}
+
+// ---- Division.gs
+/** The DIVISION HOME dashboard: for one day, what was plucked and sprayed on the fields a person is responsible for, by division.
+ *  Plucking (one card): fields, plucked ha, green leaf kg. Spraying (two cards side by side, Manual | Drone): area, crew (men, or drones + EPP helpers + km), the chemicals used in kg,
+ *  with the totals of the division on top and the fields below. Read only.
+ */
+
+const DIV_COMPOUNDS = ['zinc', 'epsom', 'wuxal', 'fourth'];
+
+/** Add one spray line (a field's share of an event) to a field row and to the totals of the method. */
+function divAddSprayLine_(blk, f, l) {
+  const ha = Number(l.area_ha) || 0;
+  blk.ha += ha;
+  const row =
+    blk.byField[l.field_id] ||
+    (blk.byField[l.field_id] = {
+      field_id: l.field_id,
+      code: f.code,
+      name: f.name || '',
+      field_ha: f.area_ha,
+      part_ha: partHa_(f, l.method),
+      ha: 0,
+      pct_total: 0,
+      kg: 0,
+      zinc: 0,
+      epsom: 0,
+      wuxal: 0,
+      fourth: 0,
+      events: 0
+    });
+  row.ha += ha;
+  row.events++;
+  row.pct_total = Math.max(row.pct_total, Number(l.pct_total) || 0);
+  row.kg += Number(l.kg_applied) || 0;
+  DIV_COMPOUNDS.forEach(function (k) {
+    const v = Number(l[k + '_kg']) || 0;
+    row[k] += v;
+    blk.mix[k] += v;
+  });
+  if (l.fourth_name) blk.fourth_name = l.fourth_name;
+  blk.kg += Number(l.kg_applied) || 0;
+}
+
+function divMethodBlock_(partTotal) {
+  return {
+    ha: 0,
+    kg: 0,
+    mix: { zinc: 0, epsom: 0, wuxal: 0, fourth: 0 },
+    fourth_name: '',
+    byField: {},
+    events: [],
+    part_ha: partTotal
+  };
+}
+
+function divShapeBlock_(blk) {
+  const rows = Object.keys(blk.byField)
+    .map(function (k) {
+      const r = blk.byField[k];
+      return {
+        field_id: r.field_id,
+        code: r.code,
+        name: r.name,
+        field_ha: round_(r.field_ha, 3),
+        part_ha: round_(r.part_ha, 3),
+        ha: round_(r.ha, 3),
+        pct_total: round_(r.pct_total, 1),
+        kg: round_(r.kg, 2),
+        zinc: round_(r.zinc, 2),
+        epsom: round_(r.epsom, 2),
+        wuxal: round_(r.wuxal, 2),
+        fourth: round_(r.fourth, 2),
+        events: r.events
+      };
+    })
+    .sort(function (a, b) {
+      return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+    });
+  let men = 0,
+    drones = 0,
+    helpers = 0,
+    km = 0,
+    helpersTold = false,
+    kmTold = false;
+  blk.events.forEach(function (e) {
+    men += Number(e.men) || 0;
+    drones += Number(e.drones) || 0;
+    if (e.helpers !== '' && e.helpers !== undefined && e.helpers !== null) {
+      helpers += Number(e.helpers) || 0;
+      helpersTold = true;
+    }
+    if (e.km !== '' && e.km !== undefined && e.km !== null) {
+      km += Number(e.km) || 0;
+      kmTold = true;
+    }
+  });
+  const hours = blk.events.reduce(function (t, e) {
+    return t + (Number(e.hours) || 0);
+  }, 0);
+  return {
+    reported: blk.events.length > 0,
+    events: blk.events.length,
+    event_ids: blk.events.map(function (e) {
+      return e.event_id;
+    }),
+    ha: round_(blk.ha, 3),
+    fields: rows.length,
+    part_ha: round_(blk.part_ha, 3),
+    day_pct: blk.part_ha > 0 ? round_((blk.ha / blk.part_ha) * 100, 1) : 0,
+    men: men,
+    drones: drones,
+    helpers: helpersTold ? helpers : null,
+    km: kmTold ? round_(km, 1) : null,
+    hours: round_(hours, 2),
+    ha_per_hr: hours > 0 ? round_(blk.ha / hours, 2) : null,
+    kg: round_(blk.kg, 2),
+    kg_per_ha: blk.ha > 0 ? round_(blk.kg / blk.ha, 2) : null,
+    mix: [
+      { name: 'Zinc', kg: round_(blk.mix.zinc, 2) },
+      { name: 'Epsom salt', kg: round_(blk.mix.epsom, 2) },
+      { name: 'Wuxal', kg: round_(blk.mix.wuxal, 2) },
+      { name: blk.fourth_name || 'Urea or T65', kg: round_(blk.mix.fourth, 2) }
+    ],
+    rows: rows
+  };
+}
+
+/** Division home: the plucking and spraying of one day for the fields this person is responsible for, division by division. */
+function api_divisionDay(token, date) {
+  return wrap_(function () {
+    const c = authz_(token, ['division.home']);
+    const today = todayStr_(),
+      day = date ? String(date) : today;
+    if (!isDate_(day)) fail_('Choose a valid date.', 'VALIDATION');
+    const idx = fieldIndex_();
+    const mine = Object.keys(idx)
+      .map(function (k) {
+        return idx[k];
+      })
+      .filter(function (f) {
+        return f.active && inScope_(c, f);
+      });
+    const divs = {};
+    mine.forEach(function (f) {
+      const d =
+        divs[f.division_id] ||
+        (divs[f.division_id] = {
+          division_id: f.division_id,
+          name: f.division,
+          seq: f.division_seq,
+          fields: [],
+          pluck: { byField: {}, ha: 0, kg: 0 },
+          spray: { Drone: divMethodBlock_(0), Manual: divMethodBlock_(0) }
+        });
+      d.fields.push(f);
+      METHODS.forEach(function (m) {
+        d.spray[m].part_ha += partHa_(f, m);
+      });
+    });
+    // plucking of the day
+    dbAll_(SHEETS.LEAF).forEach(function (r) {
+      if (r.status !== 'Active' || r.date !== day) return;
+      const f = idx[r.field_id];
+      if (!f || !divs[f.division_id]) return;
+      const p = divs[f.division_id].pluck,
+        row =
+          p.byField[r.field_id] ||
+          (p.byField[r.field_id] = { field_id: r.field_id, code: f.code, name: f.name || '', field_ha: f.area_ha, ha: 0, kg: 0, parts: 0 });
+      row.ha += Number(r.area_ha) || 0;
+      row.kg += Number(r.kg) || 0;
+      row.parts++;
+      p.ha += Number(r.area_ha) || 0;
+      p.kg += Number(r.kg) || 0;
+    });
+    // spraying of the day: the events (crew) and their lines (fields, ha, chemicals)
+    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+      return e.status === 'Active' && e.date === day;
+    });
+    const evById = {};
+    events.forEach(function (e) {
+      evById[e.event_id] = e;
+    });
+    const seenEvent = {};
+    dbAll_(SHEETS.SPRAY).forEach(function (l) {
+      if (l.status !== 'Active' || l.date !== day) return;
+      const f = idx[l.field_id];
+      if (!f || !divs[f.division_id]) return;
+      const blk = divs[f.division_id].spray[l.method];
+      if (!blk) return;
+      divAddSprayLine_(blk, f, l);
+      const e = evById[l.event_id];
+      if (e && !seenEvent[l.event_id + '|' + f.division_id]) {
+        seenEvent[l.event_id + '|' + f.division_id] = true;
+        blk.events.push(e); // the crew of an event counts for the division of its first line
+      }
+    });
+    const list = Object.keys(divs)
+      .map(function (k) {
+        return divs[k];
+      })
+      .sort(function (a, b) {
+        return a.seq - b.seq;
+      })
+      .map(function (d) {
+        const rows = Object.keys(d.pluck.byField)
+          .map(function (k) {
+            const r = d.pluck.byField[k];
+            return {
+              field_id: r.field_id,
+              code: r.code,
+              name: r.name,
+              field_ha: round_(r.field_ha, 3),
+              ha: round_(r.ha, 3),
+              kg: round_(r.kg, 1),
+              kg_per_ha: r.ha > 0 ? round_(r.kg / r.ha, 0) : null
+            };
+          })
+          .sort(function (a, b) {
+            return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+          });
+        return {
+          division_id: d.division_id,
+          name: d.name,
+          fields: d.fields.length,
+          area_ha: round_(
+            d.fields.reduce(function (t, f) {
+              return t + (f.area_ha > 0 ? f.area_ha : 0);
+            }, 0),
+            2
+          ),
+          pluck: {
+            reported: rows.length > 0,
+            fields: rows.length,
+            ha: round_(d.pluck.ha, 3),
+            kg: round_(d.pluck.kg, 1),
+            kg_per_ha: d.pluck.ha > 0 ? round_(d.pluck.kg / d.pluck.ha, 0) : null,
+            rows: rows
+          },
+          spray: { Manual: divShapeBlock_(d.spray.Manual), Drone: divShapeBlock_(d.spray.Drone) }
+        };
+      });
+    return { date: day, today: today, divisions: list };
   });
 }
 
@@ -4849,6 +5154,8 @@ function api_editRecord(token, type, id, patch) {
  */
 
 const MIN_LINE_HA = 0.005;
+/** The tasks that record spray events: the Foliar spray screen (spray.entry) and the field officer's day report (foliar.report). */
+const SPRAY_ENTRY_TASKS = ['spray.entry', 'foliar.report'];
 function ordKey_(date, row) {
   return date + '#' + ('0000000' + row).slice(-7);
 }
@@ -5039,6 +5346,8 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
     kg: e.kg_applied,
     men: e.men,
     drones: e.drones,
+    helpers: e.helpers === undefined ? '' : e.helpers,
+    km: e.km === undefined ? '' : e.km,
     start_time: e.start_time,
     end_time: e.end_time,
     hours: e.hours,
@@ -5060,7 +5369,7 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
 /** What the Foliar spray screen needs for one day: the person's fields (with how much of the current round is already sprayed) and the day's events. */
 function api_sprayDay(token, date) {
   return wrap_(function () {
-    const c = authz_(token, ['spray.entry']);
+    const c = authz_(token, SPRAY_ENTRY_TASKS);
     if (!isDate_(date)) fail_('Choose a valid date.', 'VALIDATION');
     const today = todayStr_(),
       params = getParams_(today),
@@ -5151,7 +5460,7 @@ function api_sprayDay(token, date) {
 
 function api_saveSprayEvent(token, ev) {
   return wrap_(function () {
-    const c = authz_(token, ['spray.entry']);
+    const c = authz_(token, SPRAY_ENTRY_TASKS);
     return withLock_(function () {
       return saveEvent_(c, ev || {});
     });
@@ -5217,14 +5526,20 @@ function eventMethod_(c, ev, fl) {
   return method;
 }
 
-/** The crew and the time of an event. A Drone event has one man per drone. */
+/** The crew and the time of an event. A Drone event has one man per drone, and may say how many EPP helpers went with the drone and how many km our vehicle drove
+ *  (blank = not told: the Daily comparison then uses the usual values). */
 function eventCrew_(ev, method) {
   const drones = method === 'Drone' ? cleanNum_(ev.drones, 'Number of drones', { required: true, min: 1, max: 50, int: true }) : 0;
   const men = method === 'Drone' ? drones : cleanNum_(ev.men, 'Number of men', { required: true, min: 1, max: 500, int: true });
+  const blank = function (v) {
+    return v === '' || v === null || v === undefined;
+  };
+  const helpers = method === 'Drone' && !blank(ev.helpers) ? cleanNum_(ev.helpers, 'EPP helpers', { min: 0, max: 20, int: true }) : '';
+  const km = method === 'Drone' && !blank(ev.km) ? cleanNum_(ev.km, 'Distance driven (km)', { min: 0, max: 2000 }) : '';
   if (!isTime_(ev.start_time) || !isTime_(ev.end_time)) fail_('Enter the start and end time.', 'VALIDATION');
   const minutes = minutes_(ev.end_time) - minutes_(ev.start_time);
   if (minutes <= 0) fail_('End time must be after start time.', 'VALIDATION');
-  return { drones: drones, men: men, hours: round_(minutes / 60, 3) };
+  return { drones: drones, men: men, hours: round_(minutes / 60, 3), helpers: helpers, km: km };
 }
 
 /** The event being changed (null for a new one), when this person may change it. */
@@ -5326,7 +5641,9 @@ function persistEvent_(c, s) {
     wuxal_kg: none(round_(mix.wuxal, 3)),
     fourth_name: none(mix.fourth_name),
     fourth_kg: none(round_(mix.fourth, 3)),
-    plan_id: s.plan ? s.plan.plan_id : ''
+    plan_id: s.plan ? s.plan.plan_id : '',
+    helpers: s.crew.helpers,
+    km: s.crew.km
   };
   if (existing) dbUpdate_(SHEETS.SPRAY_EVENTS, existing._row, Object.assign({}, evVals, { edited_by: by, edited_at: now }));
   else dbAppend_(SHEETS.SPRAY_EVENTS, [Object.assign({ event_id: s.id, date: ev.date, status: 'Active', entered_by: by, entered_at: now }, evVals)]);
@@ -5507,7 +5824,7 @@ function saveEvent_(c, ev) {
 
 function api_deleteSprayEvent(token, eventId) {
   return wrap_(function () {
-    const c = authz_(token, ['spray.entry']);
+    const c = authz_(token, SPRAY_ENTRY_TASKS);
     return withLock_(function () {
       return deleteEvent_(c, String(eventId || ''), 'Deleted by ' + c.user.username, false);
     });

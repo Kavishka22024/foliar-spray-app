@@ -6401,6 +6401,391 @@ nav.tabs button.sub.on::after {
   cursor: pointer;
   font-size: 14px;
 }
+/* ================= Foliar report (field officer) + Division home ================= */
+.rp-divs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.rp-divs .chip {
+  font-size: 13px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  border-radius: 99px;
+  cursor: pointer;
+}
+.rp-divs .chip.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+.rp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .rp-cards {
+    grid-template-columns: 1fr;
+  }
+}
+.rp-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--primary);
+  border-radius: var(--r-lg, 14px);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.rp-card.drone {
+  border-top-color: var(--drone);
+}
+.rp-card.manual {
+  border-top-color: var(--manual);
+}
+.rp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.rp-ic {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex: none;
+}
+.rp-card.drone .rp-ic {
+  background: var(--drone-soft);
+  color: var(--drone);
+}
+.rp-card.manual .rp-ic {
+  background: var(--manual-soft);
+  color: var(--manual);
+}
+.rp-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.rp-rep {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 4px;
+}
+.rp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+.rp-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rp-stat b {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.rp-stat span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rp-acts {
+  margin-top: 8px;
+}
+.rp-go {
+  width: 100%;
+  margin-top: 6px;
+}
+.planned-more {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.planned-note {
+  margin-bottom: 8px;
+}
+.repdash {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 8px 10px;
+  margin: 0 0 12px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.repdash.drone {
+  border-left-color: var(--drone);
+}
+.repdash.manual {
+  border-left-color: var(--manual);
+}
+.rd-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.rd-s {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rd-s b {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.rd-s span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.rd-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+  margin: 6px 0;
+}
+.rd-bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.repdash.drone .rd-bar i {
+  background: var(--drone);
+}
+.repdash.manual .rd-bar i {
+  background: var(--manual);
+}
+.rd-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+/* ---- Division home */
+.dh-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.dh-who {
+  min-width: 0;
+}
+.dh-who h1 {
+  font-size: clamp(18px, 3.2vw, 26px);
+  margin: 2px 0;
+}
+.dh-date {
+  flex: none;
+}
+.dh-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dh-card {
+  padding: 10px 12px;
+  min-width: 0;
+}
+.dh-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.dh-ic {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex: none;
+}
+.dh-ic svg {
+  width: 15px;
+  height: 15px;
+}
+.dh-ic.drone {
+  background: var(--drone-soft);
+  color: var(--drone);
+}
+.dh-ic.manual {
+  background: var(--manual-soft);
+  color: var(--manual);
+}
+.dh-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.2;
+}
+.dh-t b {
+  font-size: 14px;
+}
+.dh-t span {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.dh-pluck {
+  border-top: 4px solid var(--primary);
+}
+.dh-spray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* half and half, also on a phone: the cards use small type */
+  gap: 10px;
+  align-items: start;
+}
+.dh-sp.drone {
+  border-top: 4px solid var(--drone);
+}
+.dh-sp.manual {
+  border-top: 4px solid var(--manual);
+}
+.dh-ks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+  gap: 6px 8px;
+}
+.dh-k {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.dh-k b {
+  font-size: 14px;
+}
+.dh-k.big b {
+  font-size: 19px;
+}
+.dh-k span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.dh-cover {
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.dh-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line);
+  overflow: hidden;
+  margin-bottom: 3px;
+}
+.dh-bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.dh-sp.drone .dh-bar i {
+  background: var(--drone);
+}
+.dh-sp.manual .dh-bar i {
+  background: var(--manual);
+}
+.dh-sec {
+  margin: 10px 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.dh-mix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 10px;
+  font-size: 11px;
+}
+.dh-mix > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.dh-mix span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.dh-mix .tot {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 2px;
+}
+.dh-pf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0 14px;
+}
+.dh-pr,
+.dh-sr {
+  display: grid;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dh-pr {
+  grid-template-columns: 1.1fr 1fr 1fr 0.9fr;
+}
+.dh-sr {
+  grid-template-columns: 1.1fr 1fr 0.7fr 0.9fr;
+}
+.dh-pr b,
+.dh-sr b {
+  font-size: 11.5px;
+}
+.dh-pr span,
+.dh-sr span {
+  text-align: right;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .dh-card {
+    padding: 8px 8px;
+  }
+  .dh-k.big b {
+    font-size: 17px;
+  }
+  .dh-sr {
+    grid-template-columns: 1fr 1fr 0.8fr;
+  }
+  .dh-sr span:last-child {
+    display: none;
+  }
+  .dh-t span {
+    display: none;
+  }
+}
 </style>
 
 </head>
@@ -6572,6 +6957,7 @@ function icon(name, cls) {
 }
 const TASK_ICON = {
   home: 'home',
+  'foliar.report': 'droplet',
   'spray.entry': 'droplet',
   'foliar.plan': 'flask',
   'foliar.calendar': 'calendar',
@@ -6590,6 +6976,8 @@ const TASK_ICON = {
   'audit.view': 'clock'
 };
 const TASK_GROUP = {
+  'foliar.report': 'Data entry',
+  'division.home': 'Data entry',
   'spray.entry': 'Data entry',
   'foliar.plan': 'Data entry',
   'foliar.calendar': 'Data entry',
@@ -7184,6 +7572,7 @@ function openChangeUsername() {
 // ---------- app shell: top bar, side navigation (bottom bar on phones), content
 const TAB_ORDER = [
   'home',
+  'foliar.report',
   'spray.entry',
   'foliar.plan',
   'foliar.calendar',
@@ -8227,6 +8616,7 @@ const Offline = {
     'api_entryFields',
     'api_dayRecords',
     'api_sprayDay',
+    'api_divisionDay',
     'api_listRecords',
     'api_historyFields',
     'api_fieldHistory',
@@ -8478,7 +8868,8 @@ const Offline = {
       today = Local.today(),
       list = [['api_homeSummary', []]];
     if (S.me.is_admin) list.push(['api_setupStatus', []]);
-    if (has('spray.entry')) list.push(['api_sprayDay', [today]]);
+    if (has('spray.entry') || has('foliar.report')) list.push(['api_sprayDay', [today]]);
+    if (has('division.home')) list.push(['api_divisionDay', [today]]);
     if (has('pluck.entry')) list.push(['api_entryFields', ['pluck', today]], ['api_dayRecords', ['pluck', today]]);
     if (has('monitor.experiment')) list.push(['api_expCharts', [{}]]);
     if (has('monitor.operation')) list.push(['api_pluckRounds', [{}]], ['api_sprayRounds', [{}]]);
@@ -8834,7 +9225,8 @@ const Phone = {
     'api_entryFields',
     'api_dayRecords',
     'api_listRecords',
-    'api_sprayDay'
+    'api_sprayDay',
+    'api_divisionDay'
   ],
   WRITES: ['api_moveFoliarStamp'],
   worker: null,
@@ -10596,13 +10988,15 @@ function planFor(plans) {
 }
 
 /** The unfinished spray event of a day, made safe to use: a draft saved by an older version of the app may lack parts of the state. */
-function sprayDraft(date) {
-  const cur = Draft.get('sprayevent', date).cur;
+function sprayDraft(date, key) {
+  const cur = Draft.get(key || 'sprayevent', date).cur;
   if (!cur || typeof cur !== 'object') return null;
   if (!cur.pct || typeof cur.pct !== 'object') cur.pct = {};
   cur.mix = Object.assign(newMix(), cur.mix || {});
   if (!cur.mix.touched) cur.mix.touched = {};
   if (!cur.event_id) cur.event_id = newEventState(date, '').event_id;
+  if (cur.helpers === undefined) cur.helpers = '';
+  if (cur.km === undefined) cur.km = '';
   return cur;
 }
 function newEventState(date, method) {
@@ -10613,6 +11007,8 @@ function newEventState(date, method) {
     mix: newMix(),
     men: 3,
     drones: 1,
+    helpers: '',
+    km: '',
     start: '',
     end: '',
     pct: {}
@@ -10626,6 +11022,8 @@ function eventPayload(st) {
     method: st.method,
     men: parseInt(st.method === 'Drone' ? st.drones : st.men, 10),
     drones: st.method === 'Drone' ? parseInt(st.drones, 10) : 0,
+    helpers: st.method === 'Drone' && st.helpers !== '' && st.helpers !== undefined ? parseInt(st.helpers, 10) : '',
+    km: st.method === 'Drone' && st.km !== '' && st.km !== undefined ? Number(st.km) : '',
     start_time: st.start,
     end_time: st.end,
     lines: Object.keys(st.pct).map(function (id) {
@@ -10695,8 +11093,11 @@ function openSprayEvent(o) {
     tol = o.tolerance === undefined || o.tolerance === null ? 10 : Number(o.tolerance);
   if (!st.mix.fourth_name && plan) st.mix.fourth_name = plan.fourth_name;
   let q = '';
+  const dk = o.draftKey || 'sprayevent', // (the field officer's report keeps one unfinished draft per method)
+    report = !!o.report; // the field officer's day report: drone helpers and km are asked, the planned fields come first, a small dashboard of the division shows over the hectares
+  let showAllFields = false;
   const save = function () {
-    if (o.persist) Draft.set('sprayevent', st.date, { cur: st });
+    if (o.persist) Draft.set(dk, st.date, { cur: st });
   };
 
   const men = stepper(st.men, 500),
@@ -10705,9 +11106,38 @@ function openSprayEvent(o) {
     end = h('input', { type: 'time', value: st.end || '', 'aria-label': 'End time' });
   const menField = field('Men used', men.node),
     dronesField = field('Drones used', drones.node);
+  const helpersIn = numInput(st.helpers === undefined ? '' : st.helpers, {
+      step: '1',
+      min: '0',
+      placeholder: '0',
+      'data-role': 'helpers',
+      'aria-label': 'EPP helpers'
+    }),
+    kmIn = numInput(st.km === undefined ? '' : st.km, {
+      step: '0.1',
+      min: '0',
+      placeholder: '0',
+      'data-role': 'km',
+      'aria-label': 'Distance driven in km'
+    });
+  const droneExtra = h(
+    'div',
+    { class: 'pair', 'data-role': 'drone-extra' },
+    field('Our helpers (mixing)', helpersIn),
+    field('Distance driven (km)', kmIn)
+  );
+  helpersIn.addEventListener('input', function () {
+    st.helpers = helpersIn.value;
+    save();
+  });
+  kmIn.addEventListener('input', function () {
+    st.km = kmIn.value;
+    save();
+  });
   const methodBox = h('div'),
     pickBox = h('div'),
     covBox = h('div'),
+    dashBox = h('div'),
     sumBox = h('div'),
     err = h('div'),
     mixBox = h('div', { class: 'mixbox' });
@@ -10749,6 +11179,69 @@ function openSprayEvent(o) {
       h('div', { class: 'evsum-s' }, h('b', null, t.kgha === '' ? '-' : r2(t.kgha).toFixed(2)), h('span', null, 'kg per ha')),
       h('div', { class: 'evsum-s' }, h('b', null, String(n)), h('span', null, n === 1 ? 'field' : 'fields'))
     ]);
+    renderDash();
+  }
+  /** (field officer's report) over the sliders: today's hectares of each chosen field and how much of the division's part of this method is covered in the open round. */
+  function renderDash() {
+    clear(dashBox);
+    if (!report || !st.method) return;
+    const sel = Object.keys(st.pct);
+    let partTotal = 0,
+      done = 0,
+      today = 0;
+    fields.forEach(function (f) {
+      const part = sprayPart(f, st.method);
+      if (!(part.ha > 0)) return;
+      partTotal += part.ha;
+      const id = f.field_id;
+      if (st.pct[id] !== undefined) {
+        const b = (part.ha * beforeOf(id)) / 100,
+          t = (part.ha * (st.pct[id] - beforeOf(id))) / 100;
+        done += b + Math.max(0, t);
+        today += Math.max(0, t);
+      } else done += part.done_ha;
+    });
+    const pct = partTotal > 0 ? Math.min(100, (done / partTotal) * 100) : 0;
+    dashBox.appendChild(
+      h(
+        'div',
+        { class: 'repdash ' + st.method.toLowerCase(), 'data-role': 'repdash' },
+        h(
+          'div',
+          { class: 'rd-top' },
+          h('div', { class: 'rd-s' }, h('b', null, r2(today).toFixed(2)), h('span', null, 'ha today')),
+          h(
+            'div',
+            { class: 'rd-s' },
+            h('b', null, r2(done).toFixed(1) + ' / ' + r2(partTotal).toFixed(1)),
+            h('span', null, 'ha of the division covered (' + Math.round(pct) + '%)')
+          ),
+          h('div', { class: 'rd-s' }, h('b', null, String(sel.length)), h('span', null, sel.length === 1 ? 'field today' : 'fields today'))
+        ),
+        h('div', { class: 'rd-bar' }, h('i', { style: 'width:' + pct.toFixed(1) + '%' })),
+        sel.length
+          ? h(
+              'div',
+              { class: 'rd-fields' },
+              fields
+                .filter(function (f) {
+                  return st.pct[f.field_id] !== undefined;
+                })
+                .map(function (f) {
+                  const part = sprayPart(f, st.method),
+                    id = f.field_id,
+                    t = Math.max(0, (part.ha * (st.pct[id] - beforeOf(id))) / 100);
+                  return h(
+                    'span',
+                    { class: 'rd-f', 'data-code': f.code },
+                    h('b', null, f.code),
+                    ' ' + r2(t).toFixed(2) + ' ha, ' + Math.round(st.pct[id]) + '%'
+                  );
+                })
+            )
+          : null
+      )
+    );
   }
 
   // ----- the mix: four numbers, suggested from the foliar plan (kg per ha x ha sprayed), each one can be changed
@@ -10903,6 +11396,7 @@ function openSprayEvent(o) {
     clear(methodBox);
     if (!st.method) return;
     dronesField.style.display = st.method === 'Drone' ? '' : 'none';
+    droneExtra.style.display = st.method === 'Drone' ? '' : 'none';
     menField.style.display = st.method === 'Drone' ? 'none' : ''; // a Drone event: one man per drone, so only the drones are asked
     if (methods.length < 2) {
       methodBox.appendChild(
@@ -10970,7 +11464,9 @@ function openSprayEvent(o) {
     const host = pickBox.querySelector('.pick-grids');
     clear(host);
     const t = q.trim().toLowerCase();
+    const plannedOnly = report && st.method === 'Drone' && !showAllFields && o.planned && o.planned.length;
     const list = fields.filter(function (f) {
+      if (plannedOnly && o.planned.indexOf(f.field_id) < 0 && st.pct[f.field_id] === undefined) return false;
       return sprayPart(f, st.method).ha > 0 && (!t || (f.code + ' ' + f.name + ' ' + f.division).toLowerCase().indexOf(t) >= 0);
     });
     if (!list.length) {
@@ -11037,6 +11533,33 @@ function openSprayEvent(o) {
       });
       host.appendChild(grid);
     });
+    if (plannedOnly)
+      host.appendChild(
+        h(
+          'div',
+          { class: 'planned-more' },
+          h('div', { class: 'muted small' }, 'These are the fields planned for today. Sprayed another field too?'),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn',
+              'data-role': 'add-field',
+              onclick: function () {
+                showAllFields = true;
+                renderPickGrid();
+              }
+            },
+            icon('plus'),
+            'Add a field'
+          )
+        )
+      );
+    else if (report && st.method === 'Drone' && (!o.planned || !o.planned.length))
+      host.insertBefore(
+        h('div', { class: 'muted small planned-note' }, 'Nothing is planned for today. Choose the fields that were sprayed.'),
+        host.firstChild
+      );
   }
   function renderCover() {
     clear(covBox);
@@ -11137,6 +11660,9 @@ function openSprayEvent(o) {
     const errs = [];
     if (st.method === 'Drone') {
       if (!(parseInt(st.drones, 10) >= 1)) errs.push('Enter how many drones were used.');
+      if (report && !(parseInt(st.helpers, 10) >= 0)) errs.push('Enter how many of our helpers mixed for the drone (0 if none).');
+      if (report && !(Number(st.km) >= 0 && st.km !== '' && st.km !== undefined))
+        errs.push('Enter the kilometres our vehicle drove (0 if it did not go).');
     } else if (!(parseInt(st.men, 10) >= 1)) errs.push('Enter how many men were used.');
     if (!st.start || !st.end) errs.push('Enter the start and end time.');
     else if (hoursBetween(st.start, st.end) === null) errs.push('The end time must be after the start time.');
@@ -11171,6 +11697,7 @@ function openSprayEvent(o) {
       h('div', { class: 'evsec-h' }, h('span', { class: 'n' }, '1'), 'The crew and the time'),
       methodBox,
       h('div', null, menField, dronesField),
+      droneExtra,
       h('div', { class: 'pair' }, field('Start time', start), field('End time', end))
     ),
     h(
@@ -11197,6 +11724,7 @@ function openSprayEvent(o) {
           'Drag the slider of a field to the hectares that were sprayed. All the way right means the field (or its drone / manual part) is finished.'
         )
       ),
+      dashBox,
       covBox
     ),
     h(
@@ -11357,19 +11885,23 @@ function openSprayEvent(o) {
         o.onDelete();
       }
     });
-  else if (o.persist && sprayDraft(st.date))
+  else if (o.persist && sprayDraft(st.date, dk))
     left.push({
       label: 'Discard',
       kind: 'danger',
       left: true,
       onclick: function (m) {
-        Draft.set('sprayevent', st.date, {});
+        Draft.set(dk, st.date, {});
         m.close();
         if (o.onDone) o.onDone();
       }
     });
   var dlg = modal(
-    o.existing ? 'Change spray event' : 'New spray event',
+    report
+      ? (o.existing ? 'Change the ' : 'Report: ') + (st.method === 'Drone' ? 'drone' : 'manual') + ' spraying'
+      : o.existing
+        ? 'Change spray event'
+        : 'New spray event',
     body,
     left.concat([
       {
@@ -11391,7 +11923,7 @@ function openSprayEvent(o) {
         onclick: nextStep
       },
       {
-        label: o.existing ? 'Save changes' : 'Submit event',
+        label: o.existing ? 'Save changes' : report ? 'Submit report' : 'Submit event',
         kind: 'primary wiz-submit',
         onclick: function (m) {
           clear(err);
@@ -11406,7 +11938,7 @@ function openSprayEvent(o) {
           });
           const ev = eventPayload(st);
           ev.method = st.method;
-          if (o.persist) Draft.set('sprayevent', st.date, {});
+          if (o.persist) Draft.set(dk, st.date, {});
           m.close();
           toast(navigator.onLine === false || Sync.offline ? 'Saved on this phone. It uploads when you have signal.' : 'Submitting...');
           Sync.queueEvent(ev, names);
@@ -12418,6 +12950,8 @@ VIEWS['spray.entry'] = function (root) {
           mix: mixFromList(mixListOf(c.queuedEvent)),
           men: c.queuedEvent.men,
           drones: c.queuedEvent.drones,
+          helpers: c.queuedEvent.helpers === undefined ? '' : c.queuedEvent.helpers,
+          km: c.queuedEvent.km === undefined ? '' : c.queuedEvent.km,
           start: c.queuedEvent.start_time,
           end: c.queuedEvent.end_time,
           pct: c.queuedEvent.lines.reduce(function (m, l) {
@@ -12432,6 +12966,8 @@ VIEWS['spray.entry'] = function (root) {
           mix: mixFromList(c.mix),
           men: c.men,
           drones: c.drones || 1,
+          helpers: c.server && c.server.helpers !== undefined ? c.server.helpers : '',
+          km: c.server && c.server.km !== undefined ? c.server.km : '',
           start: c.start,
           end: c.end,
           pct: c.lines.reduce(function (m, l) {
@@ -13278,6 +13814,568 @@ VIEWS['records.manage'] = function (root) {
                 })
                 .catch(function (e) {
                   err.appendChild(msgBox('err', e.message));
+                });
+            });
+          }
+        }
+      ]
+    );
+  }
+};
+
+// ---------------------------------------------------------------- Foliar report (the field officer's end-of-day report of the division)
+// One page, two cards: MANUAL spraying and DRONE spraying of the division for the chosen day. A card opens the same four-step window as the Foliar spray screen
+// (the crew, the fields, the hectares with a small dashboard of the division over the sliders, the mix), with the field officer's extras for a drone report: our
+// helpers who mixed, the km our vehicle drove, and the fields planned for the day first (Add a field shows the rest). A report can be changed during the day.
+VIEWS['foliar.report'] = function (root) {
+  const dateIn = h('input', { type: 'date', value: S.today, max: S.today, 'aria-label': 'Date' });
+  let loadSeq = 0,
+    data = { fields: [], events: [], due: [] },
+    offlineInfo = '',
+    hadQueue = false;
+  if (S.rpDate && S.rpDate <= S.today) dateIn.value = S.rpDate;
+  const banner = h('div'),
+    divBox = h('div', { class: 'rp-divs' }),
+    cards = h('div', { class: 'rp-cards' });
+  const dayOf = function () {
+    return dateIn.value;
+  };
+  const editable = function () {
+    return dayOf() <= S.today && (!data.editable_from || dayOf() >= data.editable_from);
+  };
+  function shiftDay(n) {
+    const v = addDays(dateIn.value, n);
+    if (v > S.today) return;
+    dateIn.value = v;
+    S.rpDate = v;
+    loadAll();
+  }
+  root.appendChild(
+    pageHead(
+      'Foliar report',
+      'Report the foliar spraying of your division for the day: one report for manual spraying and one for drone spraying. You can change a report during the day.'
+    )
+  );
+  root.appendChild(
+    h(
+      'div',
+      { class: 'entry-bar' },
+      h(
+        'div',
+        { class: 'datepick' },
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn iconbtn',
+            'aria-label': 'Previous day',
+            onclick: function () {
+              shiftDay(-1);
+            }
+          },
+          icon('left')
+        ),
+        dateIn,
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn iconbtn',
+            'aria-label': 'Next day',
+            onclick: function () {
+              shiftDay(1);
+            }
+          },
+          icon('right')
+        ),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn today',
+            onclick: function () {
+              dateIn.value = S.today;
+              S.rpDate = S.today;
+              loadAll();
+            }
+          },
+          'Today'
+        )
+      )
+    )
+  );
+  root.appendChild(banner);
+  root.appendChild(divBox);
+  root.appendChild(cards);
+  dateIn.addEventListener('change', function () {
+    dateIn.value = validDay(dateIn.value, S.today);
+    S.rpDate = dateIn.value;
+    loadAll();
+  });
+  Sync.onChange(function () {
+    if (!root.isConnected) return false;
+    const waiting = Object.keys(Sync.waitingEvents(dayOf())).length;
+    if (hadQueue && !waiting) {
+      hadQueue = false;
+      loadAll();
+    } else {
+      if (waiting) hadQueue = true;
+      renderAll();
+    }
+  });
+  loadAll();
+
+  function loadAll() {
+    const date = dayOf(),
+      mine = ++loadSeq;
+    if (!cards.firstChild) cards.appendChild(skeleton(3));
+    return api('api_sprayDay', date)
+      .then(function (d) {
+        if (mine !== loadSeq) return;
+        data = d;
+        offlineInfo = '';
+        Cache.set('spray:day:' + date, d);
+        Cache.set('spray:fields', {
+          fields: d.fields,
+          methods: d.methods,
+          plans: d.plans || [],
+          fourth: d.fourth_options,
+          tolerance: d.tolerance_pct,
+          saved: new Date().toISOString()
+        });
+        after();
+      })
+      .catch(function (e) {
+        if (mine !== loadSeq) return;
+        if (!e.network) {
+          clear(cards).appendChild(msgBox('err', e.message));
+          return;
+        }
+        const cd = Cache.get('spray:day:' + date),
+          cf = Cache.get('spray:fields');
+        if (!cf) {
+          clear(cards).appendChild(
+            msgBox('warn', 'No signal, and this phone has not loaded your fields yet. Open this page once with signal, then it works offline.')
+          );
+          return;
+        }
+        data = {
+          fields: cf.fields,
+          methods: cf.methods,
+          events: cd ? cd.events : [],
+          due: cd ? cd.due || [] : [],
+          plans: cf.plans || [],
+          fourth_options: cf.fourth,
+          tolerance_pct: cf.tolerance
+        };
+        offlineInfo =
+          'No signal. Showing what this phone saved on ' +
+          String(cf.saved).replace('T', ' ').slice(0, 16) +
+          '. A report you make is kept on this phone and uploads when you have signal.';
+        after();
+      });
+  }
+  function after() {
+    hadQueue = Object.keys(Sync.waitingEvents(dayOf())).length > 0;
+    renderAll();
+  }
+  function renderAll() {
+    clear(banner);
+    if (offlineInfo) banner.appendChild(msgBox('warn', offlineInfo));
+    if (!editable() && dayOf() <= S.today)
+      banner.appendChild(h('div', { class: 'msg warn' }, icon('lock'), h('div', null, 'This day is closed: past reports are view only.')));
+    renderDivisions();
+    renderCards();
+  }
+
+  // ---- the division
+  const divNames = function () {
+    const seen = {},
+      out = [];
+    data.fields.forEach(function (f) {
+      if (f.division && !seen[f.division]) {
+        seen[f.division] = true;
+        out.push(f.division);
+      }
+    });
+    return out;
+  };
+  const curDiv = function () {
+    const names = divNames();
+    if (!names.length) return '';
+    if (names.indexOf(S.rpDiv) < 0) S.rpDiv = names[0];
+    return S.rpDiv;
+  };
+  const divFields = function () {
+    const d = curDiv();
+    return data.fields.filter(function (f) {
+      return !d || f.division === d;
+    });
+  };
+  function renderDivisions() {
+    clear(divBox);
+    const names = divNames();
+    if (names.length < 2) return;
+    names.forEach(function (n) {
+      divBox.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'chip' + (n === curDiv() ? ' on' : ''),
+            'data-division': n,
+            onclick: function () {
+              S.rpDiv = n;
+              renderAll();
+            }
+          },
+          n
+        )
+      );
+    });
+  }
+
+  // ---- the reports of the day, by method (the ones recorded on the server and the ones waiting on this phone)
+  function reportsOf(m) {
+    const d = curDiv(),
+      fs = divFields(),
+      byId = {};
+    data.fields.forEach(function (f) {
+      byId[f.field_id] = f;
+    });
+    const queued = Sync.waitingEvents(dayOf()),
+      out = [],
+      seen = {};
+    (data.events || []).forEach(function (e) {
+      if (e.method !== m) return;
+      if (
+        !e.lines.some(function (l) {
+          return !l.hidden && (!d || l.division === d);
+        })
+      )
+        return;
+      seen[e.event_id] = true;
+      out.push(queued[e.event_id] ? fromQueued(queued[e.event_id], e) : fromServer(e));
+    });
+    Object.keys(queued).forEach(function (id) {
+      const q = queued[id];
+      if (seen[id] || q.method !== m) return;
+      const f = byId[(q.lines[0] || {}).field_id];
+      if (f && d && f.division !== d) return;
+      out.push(fromQueued(q, null));
+    });
+    return out;
+    function fromServer(e) {
+      return {
+        kind: 'recorded',
+        event_id: e.event_id,
+        method: e.method,
+        ha: e.total_ha,
+        fields: e.lines.length,
+        kg: e.kg,
+        men: e.men,
+        drones: e.drones,
+        helpers: e.helpers,
+        km: e.km,
+        start: e.start_time,
+        end: e.end_time,
+        by: e.entered_by,
+        can_edit: e.can_edit && editable(),
+        server: e
+      };
+    }
+    function fromQueued(ev, server) {
+      const before = {};
+      if (server)
+        server.lines.forEach(function (l) {
+          before[l.field_id] = l.before_pct;
+        });
+      let ha = 0;
+      ev.lines.forEach(function (l) {
+        const f = byId[l.field_id],
+          part = f ? sprayPart(f, ev.method) : { ha: 0, done_pct: 0 },
+          b = before[l.field_id] !== undefined ? before[l.field_id] : part.done_pct;
+        ha += Math.max(0, (part.ha * (l.pct - b)) / 100);
+      });
+      return {
+        kind: 'queued',
+        event_id: ev.event_id,
+        method: ev.method,
+        ha: Math.round(ha * 100) / 100,
+        fields: ev.lines.length,
+        kg: ev.kg,
+        men: ev.men,
+        drones: ev.drones,
+        helpers: ev.helpers,
+        km: ev.km,
+        start: ev.start_time,
+        end: ev.end_time,
+        by: '',
+        can_edit: editable(),
+        queued: ev,
+        server: server
+      };
+    }
+  }
+
+  function renderCards() {
+    clear(cards);
+    if (!data.fields.length) {
+      cards.appendChild(emptyState('You have no fields yet. Ask the office to give your division to your account.', 'droplet'));
+      return;
+    }
+    ['Manual', 'Drone'].forEach(function (m) {
+      cards.appendChild(methodCard(m));
+    });
+  }
+
+  function methodCard(m) {
+    const fs = divFields().filter(function (f) {
+        return sprayPart(f, m).ha > 0;
+      }),
+      reps = reportsOf(m),
+      key = m.toLowerCase();
+    const card = h('div', { class: 'rp-card ' + key, 'data-method': m });
+    const partHa = fs.reduce(function (t, f) {
+      return t + sprayPart(f, m).ha;
+    }, 0);
+    card.appendChild(
+      h(
+        'div',
+        { class: 'rp-head' },
+        h('span', { class: 'rp-ic' }, icon(m === 'Drone' ? 'wind' : 'tractor')),
+        h(
+          'div',
+          { class: 'rp-t' },
+          h('b', null, m + ' spraying'),
+          h(
+            'span',
+            { class: 'muted small' },
+            fs.length + (fs.length === 1 ? ' field, ' : ' fields, ') + r2(partHa).toFixed(1) + ' ha in the division'
+          )
+        ),
+        reps.length
+          ? h('span', { class: 'badge good' }, icon('check'), 'Reported')
+          : h('span', { class: 'badge' }, dayOf() <= S.today ? 'Not reported yet' : 'Not yet')
+      )
+    );
+    if (!fs.length) {
+      card.appendChild(h('div', { class: 'muted small' }, 'No field of this division has a ' + key + ' part.'));
+      return card;
+    }
+    reps.forEach(function (r) {
+      card.appendChild(reportBlock(r, m));
+    });
+    const draft = !reps.length && sprayDraft(dayOf(), 'report-' + m);
+    if (!reps.length && editable() && dayOf() === S.today) {
+      const btn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn primary rp-go',
+          'data-role': 'report-' + key,
+          onclick: function () {
+            openReport(m, null, card);
+          }
+        },
+        icon(draft ? 'edit' : 'plus'),
+        draft ? 'Continue the unfinished ' + key + ' report' : 'Report ' + key + ' spraying'
+      );
+      card.appendChild(btn);
+    } else if (!reps.length && editable()) {
+      card.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn rp-go',
+            'data-role': 'report-' + key,
+            onclick: function () {
+              openReport(m, null, card);
+            }
+          },
+          icon('plus'),
+          'Report ' + key + ' spraying for this day'
+        )
+      );
+    } else if (!reps.length)
+      card.appendChild(h('div', { class: 'muted small' }, dayOf() > S.today ? 'Reports are made on the day.' : 'Nothing was reported on this day.'));
+    return card;
+  }
+
+  function reportBlock(r, m) {
+    const stat = function (big, small) {
+      return h('div', { class: 'rp-stat' }, h('b', null, big), h('span', null, small));
+    };
+    const crew =
+      m === 'Drone'
+        ? [
+            stat(String(r.drones), r.drones === 1 ? 'drone' : 'drones'),
+            stat(r.helpers === '' || r.helpers === undefined ? '-' : String(r.helpers), 'our helpers'),
+            stat(r.km === '' || r.km === undefined ? '-' : String(r2(r.km)), 'km driven')
+          ]
+        : [stat(String(r.men), r.men === 1 ? 'man' : 'men')];
+    const box = h(
+      'div',
+      { class: 'rp-rep', 'data-event': r.event_id },
+      h(
+        'div',
+        { class: 'rp-stats' },
+        stat(r2(r.ha).toFixed(2), 'ha sprayed'),
+        stat(String(r.fields), r.fields === 1 ? 'field' : 'fields'),
+        crew,
+        stat(r.kg ? String(r2(r.kg)) : '-', 'kg of foliar')
+      ),
+      h(
+        'div',
+        { class: 'muted small' },
+        r.start + ' to ' + r.end,
+        r.by ? ' - entered by ' + r.by : '',
+        r.kind === 'queued' ? h('span', { class: 'badge warn' }, 'Waiting to upload') : null
+      )
+    );
+    if (r.server && r.server.flags) box.appendChild(h('div', { class: 'msg warn small' }, icon('alert'), h('div', null, r.server.flags)));
+    if (r.can_edit) {
+      const row = h('div', { class: 'rp-acts' });
+      row.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            'data-role': 'edit-report',
+            onclick: function () {
+              openReport(m, r, box);
+            }
+          },
+          icon('edit'),
+          'Change this report'
+        )
+      );
+      box.appendChild(row);
+    } else if (!r.can_edit && r.server && r.server.lock_reason)
+      box.appendChild(h('div', { class: 'muted small' }, icon('lock'), ' ' + r.server.lock_reason));
+    return box;
+  }
+
+  // ---- the four-step window
+  function plannedFor(m) {
+    if (m !== 'Drone') return [];
+    const day = dayOf(),
+      ids = [];
+    (data.due || []).forEach(function (s) {
+      if (s.part !== 'Drone' || s.state === 'done') return;
+      if (s.date === day || (day === S.today && s.date < day)) if (ids.indexOf(s.field_id) < 0) ids.push(s.field_id);
+    });
+    return ids;
+  }
+  function openReport(m, r, from) {
+    const date = dayOf();
+    let st;
+    if (r) {
+      const ev = r.kind === 'queued' ? r.queued : null;
+      st = ev
+        ? {
+            event_id: ev.event_id,
+            date: date,
+            method: m,
+            mix: mixFromList(mixListOf(ev)),
+            men: ev.men,
+            drones: ev.drones,
+            helpers: ev.helpers === undefined ? '' : ev.helpers,
+            km: ev.km === undefined ? '' : ev.km,
+            start: ev.start_time,
+            end: ev.end_time,
+            pct: ev.lines.reduce(function (o, l) {
+              o[l.field_id] = l.pct;
+              return o;
+            }, {})
+          }
+        : {
+            event_id: r.event_id,
+            date: date,
+            method: m,
+            mix: mixFromList(r.server.mix),
+            men: r.server.men,
+            drones: r.server.drones || 1,
+            helpers: r.server.helpers === undefined ? '' : r.server.helpers,
+            km: r.server.km === undefined ? '' : r.server.km,
+            start: r.server.start_time,
+            end: r.server.end_time,
+            pct: r.server.lines.reduce(function (o, l) {
+              if (!l.hidden) o[l.field_id] = l.pct_method !== undefined ? l.pct_method : l.pct_total;
+              return o;
+            }, {})
+          };
+    } else {
+      st = sprayDraft(date, 'report-' + m) || newEventState(date, m);
+      if (!st.start) st.start = '07:30';
+      if (!st.end) st.end = '15:30'; // a working day: the officer changes it when it was different
+    }
+    st.method = m;
+    from.classList.add('editing');
+    openSprayEvent({
+      st: st,
+      fields: divFields(),
+      methods: [m],
+      plans: data.plans,
+      fourth: data.fourth_options,
+      tolerance: data.tolerance_pct,
+      existing: r && r.server ? r.server : null,
+      persist: !r,
+      draftKey: 'report-' + m,
+      report: true,
+      planned: plannedFor(m),
+      from: from,
+      onDone: renderAll,
+      onDelete:
+        r && r.kind === 'recorded' && r.server && r.server.can_delete
+          ? function () {
+              askDeleteReport(r);
+            }
+          : null,
+      onClosed: function () {
+        from.classList.remove('editing');
+        renderCards();
+      }
+    });
+  }
+  function askDeleteReport(r) {
+    modal(
+      'Delete this report?',
+      h(
+        'div',
+        { class: 'stack' },
+        h('div', null, r2(r.ha).toFixed(2) + ' ha, ' + r.fields + (r.fields === 1 ? ' field' : ' fields') + '.'),
+        help('It no longer counts in any total. A record of the deletion is kept.')
+      ),
+      [
+        {
+          label: 'Keep it',
+          onclick: function (mm) {
+            mm.close();
+          }
+        },
+        {
+          label: 'Delete report',
+          kind: 'danger',
+          onclick: function (mm, btn) {
+            if (navigator.onLine === false) {
+              toast('Deleting a report needs a signal. Try again when you are online.', true);
+              mm.close();
+              return;
+            }
+            run(btn, function () {
+              return api('api_deleteSprayEvent', r.event_id)
+                .then(function () {
+                  mm.close();
+                  toast('Report deleted');
+                  loadAll();
+                })
+                .catch(function (e) {
+                  mm.close();
+                  toast(e.message, true);
+                  loadAll();
                 });
             });
           }
@@ -16596,6 +17694,7 @@ function hmCard(kind, ic, label, big, unit, sub, visual, onOpen) {
   return c;
 }
 VIEWS['home'] = function (root) {
+  if (typeof hasTask === 'function' && hasTask('division.home') && !S.me.is_admin) return VIEWS['division.home'](root); // the field officer's home: the division's day
   const hero = h('div', { class: 'hm-hero' }),
     box = h('div'),
     adminBox = h('div');
@@ -16807,6 +17906,262 @@ function homeChecklist(host) {
       /* the checklist is a convenience: the cards above are what matters */
     });
 }
+
+// ---------------------------------------------------------------- Division home (the field officer's home): one chosen day of the division
+// On top ONE full-width card for the PLUCKING (kg, ha, fields, then field by field); under it TWO half-width cards side by side, MANUAL and DRONE spraying
+// (area, crew, kilometres, chemicals in kg, how much of the division's part was covered), each with the fields below. Small type, many details in a small area.
+VIEWS['division.home'] = function (root) {
+  const dateIn = h('input', { type: 'date', value: S.today, max: S.today, 'aria-label': 'Date' });
+  if (S.dhDate && S.dhDate <= S.today) dateIn.value = S.dhDate;
+  let data = null,
+    seq = 0;
+  const top = h('div', { class: 'dh-top' }),
+    body = h('div', { class: 'dh-body' });
+  const f1 = function (v, d) {
+    return v === null || v === undefined || v === '' ? '-' : num(v, d === undefined ? 1 : d);
+  };
+  function shift(n) {
+    const v = addDays(dateIn.value, n);
+    if (v > S.today) return;
+    dateIn.value = v;
+    S.dhDate = v;
+    load();
+  }
+  root.appendChild(top);
+  root.appendChild(body);
+  drawTop();
+  load();
+  dateIn.addEventListener('change', function () {
+    dateIn.value = validDay(dateIn.value, S.today);
+    S.dhDate = dateIn.value;
+    load();
+  });
+
+  function drawTop() {
+    clear(top);
+    const day = dateIn.value;
+    top.appendChild(
+      h(
+        'div',
+        { class: 'dh-hero' },
+        h(
+          'div',
+          { class: 'dh-who' },
+          h('div', { class: 'hm-kicker' }, S.me.estate || 'Foliar spray'),
+          h('h1', null, hmGreeting() + ', ' + S.me.display_name),
+          h('div', { class: 'hm-herosub' }, weekdayName(day) + ', ' + fullDate(day) + (day === S.today ? '  |  today' : ''))
+        ),
+        h(
+          'div',
+          { class: 'datepick dh-date' },
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn iconbtn',
+              'aria-label': 'Previous day',
+              onclick: function () {
+                shift(-1);
+              }
+            },
+            icon('left')
+          ),
+          dateIn,
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn iconbtn',
+              'aria-label': 'Next day',
+              onclick: function () {
+                shift(1);
+              }
+            },
+            icon('right')
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn today',
+              onclick: function () {
+                dateIn.value = S.today;
+                S.dhDate = S.today;
+                load();
+              }
+            },
+            'Today'
+          )
+        )
+      )
+    );
+  }
+  function load() {
+    const mine = ++seq,
+      date = dateIn.value;
+    drawTop();
+    if (!data) body.appendChild(skeleton(4));
+    return api('api_divisionDay', date)
+      .then(function (d) {
+        if (mine !== seq) return;
+        data = d;
+        draw();
+      })
+      .catch(function (e) {
+        if (mine !== seq) return;
+        clear(body).appendChild(msgBox(e.network ? 'warn' : 'err', e.network ? 'No signal, and this phone has no copy of this day yet.' : e.message));
+      });
+  }
+  function currentDivision() {
+    const list = data.divisions;
+    if (!list.length) return null;
+    const hit = list.filter(function (d) {
+      return d.division_id === S.dhDiv;
+    })[0];
+    return hit || list[0];
+  }
+  function draw() {
+    clear(body);
+    if (!data.divisions.length) {
+      body.appendChild(emptyState('You have no fields yet. Ask the office to give your division to your account.', 'map'));
+      return;
+    }
+    if (data.divisions.length > 1) {
+      const chips = h('div', { class: 'rp-divs' });
+      data.divisions.forEach(function (d) {
+        chips.appendChild(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'chip' + (d === currentDivision() ? ' on' : ''),
+              'data-division': d.name,
+              onclick: function () {
+                S.dhDiv = d.division_id;
+                draw();
+              }
+            },
+            d.name
+          )
+        );
+      });
+      body.appendChild(chips);
+    }
+    const d = currentDivision();
+    body.appendChild(pluckCard(d));
+    body.appendChild(h('div', { class: 'dh-spray' }, sprayCard(d, 'Manual'), sprayCard(d, 'Drone')));
+  }
+
+  function kpi(big, small, cls) {
+    return h('div', { class: 'dh-k' + (cls ? ' ' + cls : '') }, h('b', null, big), h('span', null, small));
+  }
+
+  function pluckCard(d) {
+    const p = d.pluck;
+    const card = h('div', { class: 'card dh-card dh-pluck', 'data-card': 'pluck' });
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dh-head' },
+        h('span', { class: 'dh-ic pluck' }, icon('basket')),
+        h('div', { class: 'dh-t' }, h('b', null, 'Plucking'), h('span', null, d.name + ', ' + d.fields + ' fields, ' + f1(d.area_ha, 1) + ' ha')),
+        p.reported
+          ? h('span', { class: 'badge good' }, icon('check'), p.fields + (p.fields === 1 ? ' field' : ' fields'))
+          : h('span', { class: 'badge' }, 'Nothing plucked')
+      )
+    );
+    if (!p.reported) {
+      card.appendChild(h('div', { class: 'muted small' }, 'No plucking was entered for this day.'));
+      return card;
+    }
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dh-ks' },
+        kpi(f1(p.kg, 0), 'kg green leaf', 'big'),
+        kpi(f1(p.ha, 2), 'ha plucked'),
+        kpi(f1(p.kg_per_ha, 0), 'kg per ha'),
+        kpi(String(p.fields), 'fields plucked')
+      )
+    );
+    const grid = h('div', { class: 'dh-pf' });
+    p.rows.forEach(function (r) {
+      grid.appendChild(
+        h(
+          'div',
+          { class: 'dh-pr', 'data-code': r.code },
+          h('b', null, r.code),
+          h('span', null, f1(r.ha, 2) + ' ha'),
+          h('span', null, f1(r.kg, 0) + ' kg'),
+          h('span', { class: 'muted' }, f1(r.kg_per_ha, 0) + '/ha')
+        )
+      );
+    });
+    card.appendChild(h('div', { class: 'dh-sec' }, 'Field by field'));
+    card.appendChild(grid);
+    return card;
+  }
+
+  function sprayCard(d, m) {
+    const s = d.spray[m],
+      key = m.toLowerCase();
+    const card = h('div', { class: 'card dh-card dh-sp ' + key, 'data-card': key });
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dh-head' },
+        h('span', { class: 'dh-ic ' + key }, icon(m === 'Drone' ? 'wind' : 'tractor')),
+        h('div', { class: 'dh-t' }, h('b', null, m), h('span', null, f1(s.part_ha, 1) + ' ha in the division')),
+        s.reported ? h('span', { class: 'badge good' }, icon('check')) : h('span', { class: 'badge' }, '-')
+      )
+    );
+    if (!s.reported) {
+      card.appendChild(h('div', { class: 'muted small' }, 'Not reported.'));
+      return card;
+    }
+    const ks = [kpi(f1(s.ha, 2), 'ha sprayed', 'big'), kpi(String(s.fields), s.fields === 1 ? 'field' : 'fields')];
+    if (m === 'Drone')
+      ks.push(kpi(String(s.drones), s.drones === 1 ? 'drone' : 'drones'), kpi(f1(s.helpers, 0), 'our helpers'), kpi(f1(s.km, 1), 'km driven'));
+    else ks.push(kpi(String(s.men), s.men === 1 ? 'man' : 'men'));
+    ks.push(kpi(f1(s.ha_per_hr, 2), 'ha per hour'));
+    card.appendChild(h('div', { class: 'dh-ks' }, ks));
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dh-cover' },
+        h('div', { class: 'dh-bar' }, h('i', { style: 'width:' + Math.min(100, s.day_pct) + '%' })),
+        h('span', null, 'Today ' + f1(s.ha, 2) + ' of ' + f1(s.part_ha, 1) + ' ha (' + Math.round(s.day_pct) + '%)')
+      )
+    );
+    card.appendChild(h('div', { class: 'dh-sec' }, 'Chemicals, kg ' + (s.kg_per_ha !== null ? '(' + f1(s.kg_per_ha, 2) + ' kg/ha)' : '')));
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dh-mix' },
+        s.mix.map(function (x) {
+          return h('div', null, h('span', null, x.name), h('b', null, f1(x.kg, 2)));
+        }),
+        h('div', { class: 'tot' }, h('span', null, 'Total'), h('b', null, f1(s.kg, 2)))
+      )
+    );
+    card.appendChild(h('div', { class: 'dh-sec' }, 'Field by field'));
+    const list = h('div', { class: 'dh-sf' });
+    s.rows.forEach(function (r) {
+      list.appendChild(
+        h(
+          'div',
+          { class: 'dh-sr', 'data-code': r.code },
+          h('b', null, r.code),
+          h('span', null, f1(r.ha, 2) + ' ha'),
+          h('span', { class: 'muted' }, Math.round(r.pct_total) + '%'),
+          h('span', { class: 'muted' }, f1(r.kg, 1) + ' kg')
+        )
+      );
+    });
+    card.appendChild(list);
+    return card;
+  }
+};
 </script>
 
 <script>
