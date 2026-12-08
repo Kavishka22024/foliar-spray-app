@@ -4887,237 +4887,553 @@ nav.tabs button.sub.on::after {
     overflow-wrap: anywhere;
   }
 }
-/* ================= Daily comparison + Drone days ================= */
-.dc-grid {
+/* ================= Dashboard: the research KPIs and the simulator ================= */
+.kd {
+  --kd-cost: #7b4fb0;
+  --kd-labour: #0e8573;
+  --kd-leaf: #b9810a;
+  --kd-gap: #3f5247;
+  display: grid;
+  gap: 18px;
+  max-width: 1080px;
+}
+@media (prefers-color-scheme: dark) {
+  .kd {
+    --kd-cost: #b79af0;
+    --kd-labour: #5fd1bd;
+    --kd-leaf: #f0c25e;
+    --kd-gap: #b9cabf;
+  }
+}
+.kd-span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.kd-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  align-items: start;
 }
-@media (max-width: 1100px) {
-  .dc-grid {
+@media (max-width: 980px) {
+  .kd-cards {
     grid-template-columns: 1fr;
   }
 }
-.dc-card h2 {
-  margin: 0 0 6px;
+.kd-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 18px 20px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+.kd-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kd-card-top h2 {
+  margin: 0;
   font-size: 15px;
+  font-weight: 700;
 }
-.dc-actual {
-  border-top: 4px solid var(--primary);
+.kd-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #fff;
 }
-.dc-all_manual {
-  border-top: 4px solid var(--manual, #d98a2b);
+.kd-ico svg {
+  width: 17px;
+  height: 17px;
 }
-.dc-all_drone {
-  border-top: 4px solid var(--drone, #2f7fbf);
+.kd-ico.cost {
+  background: var(--kd-cost);
 }
-.dc-big {
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+.kd-ico.labour {
+  background: var(--kd-labour);
 }
-.dc-big small {
-  font-size: 13px;
+.kd-ico.yield {
+  background: var(--kd-leaf);
+}
+.kd-msg {
+  margin: 12px 0 14px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  padding-left: 11px;
+  border-left: 4px solid var(--line-strong);
+}
+.kd-msg.good {
+  border-left-color: var(--good);
+}
+.kd-msg.bad {
+  border-left-color: var(--bad);
+}
+.kd-vals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.kd-val {
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+.kd-val.drone {
+  background: var(--drone-soft);
+}
+.kd-val.manual {
+  background: var(--manual-soft);
+}
+.kd-val span {
+  font-size: 12px;
   font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.dc-kinds {
+.kd-val.drone span {
+  color: var(--drone);
+}
+.kd-val.manual span {
+  color: var(--manual);
+}
+.kd-val i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.kd-val b {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kd-unit {
+  margin: 10px 0 2px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.kd-base {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.kd-sizebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 14px 18px;
+}
+.kd-sizebar b {
+  font-size: 14px;
+}
+.kd-sizebar p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  max-width: 560px;
+}
+.kd-sec {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 16px;
+}
+.kd-sec-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.kd-sec-head h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.kd-sec-head p {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  max-width: 720px;
+}
+.kd-step {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.kd-chartbox h3 {
+  margin: 0;
+  font-size: 14.5px;
+}
+.kd-chartbox > p {
+  margin: 2px 0 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.kd-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+@media (max-width: 860px) {
+  .kd-two {
+    grid-template-columns: 1fr;
+  }
+}
+.kd-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 6px;
+  gap: 4px 16px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin: 0 0 4px;
+}
+.kd-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kd-legend i,
+.kd-tr i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.kd-legend.big {
+  margin-top: 8px;
+  gap: 6px 20px;
   font-size: 13px;
 }
-.dc-sec {
-  margin: 16px 0 6px;
+.kd-chart {
+  position: relative;
+}
+.kd-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.kd-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.kd-grid.zero {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.kd-ytick,
+.kd-xtick {
+  fill: var(--muted);
   font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-family: var(--font);
+}
+.kd-line {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kd-dot {
+  stroke-width: 2;
+}
+.kd-dot.open {
+  stroke-dasharray: 2 2;
+}
+.kd-guide,
+.kd-marker {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.kd-marker {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.kd-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+.kd-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 3;
+  min-width: 190px;
+  max-width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  pointer-events: none;
+}
+.kd-tip b {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+}
+.kd-tr {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+  margin-top: 3px;
+}
+.kd-tr small {
+  grid-column: 2 / 4;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.kd-nodata {
+  padding: 22px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  font-size: 13.5px;
+}
+.kd-more {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.kd-more summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.kd-tablewrap {
+  overflow-x: auto;
+  margin-top: 10px;
+  max-height: 340px;
+}
+.kd-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.kd-table th,
+.kd-table td {
+  padding: 6px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.kd-table th:first-child,
+.kd-table td:first-child {
+  text-align: left;
+}
+.kd-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+}
+.kd-inputs {
+  align-items: start;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.kd-inputs.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+}
+@media (max-width: 860px) {
+  .kd-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kd-f {
+  align-content: start;
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.kd-f input {
+  font: inherit;
+  font-size: 16px;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  width: 100%;
+}
+.kd-f small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.kd-note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
   color: var(--muted);
 }
-.dc-part {
+.kd-slider {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 14px 16px 16px;
+}
+.kd-ends {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13.5px;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 8px;
 }
-.dc-part:last-child {
-  border-bottom: 0;
+.kd-ends span:first-child {
+  color: var(--manual);
 }
-.dc-part.total {
-  font-weight: 700;
+.kd-ends span:last-child {
+  color: var(--drone);
 }
-.dc-part.off {
-  opacity: 0.45;
-  text-decoration: line-through;
+.kd-ends b {
+  font-size: 14px;
+  text-align: center;
 }
-.dc-pl {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.dc-part b {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.dc-part b.good {
-  color: var(--good);
-}
-.dc-part b.bad {
-  color: var(--bad);
-}
-.dc-tag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 10.5px;
-  font-weight: 700;
-  vertical-align: 1px;
-}
-.dc-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px 18px;
-  margin-bottom: 12px;
-}
-.dc-facts > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.dc-facts b {
-  overflow-wrap: anywhere;
-}
-.dc-note {
-  margin: -4px 0 10px;
-}
-.dc-switches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin: 0 0 14px;
-}
-.dc-sw {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.kd-range {
+  width: 100%;
+  height: 34px;
+  accent-color: var(--primary);
   cursor: pointer;
-  font-size: 14px;
+  margin: 0;
 }
-/* Operation details: the two method cards and the three scenario columns */
-.op-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
+.kd-hero {
+  background: var(--primary-soft);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--primary);
+  border-radius: var(--r-md);
+  padding: 16px 20px;
 }
-.op-period {
-  margin: 0 0 12px;
-  font-size: 17px;
-  font-weight: 700;
+.kd-herolead {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 600;
 }
-.op-h {
-  margin: 18px 0 10px;
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+.kd-herolead b {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--primary);
 }
-.op-two {
+.kd-hero p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.kd-hero .kd-herolead {
+  color: var(--ink);
+}
+.kd-figs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-@media (max-width: 900px) {
-  .op-two {
+@media (max-width: 860px) {
+  .kd-figs {
     grid-template-columns: 1fr;
   }
 }
-.op-card h2 {
-  margin: 0 0 6px;
-  font-size: 15px;
+.kd-fig {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--line-strong);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  display: grid;
+  gap: 2px;
 }
-.op-manual {
-  border-top: 4px solid var(--manual, #d98a2b);
+.kd-fig.cost {
+  border-top-color: var(--kd-cost);
 }
-.op-drone {
-  border-top: 4px solid var(--drone, #2f7fbf);
+.kd-fig.labour {
+  border-top-color: var(--kd-labour);
 }
-.op-empty {
-  min-height: 90px;
+.kd-fig.leaf {
+  border-top-color: var(--kd-leaf);
 }
-.op-fields {
-  max-height: 220px;
-  overflow-y: auto;
+.kd-fig span {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
 }
-.op-field {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13.5px;
-}
-.op-field b {
-  white-space: nowrap;
+.kd-fig b {
+  font-size: 22px;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.op-two,
-.dc-grid {
-  align-items: stretch;
-}
-.op-card,
-.dc-card {
-  display: flex;
-  flex-direction: column;
-}
-.op-card > :nth-last-child(2),
-.dc-card > :nth-last-child(2) {
-  margin-bottom: 16px;
-}
-.op-conclusion {
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 2px solid var(--line-strong);
-}
-.op-msg {
-  margin: 14px 0 4px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--primary-soft);
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-.op-parts {
-  margin-top: 10px;
-  font-size: 13px;
-}
-.op-parts summary {
-  cursor: pointer;
+.kd-d {
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--muted);
 }
-.op-badge {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 8px;
-  background: var(--good);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  vertical-align: 2px;
+.kd-d.good {
+  color: var(--good);
+}
+.kd-d.bad {
+  color: var(--bad);
+}
+.kd-leafval {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.kd-how {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+  display: grid;
+  gap: 6px;
+}
+.kd-foot {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .kd-sec {
+    padding: 16px 14px;
+  }
+  .kd-card {
+    padding: 16px 14px;
+  }
+  .kd-herolead b {
+    font-size: 26px;
+  }
 }
 /* ================= Foliar report (field officer) + Division home ================= */
 .rp-divs {
@@ -16604,535 +16920,1065 @@ function kpi(kind, label, value, sub, ic) {
 
 <script>
 'use strict';
-/* ===== Monitoring: Operation details =====
- *  The one monitoring screen: what happened in the foliar spraying on a day, a week or a month (the manual and drone cards) and the same area in three ways (all by hand, as it
- *  happened, all by drone). The older Operation monitoring (rounds timeline) and Experiment monitoring (charts) screens were removed on 2026-12-06 at the user's request. */
+/* ===== Dashboard: the research KPIs (cost, labour, yield: drone against manual) and the adoption simulator =====
+ *  The one monitoring screen (task monitor.daily). Every number comes from api_kpis (Kpis.gs): a total over a total, by period. The methodology is in RESEARCH_METHODOLOGY_DRAFT.md (section 7).
+ *  The older Operation details screen was replaced by this one on 2026-12-09 at the user's request (its code is kept in archive/2026-12-09_operation-details). */
 
 const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "6 Dec 2026" (also used by the Home dashboards). */
 const fullDate = function (iso) {
   return Number(iso.slice(8)) + ' ' + MON3[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(0, 4);
 };
-// ---------------------------------------------------------------- Operation details: what happened over a day, a week or a month, and the same area in three scenarios
-/** Rs with thousands separators, no decimals. */
-function rs(v) {
-  return 'Rs ' + num(v === null || v === undefined ? 0 : v, 0);
-}
-const OP_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const OP_MANPOWER = ['manual_wages', 'manual_extra', 'drone_helper']; // the cost parts that are pay of people
-VIEWS['monitor.daily'] = function (root) {
-  let mode = S.opMode || 'day',
-    date = S.dailyDate || S.today;
-  const noEpp = { helper: false, fuel: false }; // the "what if CAFT supplied it" switches (a part that EPP supplies is left out of the cost when switched)
-  let last = null; // the last answer: the switches draw it again without asking the server
-  const body = h('div'),
-    dateIn = h('input', { type: 'date', value: date, max: S.today, 'aria-label': 'Any day of the period' }),
-    modeBar = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'Period' });
-  function go(d) {
-    if (!d) return;
-    date = d > S.today ? S.today : d;
-    S.dailyDate = date;
-    dateIn.value = date;
-    load();
-  }
-  function step(n) {
-    if (mode === 'day') return go(addDays(date, n));
-    if (mode === 'week') return go(addDays(date, 7 * n));
-    const m = Number(date.slice(5, 7)) - 1 + n,
-      y = Number(date.slice(0, 4)) + Math.floor(m / 12),
-      mm = ((m % 12) + 12) % 12;
-    go(y + '-' + String(mm + 1).padStart(2, '0') + '-01');
-  }
-  dateIn.addEventListener('change', function () {
-    go(dateIn.value);
-  });
-  [
-    ['day', 'Day'],
-    ['week', 'Week'],
-    ['month', 'Month']
-  ].forEach(function (t) {
-    modeBar.appendChild(
-      h(
-        'button',
-        {
-          type: 'button',
-          role: 'tab',
-          'data-mode': t[0],
-          onclick: function () {
-            mode = t[0];
-            S.opMode = mode;
-            marks();
-            load();
-          }
-        },
-        t[1]
-      )
-    );
-  });
-  function marks() {
-    Array.prototype.forEach.call(modeBar.children, function (b) {
-      const on = b.getAttribute('data-mode') === mode;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-  }
-  const periodText = h('div', { class: 'op-period' });
-  const bar = h(
-    'div',
-    { class: 'entry-bar op-bar' },
-    modeBar,
-    h(
-      'div',
-      { class: 'datepick' },
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn iconbtn',
-          'aria-label': 'Previous',
-          onclick: function () {
-            step(-1);
-          }
-        },
-        icon('left')
-      ),
-      dateIn,
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn iconbtn',
-          'aria-label': 'Next',
-          onclick: function () {
-            step(1);
-          }
-        },
-        icon('right')
-      ),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn today',
-          onclick: function () {
-            go(S.today);
-          }
-        },
-        'Today'
-      )
-    )
-  );
-  root.appendChild(
-    pageHead(
-      'Operation details',
-      'What happened in the foliar spraying: the fields sprayed, the area, the cost and the cost per hectare of each method. Below it, the same area worked out three ways: all by hand, what actually happened, and all by drone, with the workers each way needs and the green leaf the freed workers could pluck. Choose a day, a week or a month.'
-    )
-  );
-  root.appendChild(bar);
-  root.appendChild(periodText);
-  root.appendChild(body);
-  marks();
-  load();
 
-  function label(d) {
-    if (d.mode === 'month') return OP_MONTHS[Number(d.from.slice(5, 7)) - 1] + ' ' + d.from.slice(0, 4);
-    if (d.mode === 'week') return shortDate(d.from) + ' to ' + shortDate(d.to);
-    return shortDate(d.from);
-  }
-  function word(d) {
-    return d.mode === 'day' ? 'this day' : d.mode === 'week' ? 'this week' : 'this month';
-  }
-  function load() {
-    clear(body).appendChild(skeleton(4));
-    api('api_opDetails', { mode: mode, date: date })
-      .then(function (d) {
-        last = d;
-        clear(body);
-        periodText.textContent = label(d);
-        draw(d);
-      })
-      .catch(function (e) {
-        clear(body).appendChild(msgBox('err', e.message));
-      });
-  }
-  /** A cost part list with the switched-off parts marked and the totals worked out again. */
-  function adjParts(parts) {
-    return parts.map(function (p) {
-      return {
-        key: p.key,
-        label: p.label,
-        method: p.method,
-        amount: p.amount,
-        epp: p.epp,
-        off: (p.key === 'drone_helper' && noEpp.helper) || (p.key === 'drone_fuel' && noEpp.fuel)
-      };
+// ---------------------------------------------------------------- small helpers
+const kdDM = function (iso) {
+  return Number(iso.slice(8)) + ' ' + MON3[Number(iso.slice(5, 7)) - 1];
+};
+const kdRs = function (v) {
+  return 'Rs ' + num(v, 0);
+};
+const kdHrs = function (v) {
+  return num(v, 2) + ' h';
+};
+const kdKg = function (v) {
+  return num(v, 0) + ' kg';
+};
+/** Relative difference of a against b, in percent (null when either is missing or b is 0). */
+const kdPct = function (a, b) {
+  return a === null || b === null || !(b > 0) ? null : ((a - b) / b) * 100;
+};
+/** Short and full names of a period of a size ('week' | 'month' | 'm2' | 'm3'). */
+function kdShort(p, size) {
+  const m = function (iso) {
+    return MON3[Number(iso.slice(5, 7)) - 1];
+  };
+  if (size === 'week') return kdDM(p.from);
+  if (size === 'month') return m(p.from) + ' ' + p.from.slice(2, 4);
+  const lastDay = p.to;
+  return m(p.from) + (m(p.from) === m(lastDay) ? '' : '-' + m(lastDay)) + ' ' + lastDay.slice(2, 4);
+}
+function kdFull(p) {
+  return kdDM(p.from) + ' to ' + kdDM(p.to) + ' ' + p.to.slice(0, 4) + (p.partial ? ' (not over yet)' : '');
+}
+/** Round axis steps that cover [lo, hi]. */
+function kdTicks(lo, hi) {
+  const raw = (hi - lo) / 4 || 1,
+    mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  let step = mag;
+  [1, 2, 2.5, 5, 10].some(function (k) {
+    step = k * mag;
+    return step >= raw;
+  });
+  const out = [];
+  for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 1e6; v += step) out.push(Math.round(v * 1e6) / 1e6);
+  return out;
+}
+
+// ---------------------------------------------------------------- the line chart
+/** A line chart of periods. o = {points, series: [{key, label, color, val(p), detail(p)}], fmt(v), size, label, height}. A period with no value is a gap in the line. Moving over (or tapping) a period shows its numbers. */
+function kdChart(o) {
+  const pts = o.points,
+    n = pts.length,
+    W = o.width || 720,
+    H = o.height || 250,
+    L = 58,
+    R = 16,
+    T = 14,
+    B = 30,
+    iw = W - L - R,
+    ih = H - T - B;
+  const vals = [];
+  pts.forEach(function (p) {
+    o.series.forEach(function (s) {
+      const v = s.val(p);
+      if (v !== null && v !== undefined) vals.push(v);
     });
-  }
-  function total(parts, f) {
-    return parts.reduce(function (t, p) {
-      return t + (p.off || (f && !f(p)) ? 0 : p.amount);
-    }, 0);
-  }
-  function partRows(parts) {
-    const box = h('div', { class: 'dc-parts' });
-    parts.forEach(function (p) {
-      box.appendChild(
-        h(
-          'div',
-          { class: 'dc-part' + (p.off ? ' off' : '') },
-          h('span', { class: 'dc-pl' }, p.label, p.epp ? h('span', { class: 'dc-tag' }, 'EPP') : null),
-          h('b', null, p.off ? '-' : rs(p.amount))
-        )
-      );
-    });
-    return box;
-  }
-  function kg(v) {
-    if (v === null || v === undefined) return '-';
-    return (v > 0 ? '+' : v < 0 ? '-' : '') + num(Math.abs(v), 0) + ' kg';
-  }
-  function row(l, v, cls) {
-    return h('div', { class: 'dc-part' }, h('span', { class: 'dc-pl' }, l), h('b', { class: cls || '' }, v));
-  }
-  /** How many men the all-by-hand case needs: the norm (no manual spraying that day) or the day's own men per hectare. */
-  function menLine(m) {
-    if (!m) return null;
-    return (
-      'Men needed: ' +
-      num(m.ha, 2) +
-      ' ha x ' +
-      num(m.per_ha, 2) +
-      ' men per ha (' +
-      (m.source === 'norm' ? 'the norm: no manual spraying this day' : "this day's own manual crews: their men / their ha") +
-      ') = ' +
-      num(m.needed, 1) +
-      ' men.'
-    );
-  }
-  /** "How the pay is worked out": for each crew the people share the area equally; each gets the wage, plus the overtime rate for every hectare beyond the norm. */
-  function workingsBox(list, title, lead) {
-    if (!list || !list.length) return null;
-    const box = h('details', { class: 'op-parts', 'data-role': 'pay-workings' }, h('summary', null, title));
-    if (lead) box.appendChild(h('div', { class: 'muted small dc-note', 'data-role': 'men-needed' }, lead));
-    list.forEach(function (w, i) {
-      box.appendChild(
-        h(
-          'div',
-          { class: 'muted small dc-note', 'data-role': 'pay-crew' },
-          (list.length > 1 ? 'Crew ' + (i + 1) + ': ' : '') +
-            num(w.persons, 2) +
-            ' ' +
-            (w.persons === 1 ? 'person' : 'people') +
-            ' on ' +
-            num(w.ha, 2) +
-            ' ha = ' +
-            num(w.ha_each, 2) +
-            ' ha each. Each is paid ' +
-            rs(w.wage) +
-            (w.extra_ha_each > 0
-              ? ' + ' + num(w.extra_ha_each, 2) + ' ha beyond the ' + num(w.norm_ha, 2) + ' ha norm x ' + rs(w.extra_rate_per_ha) + ' per ha'
-              : ' (within the ' + num(w.norm_ha, 2) + ' ha norm: no extra)') +
-            ' = ' +
-            rs(w.pay_each) +
-            ', so the crew costs ' +
-            rs(w.total) +
-            '.'
-        )
-      );
-    });
-    return box;
-  }
-  /** Man hours: the people x the hours they worked. */
-  function hrsText(v) {
-    return v === null || v === undefined ? '-' : num(v, 1) + ' h';
-  }
-  /** How the drone helper pay and the fuel were worked out (with the rates of that day, so a rate that is 0 is plain to see). */
-  function droneWorkings(w) {
-    if (!w) return null;
-    const lines = [
-      'EPP helpers: ' +
-        num(w.workers, 0) +
-        ' x ' +
-        rs(w.helper_wage) +
-        ' daily wage = ' +
-        rs(w.workers * w.helper_wage) +
-        (w.workers_estimated ? ' (the report did not say: the usual number)' : ' (reported)'),
-      'Fuel: ' +
-        num(w.km, 0) +
-        ' km / ' +
-        num(w.km_per_l, 1) +
-        ' km per litre = ' +
-        num(w.km_per_l > 0 ? w.km / w.km_per_l : 0, 1) +
-        ' litres x ' +
-        rs(w.fuel_price) +
-        ' per litre = ' +
-        rs(w.litres * w.fuel_price) +
-        (w.km_estimated ? ' (the report did not say: the usual distance)' : ' (reported)')
-    ];
-    const box = h('details', { class: 'op-parts', 'data-role': 'drone-workings' }, h('summary', null, 'How the helper pay and fuel are worked out'));
-    lines.forEach(function (l) {
-      box.appendChild(h('div', { class: 'muted small dc-note' }, l));
-    });
-    return box;
-  }
-  // ---- the two method cards
-  function methodCard(m, d) {
-    const x = d.methods[m],
-      title = m === 'Manual' ? 'Manual spraying' : 'Drone spraying',
-      cls = 'card op-card op-' + m.toLowerCase();
-    if (!(x.ha > 0))
-      return h(
-        'div',
-        { class: cls + ' op-empty' },
-        h('h2', null, title),
-        h('div', { class: 'muted' }, 'No ' + m.toLowerCase() + ' spraying ' + word(d) + '.')
-      );
-    const parts = adjParts(x.parts),
-      cost = total(parts) + x.material,
-      perHa = cost / x.ha;
-    const fields = h('div', { class: 'op-fields' });
-    if (!x.fields.length) fields.appendChild(h('div', { class: 'muted small' }, 'The fields of these events were not recorded.'));
-    x.fields.forEach(function (f) {
-      fields.appendChild(
-        h(
-          'div',
-          { class: 'op-field' },
-          h('span', null, f.label, d.mode === 'day' || f.days < 2 ? null : h('span', { class: 'muted small' }, '  ' + f.days + ' days')),
-          h('b', null, num(f.ha, 2) + ' ha')
-        )
-      );
-    });
-    const info =
-      m === 'Drone'
-        ? 'Vehicle ' +
-          num(x.km, 0) +
-          ' km, ' +
-          num(x.helpers, 0) +
-          ' EPP helper' +
-          (x.helpers === 1 ? '' : 's') +
-          (x.estimated ? ' (usual values: the real ones are not entered yet)' : '')
-        : num(x.men, 0) + ' men in ' + x.events + ' crew' + (x.events === 1 ? '' : 's');
-    return h(
-      'div',
-      { class: cls },
-      h('h2', null, title),
-      h('div', { class: 'dc-sec' }, 'Fields sprayed (' + x.fields.length + ')'),
-      fields,
-      h('div', { class: 'dc-sec' }, 'Totals'),
-      row('Area covered', num(x.ha, 2) + ' ha'),
-      row('Total cost', rs(cost)),
-      row('Man hours', hrsText(x.man_hours), 'num'),
-      h('div', { class: 'muted small' }, info),
-      h('div', { class: 'dc-sec' }, 'Cost in parts'),
-      partRows(parts.concat([{ key: 'material', label: 'Foliar compounds (material)', amount: x.material, epp: false, off: false }])),
-      m === 'Manual' && d.mode === 'day' && d.workings ? workingsBox(d.workings.actual, 'How the pay is worked out') : null,
-      m === 'Drone' && d.mode === 'day' && d.workings ? droneWorkings(d.workings.drone) : null,
-      h(
-        'div',
-        { class: 'op-conclusion' },
-        h('span', { class: 'muted' }, 'Cost per hectare'),
-        h('div', { class: 'dc-big' }, rs(perHa), h('small', null, ' per ha'))
-      )
-    );
-  }
-  // ---- the three scenarios
-  function adjust(s) {
-    const parts = adjParts(s.parts);
-    return {
-      parts: parts,
-      cost: total(parts),
-      per_ha: s.ha > 0 ? total(parts) / s.ha : 0,
-      persons: s.persons + (noEpp.helper ? 0 : s.helpers),
-      hours: s.man_hours === null || s.man_hours === undefined ? null : s.man_hours - (noEpp.helper ? s.helper_hours || 0 : 0),
-      manpower: total(parts, function (p) {
-        return OP_MANPOWER.indexOf(p.key) >= 0;
-      })
+  });
+  if (!vals.length) return h('div', { class: 'kd-nodata' }, o.empty || 'No records yet for this chart.');
+  const ticks = kdTicks(Math.min(0, Math.min.apply(null, vals)), Math.max(0, Math.max.apply(null, vals)) || 1),
+    lo = ticks[0],
+    hi = ticks[ticks.length - 1];
+  const x = function (i) {
+      return L + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
+    },
+    y = function (v) {
+      return T + ih - ((v - lo) / (hi - lo)) * ih;
     };
-  }
-  function scenarioCard(s, a, all, d, lowest) {
-    const norm = d.leaf_kg_per_worker || 0,
-      man = all[1],
-      act = all[0];
-    const head = { actual: 'What actually happened', all_manual: 'What if 100% manual', all_drone: 'What if 100% drone' }[s.key];
-    const sub = {
-      actual:
-        s.manual_ha > 0 && s.drone_ha > 0
-          ? 'Drone and manual together'
-          : s.drone_ha > 0
-            ? 'All of it was sprayed by drone'
-            : 'All of it was sprayed by hand',
-      all_manual: 'All the area sprayed by hand',
-      all_drone: 'All the area sprayed by drone'
-    }[s.key];
-    const savedH = man.hours === null || a.hours === null ? null : man.hours - a.hours, // man hours saved against all by hand
-      hoursVsAct = act.hours === null || a.hours === null ? null : a.hours - act.hours, // more than what happened = positive
-      mh = function (v) {
-        return num(Math.abs(v), 1) + ' man hours';
-      },
-      savedVsMan = man.persons - a.persons,
-      leafVsMan = savedVsMan * norm,
-      leafVsAct = (act.persons - a.persons) * norm,
-      manpowerVsMan = man.manpower - a.manpower,
-      manpowerVsAct = a.manpower - act.manpower;
-    // "saved 12.5 man hours" / "needed 3.0 man hours more" (the workers are told only when the hours of a day are not known)
-    const savedText = function (past) {
-      if (savedH === null)
-        return (
-          (savedVsMan >= 0 ? (past ? 'saved ' : 'saves ') : past ? 'needed ' : 'needs ') +
-          num(Math.abs(savedVsMan), 1) +
-          (savedVsMan >= 0 ? ' workers' : ' more workers')
+  const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'kd-svg', role: 'img', 'aria-label': o.label });
+  ticks.forEach(function (t) {
+    svg.appendChild(svgEl('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), class: 'kd-grid' + (t === 0 ? ' zero' : '') }));
+    svg.appendChild(svgEl('text', { x: L - 8, y: y(t) + 4, class: 'kd-ytick', 'text-anchor': 'end' }, o.fmt(t)));
+  });
+  const every = Math.max(1, Math.ceil(n / 8));
+  pts.forEach(function (p, i) {
+    if (i % every === 0 || i === n - 1)
+      svg.appendChild(
+        svgEl(
+          'text',
+          { x: x(i), y: H - 8, class: 'kd-xtick', 'text-anchor': i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle' },
+          kdShort(p, o.size)
+        )
+      );
+  });
+  o.series.forEach(function (s) {
+    let d = '';
+    pts.forEach(function (p, i) {
+      const v = s.val(p);
+      if (v === null || v === undefined) {
+        d += ' ';
+        return;
+      }
+      d += (d === '' || /\s$/.test(d) ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
+    });
+    svg.appendChild(svgEl('path', { d: d.trim(), class: 'kd-line', style: 'stroke:' + s.color }));
+    pts.forEach(function (p, i) {
+      const v = s.val(p);
+      if (v !== null && v !== undefined)
+        svg.appendChild(
+          svgEl('circle', {
+            cx: x(i),
+            cy: y(v),
+            r: n > 60 ? 2 : 3.5,
+            class: 'kd-dot' + (p.partial ? ' open' : ''),
+            style: 'stroke:' + s.color + ';fill:' + (p.partial ? 'var(--surface)' : s.color)
+          })
         );
-      return (savedH >= 0 ? (past ? 'saved ' : 'saves ') : past ? 'needed ' : 'needs ') + mh(savedH) + (savedH >= 0 ? '' : ' more');
-    };
-    let msg;
-    if (s.key === 'all_manual')
-      msg =
-        'Spraying all ' +
-        num(s.ha, 2) +
-        ' ha by hand needs ' +
-        (a.hours === null ? num(a.persons, 1) + ' workers' : mh(a.hours)) +
-        ', manpower costing ' +
-        rs(a.manpower) +
-        '. Against what actually happened that is ' +
-        (hoursVsAct === null
-          ? num(Math.abs(a.persons - act.persons), 1) + (a.persons >= act.persons ? ' more' : ' fewer') + ' workers'
-          : mh(hoursVsAct) + (hoursVsAct >= 0 ? ' more' : ' fewer')) +
-        ' and ' +
-        rs(Math.abs(manpowerVsAct)) +
-        (manpowerVsAct >= 0 ? ' more' : ' less') +
-        ' in manpower' +
-        (leafVsAct < 0
-          ? '; those workers would not be plucking, so about ' + num(-leafVsAct, 0) + ' kg of green leaf could be lost.'
-          : leafVsAct > 0
-            ? ', and about ' + num(leafVsAct, 0) + ' kg more green leaf could be plucked.'
-            : '.');
-    else if (s.key === 'actual')
-      msg =
-        'Against spraying everything by hand, the way it was done ' +
-        savedText(true) +
-        ' and ' +
-        rs(Math.abs(manpowerVsMan)) +
-        (manpowerVsMan >= 0 ? ' of manpower' : ' more manpower') +
-        (leafVsMan >= 0
-          ? '. Those workers could pluck about ' + num(leafVsMan, 0) + ' kg more green leaf.'
-          : '; about ' + num(-leafVsMan, 0) + ' kg of green leaf could be lost.');
-    else
-      msg =
-        'Against spraying everything by hand, 100% drone ' +
-        savedText(false) +
-        ' and ' +
-        rs(Math.abs(manpowerVsMan)) +
-        (manpowerVsMan >= 0 ? ' of manpower' : ' more manpower') +
-        (leafVsMan >= 0
-          ? ', and about ' + num(leafVsMan, 0) + ' kg more green leaf could be plucked.'
-          : '; about ' + num(-leafVsMan, 0) + ' kg of green leaf could be lost.') +
-        ' Against what actually happened: ' +
-        (hoursVsAct === null
-          ? num(Math.abs(act.persons - a.persons), 1) + (act.persons >= a.persons ? ' fewer' : ' more') + ' workers'
-          : mh(hoursVsAct) + (hoursVsAct <= 0 ? ' fewer' : ' more')) +
-        ', ' +
-        kg(leafVsAct) +
-        ' green leaf.';
-    return h(
-      'div',
-      { class: 'card dc-card dc-' + s.key },
-      h('h2', null, head, lowest ? h('span', { class: 'op-badge' }, 'Lowest cost per ha') : null),
-      h('div', { class: 'muted small' }, sub),
-      h('div', { class: 'dc-sec' }, 'Totals'),
-      row('Area', num(s.ha, 2) + ' ha'),
-      row('Total cost', rs(a.cost)),
-      row('Workers on spraying', num(a.persons, 1)),
-      row('Man hours on spraying', hrsText(a.hours)),
-      row('Manpower cost', rs(a.manpower)),
-      s.key === 'all_manual'
-        ? null
-        : row('Man hours saved against all by hand', savedH === null ? '-' : num(savedH, 1) + ' h', savedH > 0 ? 'good' : savedH < 0 ? 'bad' : ''),
-      row(
-        s.key === 'all_manual' ? 'Green leaf against what happened' : 'Green leaf against all by hand',
-        s.key === 'all_manual' ? kg(leafVsAct) : kg(leafVsMan),
-        (s.key === 'all_manual' ? leafVsAct : leafVsMan) > 0 ? 'good' : (s.key === 'all_manual' ? leafVsAct : leafVsMan) < 0 ? 'bad' : ''
-      ),
-      h('div', { class: 'op-msg' }, msg),
-      h('details', { class: 'op-parts' }, h('summary', null, 'Cost in parts'), partRows(a.parts)),
-      s.key === 'all_manual' && d.mode === 'day' && d.workings
-        ? workingsBox(d.workings.all_manual, 'How the pay is worked out', menLine(d.workings.men))
-        : null,
-      h(
-        'div',
-        { class: 'op-conclusion' },
-        h('span', { class: 'muted' }, 'Cost per hectare'),
-        h('div', { class: 'dc-big' }, rs(a.per_ha), h('small', null, ' per ha'))
-      )
-    );
-  }
-  function sw(label, key) {
-    const box = h('input', { type: 'checkbox', 'data-sw': key });
-    box.checked = noEpp[key];
-    box.addEventListener('change', function () {
-      noEpp[key] = box.checked;
-      clear(body);
-      draw(last);
     });
-    return h('label', { class: 'dc-sw' }, box, h('span', null, label));
-  }
-  function draw(d) {
-    d.warnings.forEach(function (w) {
-      body.appendChild(msgBox('warn', w));
-    });
-    if (!(d.total_ha > 0)) {
-      body.appendChild(emptyState('No foliar spraying was recorded ' + (d.mode === 'day' ? 'on ' : 'in ') + label(d) + '.', 'inbox'));
-      return;
-    }
-    body.appendChild(
-      h(
-        'div',
-        { class: 'dc-switches' },
-        h('span', { class: 'muted' }, 'What if CAFT supplied it:'),
-        sw('the drone helper', 'helper'),
-        sw('the vehicle fuel', 'fuel')
-      )
-    );
-    body.appendChild(h('h3', { class: 'op-h' }, 'What happened'));
-    body.appendChild(h('div', { class: 'op-two' }, methodCard('Manual', d), methodCard('Drone', d)));
-    body.appendChild(h('h3', { class: 'op-h' }, 'The same area, three ways'));
-    if (!(d.days_compared > 0)) {
-      body.appendChild(
-        msgBox('warn', 'The three ways cannot be worked out yet: no manual spraying has been recorded, so the men needed per hectare are not known.')
-      );
-      return;
-    }
-    if (d.days_not_compared > 0)
-      body.appendChild(
+  });
+  const guide = svgEl('line', { x1: 0, x2: 0, y1: T, y2: T + ih, class: 'kd-guide', style: 'display:none' });
+  svg.appendChild(guide);
+  const tip = h('div', { class: 'kd-tip', role: 'status', style: 'display:none' });
+  const wrap = h('div', { class: 'kd-chart' }, svg, tip);
+  const show = function (i) {
+    const p = pts[i];
+    guide.setAttribute('x1', x(i));
+    guide.setAttribute('x2', x(i));
+    guide.style.display = '';
+    clear(tip);
+    tip.appendChild(h('b', null, kdFull(p)));
+    o.series.forEach(function (s) {
+      const v = s.val(p);
+      tip.appendChild(
         h(
           'div',
-          { class: 'muted small dc-note' },
-          d.days_not_compared +
-            ' day' +
-            (d.days_not_compared === 1 ? '' : 's') +
-            ' left out of the three ways below: no manual spraying had been recorded by then, so the men per hectare were not known.'
+          { class: 'kd-tr' },
+          h('i', { style: 'background:' + s.color }),
+          h('span', null, s.label),
+          h('strong', null, v === null || v === undefined ? 'no records' : o.fmt(v)),
+          s.detail && v !== null && v !== undefined ? h('small', null, s.detail(p)) : null
         )
       );
-    // the three columns in the order the user reads them: all by hand, what happened, all by drone
-    const byKey = {};
-    d.scenarios.forEach(function (s) {
-      byKey[s.key] = s;
     });
-    const order = [byKey.all_manual, byKey.actual, byKey.all_drone],
-      adj = order.map(adjust);
-    const all = [adj[1], adj[0], adj[2]]; // [actual, all manual, all drone]
-    let lowest = 0;
-    adj.forEach(function (a, i) {
-      if (a.per_ha < adj[lowest].per_ha) lowest = i;
+    tip.style.display = '';
+    const f = x(i) / W;
+    tip.style.left = f < 0.22 ? '2%' : f > 0.78 ? 'auto' : f * 100 + '%';
+    tip.style.right = f > 0.78 ? '2%' : 'auto';
+    tip.style.transform = f < 0.22 || f > 0.78 ? 'none' : 'translateX(-50%)';
+  };
+  const hide = function () {
+    tip.style.display = 'none';
+    guide.style.display = 'none';
+  };
+  const band = n === 1 ? iw : iw / (n - 1);
+  pts.forEach(function (p, i) {
+    const r = svgEl('rect', { x: x(i) - band / 2, y: T, width: band, height: ih, class: 'kd-hit' });
+    r.addEventListener('mouseenter', function () {
+      show(i);
     });
-    body.appendChild(
+    r.addEventListener('click', function () {
+      show(i);
+    });
+    svg.appendChild(r);
+  });
+  svg.addEventListener('mouseleave', hide);
+  return wrap;
+}
+/** The numbers of a chart as a table, under a "Show the numbers" line. */
+function kdTable(points, size, cols) {
+  const rows = points.filter(function (p) {
+    return cols.some(function (c) {
+      return c.val(p) !== null && c.val(p) !== undefined;
+    });
+  });
+  const t = h(
+    'table',
+    { class: 'kd-table' },
+    h(
+      'thead',
+      null,
       h(
-        'div',
-        { class: 'dc-grid' },
-        order.map(function (s, i) {
-          return scenarioCard(s, adj[i], all, d, i === lowest);
+        'tr',
+        null,
+        h('th', null, 'Period'),
+        cols.map(function (c) {
+          return h('th', null, c.head);
+        })
+      )
+    )
+  );
+  const tb = h('tbody');
+  rows.forEach(function (p) {
+    tb.appendChild(
+      h(
+        'tr',
+        null,
+        h('td', null, kdFull(p)),
+        cols.map(function (c) {
+          const v = c.val(p);
+          return h('td', null, v === null || v === undefined ? '-' : c.fmt(v));
         })
       )
     );
+  });
+  t.appendChild(tb);
+  return h('details', { class: 'kd-more' }, h('summary', null, 'Show the numbers'), h('div', { class: 'kd-tablewrap' }, t));
+}
+function kdLegend(items) {
+  return h(
+    'div',
+    { class: 'kd-legend' },
+    items.map(function (it) {
+      return h('span', null, h('i', { style: 'background:' + it.color }), it.label);
+    })
+  );
+}
+
+// ---------------------------------------------------------------- the screen
+VIEWS['monitor.daily'] = function (root) {
+  let size = S.kdSize || 'month';
+  let data = null;
+  const body = h('div', { class: 'kd' });
+  root.appendChild(
+    pageHead(
+      'Dashboard',
+      'How drone spraying compares with manual spraying on three things: what it costs, how much labour it needs, and how much green leaf the land gives. Every figure is a total divided by a total (for example all the cost of a month divided by all the hectares sprayed in it), so bigger weeks count for more. Cost and labour use every spray event of the estate; yield uses only the field pairs, where the drone part and the manual part of the same field are compared. Under the charts, the simulator shows what using the drone on a chosen area would mean.'
+    )
+  );
+  root.appendChild(body);
+  clear(body).appendChild(skeleton(5));
+  api('api_kpis')
+    .then(function (d) {
+      data = d;
+      draw();
+    })
+    .catch(function (e) {
+      clear(body).appendChild(msgBox('err', e.message));
+    });
+
+  const D = function (m) {
+    return data.whole[m];
+  };
+  const DRONE = 'var(--drone)',
+    MANUAL = 'var(--manual)';
+  const twoLines = function (get, detail) {
+    return [
+      {
+        key: 'manual',
+        label: 'Manual',
+        color: MANUAL,
+        val: function (p) {
+          return get(p.manual);
+        },
+        detail: function (p) {
+          return detail(p.manual);
+        }
+      },
+      {
+        key: 'drone',
+        label: 'Drone',
+        color: DRONE,
+        val: function (p) {
+          return get(p.drone);
+        },
+        detail: function (p) {
+          return detail(p.drone);
+        }
+      }
+    ];
+  };
+  const sprayDetail = function (m) {
+    return num(m.events, 0) + (m.events === 1 ? ' event' : ' events') + ', ' + num(m.spray_ha, 1) + ' ha sprayed';
+  };
+  const yieldDetail = function (m) {
+    return num(m.fields, 0) + (m.fields === 1 ? ' field' : ' fields') + ', ' + num(m.pluck_ha, 1) + ' ha plucked';
+  };
+  const tableCols = function (get, fmt) {
+    return [
+      {
+        head: 'Manual',
+        val: function (p) {
+          return get(p.manual);
+        },
+        fmt: fmt
+      },
+      {
+        head: 'Drone',
+        val: function (p) {
+          return get(p.drone);
+        },
+        fmt: fmt
+      }
+    ];
+  };
+
+  // ---- the three headline cards
+  function card(spec) {
+    const dv = spec.get(D('drone')),
+      mv = spec.get(D('manual')),
+      diff = kdPct(dv, mv);
+    let msg = 'Not enough records yet to compare the two methods.',
+      kind = 'neutral';
+    if (diff !== null) {
+      const a = Math.abs(diff);
+      if (a < 0.5) {
+        msg = spec.same;
+      } else {
+        msg = spec.say(num(a, a < 10 ? 1 : 0), diff < 0);
+        kind = diff < 0 === spec.lowerIsBetter ? 'good' : 'bad';
+      }
+    }
+    const val = function (label, v, cls) {
+      return h('div', { class: 'kd-val ' + cls }, h('span', null, h('i'), label), h('b', null, v === null ? '-' : spec.fmt(v)));
+    };
+    return h(
+      'div',
+      { class: 'kd-card' },
+      h('div', { class: 'kd-card-top' }, h('span', { class: 'kd-ico ' + spec.cls }, icon(spec.icon)), h('h2', null, spec.title)),
+      h('p', { class: 'kd-msg ' + kind }, msg),
+      h('div', { class: 'kd-vals' }, val('Drone', dv, 'drone'), val('Manual', mv, 'manual')),
+      h('p', { class: 'kd-unit' }, spec.unit),
+      h('p', { class: 'kd-base' }, spec.base())
+    );
+  }
+  const cards = function () {
+    const w = data.whole;
+    return h(
+      'div',
+      { class: 'kd-cards' },
+      card({
+        title: 'Cost',
+        icon: 'banknote',
+        cls: 'cost',
+        get: function (m) {
+          return m.cost;
+        },
+        fmt: kdRs,
+        lowerIsBetter: true,
+        unit: 'per hectare sprayed, each spray round (application and foliar material)',
+        same: 'The drone and spraying by hand cost about the same per hectare.',
+        say: function (p, less) {
+          return 'The drone costs ' + p + '% ' + (less ? 'less' : 'more') + ' per hectare than spraying by hand.';
+        },
+        base: function () {
+          return (
+            num(w.drone.events + w.manual.events, 0) +
+            ' spray events, ' +
+            num(w.drone.spray_ha + w.manual.spray_ha, 0) +
+            ' ha sprayed (each round counted)'
+          );
+        }
+      }),
+      card({
+        title: 'Labour',
+        icon: 'users',
+        cls: 'labour',
+        get: function (m) {
+          return m.mh;
+        },
+        fmt: kdHrs,
+        lowerIsBetter: true,
+        unit: 'man-hours per hectare sprayed, each spray round (drone: helpers only)',
+        same: 'The drone and spraying by hand need about the same labour per hectare.',
+        say: function (p, less) {
+          return 'The drone needs ' + p + '% ' + (less ? 'fewer' : 'more') + ' man-hours per hectare.';
+        },
+        base: function () {
+          return num(w.drone.man_hours + w.manual.man_hours, 0) + ' man-hours worked in all';
+        }
+      }),
+      card({
+        title: 'Yield',
+        icon: 'leaf',
+        cls: 'yield',
+        get: function (m) {
+          return m.yield_kg;
+        },
+        fmt: kdKg,
+        lowerIsBetter: false,
+        unit: 'green leaf per hectare plucked, each plucking round',
+        same: 'The drone sides and the manual sides gave about the same green leaf.',
+        say: function (p, less) {
+          return 'The drone sides gave ' + p + '% ' + (less ? 'less' : 'more') + ' green leaf than the manual sides of the same fields.';
+        },
+        base: function () {
+          return (
+            'From ' + num(data.pairs.length, 0) + ' field pairs, ' + num(w.drone.pluck_ha + w.manual.pluck_ha, 0) + ' ha plucked (each round counted)'
+          );
+        }
+      })
+    );
+  };
+
+  // ---- a period-size switch shared by every chart
+  function sizeBar() {
+    const bar = h('div', { class: 'seg kd-seg', role: 'tablist', 'aria-label': 'Period of each point' });
+    [
+      ['week', 'Week'],
+      ['month', 'Month'],
+      ['m2', '2 months'],
+      ['m3', '3 months']
+    ].forEach(function (t) {
+      bar.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            class: size === t[0] ? 'on' : '',
+            'aria-selected': size === t[0] ? 'true' : 'false',
+            onclick: function () {
+              size = t[0];
+              S.kdSize = size;
+              draw();
+            }
+          },
+          t[1]
+        )
+      );
+    });
+    return h(
+      'div',
+      { class: 'kd-sizebar' },
+      h(
+        'div',
+        null,
+        h('b', null, 'How the lines are drawn'),
+        h('p', null, 'Each point is the total of that period divided by the hectares in it. A period with no records is left empty.')
+      ),
+      bar
+    );
+  }
+
+  function section(num_, title, lead, kids) {
+    return h(
+      'section',
+      { class: 'kd-sec' },
+      h('div', { class: 'kd-sec-head' }, h('span', { class: 'kd-step' }, num_), h('div', null, h('h2', null, title), h('p', null, lead))),
+      kids
+    );
+  }
+  const chartBox = function (title, note, chart, legend) {
+    return h('div', { class: 'kd-chartbox' }, h('h3', null, title), note ? h('p', null, note) : null, legend || null, chart);
+  };
+
+  function costSection() {
+    const pts = data.grains[size];
+    const main = chartBox(
+      'Total cost per hectare',
+      'Application plus foliar material, in rupees per hectare sprayed.',
+      kdChart({
+        points: pts,
+        size: size,
+        series: twoLines(function (m) {
+          return m.cost;
+        }, sprayDetail),
+        fmt: kdRs,
+        label: 'Total cost per hectare, drone and manual'
+      }),
+      kdLegend([
+        { color: DRONE, label: 'Drone' },
+        { color: MANUAL, label: 'Manual' }
+      ])
+    );
+    const sub = h(
+      'div',
+      { class: 'kd-two' },
+      chartBox(
+        'Application cost',
+        'Manual: the crew pay. Drone: the drone charge, the helper and the fuel.',
+        kdChart({
+          points: pts,
+          size: size,
+          width: 440,
+          height: 220,
+          series: twoLines(function (m) {
+            return m.app;
+          }, sprayDetail),
+          fmt: kdRs,
+          label: 'Application cost per hectare'
+        })
+      ),
+      chartBox(
+        'Foliar material cost',
+        'The compounds sprayed, at the prices of the day.',
+        kdChart({
+          points: pts,
+          size: size,
+          width: 440,
+          height: 220,
+          series: twoLines(function (m) {
+            return m.mat;
+          }, sprayDetail),
+          fmt: kdRs,
+          label: 'Foliar material cost per hectare'
+        })
+      )
+    );
+    return section(
+      1,
+      'Cost',
+      'What one hectare costs to spray each time, drone against manual. The two smaller charts show where the difference comes from.',
+      [
+        main,
+        sub,
+        kdTable(
+          pts,
+          size,
+          tableCols(function (m) {
+            return m.cost;
+          }, kdRs).concat([
+            {
+              head: 'Manual: application',
+              val: function (p) {
+                return p.manual.app;
+              },
+              fmt: kdRs
+            },
+            {
+              head: 'Drone: application',
+              val: function (p) {
+                return p.drone.app;
+              },
+              fmt: kdRs
+            },
+            {
+              head: 'Manual: material',
+              val: function (p) {
+                return p.manual.mat;
+              },
+              fmt: kdRs
+            },
+            {
+              head: 'Drone: material',
+              val: function (p) {
+                return p.drone.mat;
+              },
+              fmt: kdRs
+            }
+          ])
+        )
+      ]
+    );
+  }
+  function labourSection() {
+    const pts = data.grains[size];
+    return section(2, 'Labour', 'How many man-hours it takes to spray one hectare. This is the measure of how much labour the drone releases.', [
+      chartBox(
+        'Man-hours per hectare',
+        'People in the crew times the hours they worked, per hectare sprayed. For the drone only the helpers count: the pilot comes with the hired drone.',
+        kdChart({
+          points: pts,
+          size: size,
+          series: twoLines(function (m) {
+            return m.mh;
+          }, sprayDetail),
+          fmt: kdHrs,
+          label: 'Man-hours per hectare, drone and manual'
+        }),
+        kdLegend([
+          { color: DRONE, label: 'Drone' },
+          { color: MANUAL, label: 'Manual' }
+        ])
+      ),
+      kdTable(
+        pts,
+        size,
+        tableCols(function (m) {
+          return m.mh;
+        }, kdHrs)
+      )
+    ]);
+  }
+  function yieldSection() {
+    const pts = data.grains[size];
+    const gap = function (p) {
+      return kdPct(p.drone.yield_kg, p.manual.yield_kg);
+    };
+    const gapChart = kdChart({
+      points: pts,
+      size: size,
+      height: 190,
+      series: [
+        {
+          key: 'gap',
+          label: 'Drone against manual',
+          color: 'var(--kd-gap)',
+          val: gap,
+          detail: function (p) {
+            return num(p.drone.fields, 0) + ' drone and ' + num(p.manual.fields, 0) + ' manual field parts';
+          }
+        }
+      ],
+      fmt: function (v) {
+        return (v > 0 ? '+' : '') + num(v, 1) + '%';
+      },
+      label: 'Yield of the drone side against the manual side, in percent',
+      empty: 'The gap needs both methods plucked in the same period.'
+    });
+    return section(
+      3,
+      'Yield',
+      'How much green leaf one hectare gives in a plucking round. Only the field pairs count, so both lines come from the same land.',
+      [
+        chartBox(
+          'Green leaf per hectare',
+          'Kilograms weighed divided by hectares plucked, drone part against manual part of the same fields.',
+          kdChart({
+            points: pts,
+            size: size,
+            series: twoLines(function (m) {
+              return m.yield_kg;
+            }, yieldDetail),
+            fmt: kdKg,
+            label: 'Green leaf per hectare, drone and manual'
+          }),
+          kdLegend([
+            { color: DRONE, label: 'Drone part' },
+            { color: MANUAL, label: 'Manual part' }
+          ])
+        ),
+        chartBox(
+          'The gap between them',
+          'Above zero the drone part gave more leaf; below zero, less. Both sides follow the same season, so it is the gap that matters.',
+          gapChart
+        ),
+        kdTable(
+          pts,
+          size,
+          tableCols(function (m) {
+            return m.yield_kg;
+          }, kdKg).concat([
+            {
+              head: 'Drone against manual',
+              val: gap,
+              fmt: function (v) {
+                return (v > 0 ? '+' : '') + num(v, 1) + '%';
+              }
+            }
+          ])
+        )
+      ]
+    );
+  }
+
+  // ---- the adoption simulator
+  function simulator() {
+    const w = data.whole,
+      c = { cD: w.drone.cost, cM: w.manual.cost, hD: w.drone.mh, hM: w.manual.mh, yD: w.drone.yield_kg, yM: w.manual.yield_kg };
+    const ready = Object.keys(c).every(function (k) {
+      return c[k] !== null;
+    });
+    const sim = (S.kdSim = S.kdSim || {
+      ha: 20,
+      months: 12,
+      q: data.sim.spray_rounds_per_month,
+      p: data.sim.pluck_rounds_per_month,
+      men: data.sim.pluck_men_per_ha,
+      hrs: data.sim.pluck_hours_per_day,
+      share: 50
+    });
+    const box = h('section', { class: 'kd-sec kd-simbox' });
+    box.appendChild(
+      h(
+        'div',
+        { class: 'kd-sec-head' },
+        h('span', { class: 'kd-step' }, 4),
+        h(
+          'div',
+          null,
+          h('h2', null, 'What if we used the drone?'),
+          h('p', null, 'Choose how much land and for how long, then slide from all by hand to all by drone. The figures are the ones measured above.')
+        )
+      )
+    );
+    if (!ready) {
+      box.appendChild(
+        h(
+          'div',
+          { class: 'kd-nodata' },
+          'The simulator needs spray records and plucking records of both methods on the field pairs. It will start working as soon as they are in.'
+        )
+      );
+      return box;
+    }
+    const inp = function (key, label, hint, o) {
+      const i = h('input', { type: 'number', inputmode: 'decimal', min: o.min, step: o.step, value: String(sim[key]), 'aria-label': label });
+      i.addEventListener('input', function () {
+        const v = Number(i.value);
+        if (i.value !== '' && isFinite(v) && v >= 0) {
+          sim[key] = v;
+          update();
+        }
+      });
+      return h('label', { class: 'kd-f' }, h('span', null, label), i, hint ? h('small', null, hint) : null);
+    };
+    const slider = h('input', {
+      type: 'range',
+      min: 0,
+      max: 100,
+      step: 1,
+      value: String(sim.share),
+      class: 'kd-range',
+      'aria-label': 'Share of the land sprayed by drone'
+    });
+    slider.addEventListener('input', function () {
+      sim.share = Number(slider.value);
+      update();
+    });
+    const shareText = h('b', { class: 'kd-sharetxt' });
+    const hero = h('div', { class: 'kd-hero' }),
+      figs = h('div', { class: 'kd-figs' }),
+      chartHost = h('div'),
+      legendHost = h('div');
+    const calc = function (share) {
+      const s = share / 100,
+        A = sim.ha,
+        T = sim.months,
+        q = sim.q,
+        p = sim.p,
+        u = sim.men * sim.hrs;
+      const leaf = A * T * p * (s * c.yD + (1 - s) * c.yM);
+      return {
+        cost: A * T * q * (s * c.cD + (1 - s) * c.cM),
+        hours: A * T * q * (s * c.hD + (1 - s) * c.hM),
+        leaf: leaf,
+        value: leaf * data.sim.leaf_price,
+        saved: A * T * q * s * (c.hM - c.hD),
+        pluckHa: u > 0 && p > 0 ? (A * s * q * (c.hM - c.hD)) / (u * p) : 0,
+        droneHa: A * s
+      };
+    };
+    const delta = function (v, v0, lowerBetter, fmt) {
+      if (!(v0 > 0)) return h('span', { class: 'kd-d' }, '');
+      const d = ((v - v0) / v0) * 100;
+      if (Math.abs(d) < 0.05) return h('span', { class: 'kd-d same' }, 'same as all by hand');
+      const good = d < 0 === lowerBetter;
+      return h('span', { class: 'kd-d ' + (good ? 'good' : 'bad') }, (d < 0 ? '' : '+') + num(d, 1) + '% against all by hand');
+    };
+    const update = function () {
+      const now = calc(sim.share),
+        zero = calc(0);
+      shareText.textContent = num(sim.share, 0) + '% of the land by drone (' + num(now.droneHa, 1) + ' of ' + num(sim.ha, 1) + ' ha)';
+      clear(hero);
+      if (sim.share === 0) {
+        hero.appendChild(
+          h(
+            'div',
+            { class: 'kd-herotxt' },
+            h('p', { class: 'kd-herolead' }, 'Slide towards the drone to see what it frees.'),
+            h(
+              'p',
+              null,
+              'At the left end everything is sprayed by hand, so nothing is saved. This is the starting point the other figures are compared with.'
+            )
+          )
+        );
+      } else if (now.saved >= 0) {
+        hero.appendChild(
+          h(
+            'div',
+            { class: 'kd-herotxt' },
+            h(
+              'p',
+              { class: 'kd-herolead' },
+              h('b', null, num(now.pluckHa, 1) + ' ha'),
+              ' of tea could be plucked on time with the labour the drone saves.'
+            ),
+            h(
+              'p',
+              null,
+              'Spraying ' +
+                num(now.droneHa, 1) +
+                ' ha by drone ' +
+                num(sim.q * sim.months, 0) +
+                ' times saves ' +
+                num(now.saved, 0) +
+                ' man-hours. Hand-plucking one hectare once takes ' +
+                num(sim.men * sim.hrs, 0) +
+                ' man-hours (' +
+                num(sim.men, 0) +
+                ' people for ' +
+                num(sim.hrs, 0) +
+                ' hours), and ' +
+                num(sim.p, 0) +
+                ' rounds a month are the aim.'
+            )
+          )
+        );
+      } else {
+        hero.appendChild(
+          h(
+            'div',
+            { class: 'kd-herotxt' },
+            h(
+              'p',
+              { class: 'kd-herolead' },
+              'On these figures the drone uses ',
+              h('b', null, num(-now.saved, 0) + ' more man-hours'),
+              ' than spraying by hand.'
+            ),
+            h('p', null, 'So it frees no labour for plucking.')
+          )
+        );
+      }
+      clear(figs);
+      [
+        ['Cost of spraying', kdRs(now.cost), delta(now.cost, zero.cost, true), 'cost'],
+        ['Man-hours of spraying', num(now.hours, 0) + ' h', delta(now.hours, zero.hours, true), 'labour'],
+        ['Green leaf plucked', num(now.leaf, 0) + ' kg', delta(now.leaf, zero.leaf, false), 'leaf']
+      ].forEach(function (f) {
+        figs.appendChild(h('div', { class: 'kd-fig ' + f[3] }, h('span', null, f[0]), h('b', null, f[1]), f[2]));
+      });
+      figs.appendChild(
+        h('p', { class: 'kd-leafval' }, 'The leaf is worth about ' + kdRs(now.value) + ' (' + num(data.sim.leaf_price, 0) + ' Rs per kg).')
+      );
+      // the chart: each line as a percentage of all by hand, against the share of land by drone
+      const idx = function (key) {
+        const base = calc(0)[key];
+        return base > 0
+          ? function (s) {
+              return (calc(s)[key] / base) * 100;
+            }
+          : function () {
+              return null;
+            };
+      };
+      const lines = [
+        { key: 'cost', label: 'Cost', color: 'var(--kd-cost)', f: idx('cost') },
+        { key: 'hours', label: 'Labour', color: 'var(--kd-labour)', f: idx('hours') },
+        { key: 'leaf', label: 'Green leaf', color: 'var(--kd-leaf)', f: idx('leaf') }
+      ];
+      clear(chartHost).appendChild(simChart(lines, sim.share));
+      clear(legendHost).appendChild(
+        h(
+          'div',
+          { class: 'kd-legend big' },
+          lines.map(function (l) {
+            const v = l.f(sim.share);
+            return h(
+              'span',
+              null,
+              h('i', { style: 'background:' + l.color }),
+              l.label + ': ',
+              h('b', null, v === null ? '-' : num(v, 0) + '%'),
+              ' of all by hand'
+            );
+          })
+        )
+      );
+    };
+    const settings = h(
+      'div',
+      { class: 'kd-inputs' },
+      inp('ha', 'Land to spray (ha)', '', { min: 0, step: 1 }),
+      inp('months', 'Time to watch (months)', '', { min: 1, step: 1 }),
+      inp('q', 'Spray rounds a month', 'The foliar plan sprays each field once a month', { min: 0, step: 0.5 }),
+      inp('p', 'Plucking rounds a month', 'Four is the ideal', { min: 0, step: 0.5 })
+    );
+    const norm = h(
+      'details',
+      { class: 'kd-more' },
+      h('summary', null, 'Plucking labour assumption'),
+      h(
+        'div',
+        { class: 'kd-inputs two' },
+        inp('men', 'People to pluck one hectare', 'The estate norm', { min: 0, step: 1 }),
+        inp('hrs', 'Hours in a working day', '', { min: 0, step: 1 })
+      ),
+      h(
+        'p',
+        { class: 'kd-note' },
+        'The plucking labour is a norm, not a measurement: the estate counts 8 people for one 8-hour day, which is 64 man-hours to pluck one hectare once.'
+      )
+    );
+    box.appendChild(settings);
+    box.appendChild(norm);
+    box.appendChild(
+      h(
+        'div',
+        { class: 'kd-slider' },
+        h('div', { class: 'kd-ends' }, h('span', null, 'All by hand'), shareText, h('span', null, 'All by drone')),
+        slider
+      )
+    );
+    box.appendChild(hero);
+    box.appendChild(figs);
+    box.appendChild(
+      chartBox(
+        'All three at once',
+        'Each line shows how the total changes as more of the land is sprayed by drone, as a percentage of spraying everything by hand. Lines below 100% mean less.',
+        chartHost,
+        legendHost
+      )
+    );
+    box.appendChild(
+      h(
+        'details',
+        { class: 'kd-more' },
+        h('summary', null, 'How these are worked out'),
+        h(
+          'ul',
+          { class: 'kd-how' },
+          h('li', null, 'Cost = land x months x spray rounds a month x (share by drone x drone cost per ha + share by hand x manual cost per ha).'),
+          h('li', null, 'Man-hours are worked out the same way from the man-hours per hectare.'),
+          h('li', null, 'Green leaf = land x months x plucking rounds a month x the leaf per hectare of each method, mixed by the same share.'),
+          h(
+            'li',
+            null,
+            'Land that can be plucked = man-hours saved by the drone divided by the man-hours it takes to pluck one hectare for all the plucking rounds of the period.'
+          ),
+          h('li', null, 'The per-hectare figures are the whole-period values at the top of this page.')
+        )
+      )
+    );
+    update();
+    return box;
+  }
+  /** The simulator chart: the share of land by drone along the bottom, each total as a percentage of all by hand up the side, and a marker at the slider. */
+  function simChart(lines, share) {
+    const W = 720,
+      H = 280,
+      L = 52,
+      R = 18,
+      T = 16,
+      B = 34,
+      iw = W - L - R,
+      ih = H - T - B;
+    const all = [];
+    lines.forEach(function (l) {
+      [0, 100].forEach(function (s) {
+        const v = l.f(s);
+        if (v !== null) all.push(v);
+      });
+    });
+    if (!all.length) return h('div', { class: 'kd-nodata' }, 'Nothing to draw yet.');
+    const ticks = kdTicks(Math.min(100, Math.min.apply(null, all)) * 0.95, Math.max(100, Math.max.apply(null, all)) * 1.02),
+      lo = ticks[0],
+      hi = ticks[ticks.length - 1];
+    const x = function (s) {
+        return L + (s / 100) * iw;
+      },
+      y = function (v) {
+        return T + ih - ((v - lo) / (hi - lo)) * ih;
+      };
+    const svg = svgEl('svg', {
+      viewBox: '0 0 ' + W + ' ' + H,
+      class: 'kd-svg',
+      role: 'img',
+      'aria-label': 'Cost, labour and green leaf against the share of land sprayed by drone'
+    });
+    ticks.forEach(function (t) {
+      svg.appendChild(svgEl('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), class: 'kd-grid' + (t === 100 ? ' zero' : '') }));
+      svg.appendChild(svgEl('text', { x: L - 8, y: y(t) + 4, class: 'kd-ytick', 'text-anchor': 'end' }, num(t, 0) + '%'));
+    });
+    [0, 25, 50, 75, 100].forEach(function (s) {
+      svg.appendChild(
+        svgEl(
+          'text',
+          { x: x(s), y: H - 10, class: 'kd-xtick', 'text-anchor': s === 0 ? 'start' : s === 100 ? 'end' : 'middle' },
+          s === 0 ? 'all by hand' : s === 100 ? 'all by drone' : s + '%'
+        )
+      );
+    });
+    svg.appendChild(svgEl('line', { x1: x(share), x2: x(share), y1: T, y2: T + ih, class: 'kd-marker' }));
+    lines.forEach(function (l) {
+      const a = l.f(0),
+        b = l.f(100);
+      if (a === null || b === null) return;
+      svg.appendChild(svgEl('path', { d: 'M' + x(0) + ' ' + y(a) + 'L' + x(100) + ' ' + y(b), class: 'kd-line', style: 'stroke:' + l.color }));
+      svg.appendChild(svgEl('circle', { cx: x(share), cy: y(l.f(share)), r: 6, class: 'kd-dot', style: 'stroke:var(--surface);fill:' + l.color }));
+    });
+    return h('div', { class: 'kd-chart' }, svg);
+  }
+
+  function notes() {
+    const list = [];
+    if (data.notes.length)
+      data.notes.slice(0, 6).forEach(function (n) {
+        list.push(h('li', null, n));
+      });
+    if (data.whole.drone.estimated)
+      list.push(
+        h('li', null, 'On some drone days the officer did not say how many helpers went or how far the vehicle drove, so the usual values were used.')
+      );
+    return h(
+      'section',
+      { class: 'kd-foot' },
+      h(
+        'details',
+        { class: 'kd-more' },
+        h('summary', null, 'How the numbers are worked out'),
+        h(
+          'ul',
+          { class: 'kd-how' },
+          h(
+            'li',
+            null,
+            'Cost: the crew pay (manual) or the drone charge, the helper and the fuel (drone), plus the foliar compounds at the prices of the day. Rates apply from the day they start, so changing a wage or a price never alters the past.'
+          ),
+          h(
+            'li',
+            null,
+            'Labour: the number of people in a crew times the hours it worked. For the drone only the estate helpers are counted, because the pilot comes with the hired drone.'
+          ),
+          h(
+            'li',
+            null,
+            'Yield: the green leaf weighed divided by the hectares plucked, for the ' +
+              num(data.pairs.length, 0) +
+              ' fields whose drone part and manual part are each at least ' +
+              num(data.pair_min_ha, 0) +
+              ' ha.'
+          ),
+          h(
+            'li',
+            null,
+            'A figure is always a total over a total, never an average of averages. A period without records of a method is left empty, not shown as zero.'
+          )
+        )
+      ),
+      list.length
+        ? h('details', { class: 'kd-more' }, h('summary', null, 'Notes about the data (' + list.length + ')'), h('ul', { class: 'kd-how' }, list))
+        : null
+    );
+  }
+
+  function draw() {
+    clear(body);
+    if (!data.from) {
+      body.appendChild(
+        emptyState('There are no spray or plucking records yet. The dashboard fills in as soon as the first ones are entered.', 'trend')
+      );
+      return;
+    }
+    body.appendChild(
+      h(
+        'p',
+        { class: 'kd-span' },
+        'Drone and manual spraying compared from ' +
+          fullDate(data.from) +
+          ' to ' +
+          fullDate(data.to) +
+          '. These are the figures for the whole period.'
+      )
+    );
+    body.appendChild(cards());
+    body.appendChild(sizeBar());
+    body.appendChild(costSection());
+    body.appendChild(labourSection());
+    body.appendChild(yieldSection());
+    body.appendChild(simulator());
+    body.appendChild(notes());
   }
 };
 </script>

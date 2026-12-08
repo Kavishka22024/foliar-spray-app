@@ -810,9 +810,9 @@ const TASKS = [
   {
     id: 'monitor.daily',
     group: 'Monitoring',
-    label: 'Operation details',
+    label: 'Dashboard',
     wholeEstate: true,
-    desc: 'What happened in the foliar spraying on a chosen day, week or month: fields sprayed, area, cost and cost per hectare of each method, then the same area all by hand, as it happened and all by drone, with the workers needed and the green leaf capacity of the workers freed. It uses wages and prices of the whole estate, so only a role that can see every field can have it.'
+    desc: 'The research dashboard: cost, labour and yield of drone against manual spraying over time, and a simulator of what using the drone on a chosen area would mean. It uses wages and prices of the whole estate, so only a role that can see every field can have it.'
   },
   { id: 'records.manage', group: 'Administration', label: 'Records', desc: 'See every spray and plucking record; edit or void any of them.' },
   {
@@ -4204,6 +4204,242 @@ function api_homeSummary(token) {
       divisions: divisions,
       pluck_today: leaf,
       spray_today: spray
+    };
+  });
+}
+
+// ---- Kpis.gs
+/** The KPI DASHBOARD (the research methodology, RESEARCH_METHODOLOGY_DRAFT.md sections 7.0 to 7.5).
+ *
+ *  Three measures, drone against manual, all calculated the same way: the SUM of a quantity over the records of one method in a period / the SUM of the hectares of the same records.
+ *  A total over a total, never an average of averages, so a bigger week or month weighs more. A period with no records of a method is a gap (null), not 0.
+ *    COST    = (application cost + foliar material cost) / ha sprayed         LKR per ha per spray round       (every spray event on the estate)
+ *    LABOUR  = man hours / ha sprayed                                          man hours per ha per spray round (manual: men x hours; drone: the HELPERS x hours, the pilot is hired)
+ *    YIELD   = kg of green leaf / ha plucked                                   kg per ha per plucking round     (the PAIRS only: mixed fields whose drone part AND manual part are each at least PAIR_MIN_HA)
+ *  The spray measures come from the daily cost model (DayCosts.gs dayCosts_, the `actual` scenario of each day), so the pay rule, the drone charge, the helper wage, the fuel and the
+ *  compound prices are exactly those of the day they were incurred (dated parameters).
+ *  One call returns every period size (week, month, 2 months, 3 months) and the whole period, so the screen switches between them without asking again. */
+
+/** A mixed field is a PAIR (drone part against manual part of the same land) for the yield comparison when each part has at least this many hectares (a smaller part gives a weight too small to trust). */
+const PAIR_MIN_HA = 1;
+
+/** The man hours the estate's own norm needs to pluck one hectare once (8 men for an 8 hour day): the default of the simulator, which can change both. */
+const PLUCK_NORM_MEN_PER_HA = 8;
+const PLUCK_NORM_HOURS_PER_DAY = 8;
+
+/** The fields that are pairs: {field_id: {label, drone_ha, manual_ha}}. */
+function kpiPairs_() {
+  const out = {};
+  const idx = fieldIndex_();
+  Object.keys(idx).forEach(function (id) {
+    const f = idx[id],
+      area = Number(f.area_ha) || 0,
+      drone = Number(f.drone_ha) || 0,
+      manual = Math.round((area - drone) * 1000) / 1000;
+    if (f.active && drone >= PAIR_MIN_HA - 1e-9 && manual >= PAIR_MIN_HA - 1e-9)
+      out[id] = { field_id: id, label: fieldLabel_(f), drone_ha: round_(drone, 3), manual_ha: round_(manual, 3) };
+  });
+  return out;
+}
+
+/** The first day of the period that holds `date` for a period size. Weeks run Monday to Sunday; months are calendar months; "2 months" and "3 months" are blocks of calendar months counted from `anchor` (the first month with data). */
+function kpiBucket_(size, date, anchor) {
+  if (size === 'week') {
+    const dow = (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    const from = addDays_(date, -dow);
+    return { from: from, to: addDays_(from, 6) };
+  }
+  const n = size === 'm2' ? 2 : size === 'm3' ? 3 : 1;
+  const ym = function (d) {
+    return Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1;
+  };
+  const start = ym(anchor) + Math.floor((ym(date) - ym(anchor)) / n) * n;
+  const first = function (m) {
+    return Math.floor(m / 12) + '-' + String((m % 12) + 1).padStart(2, '0') + '-01';
+  };
+  return { from: first(start), to: addDays_(first(start + n), -1) };
+}
+
+/** An empty sums record for one method in one period. */
+function kpiBlank_() {
+  return {
+    spray_ha: 0,
+    events: 0,
+    days: 0,
+    app: 0,
+    mat: 0,
+    mh: 0,
+    estimated: false, // a drone day that used the usual helpers or km (the officer did not say)
+    kg: 0,
+    pluck_ha: 0,
+    fields: {}
+  };
+}
+/** The measures of a sums record (null where there is nothing to divide by). */
+function kpiMeasures_(s) {
+  const per = function (a, b) {
+    return b > 0 ? round_(a / b, 2) : null;
+  };
+  return {
+    spray_ha: round_(s.spray_ha, 3),
+    events: s.events,
+    days: s.days,
+    estimated: s.estimated,
+    cost: per(s.app + s.mat, s.spray_ha),
+    app: per(s.app, s.spray_ha),
+    mat: per(s.mat, s.spray_ha),
+    mh: per(s.mh, s.spray_ha),
+    man_hours: round_(s.mh, 2),
+    total_cost: round_(s.app + s.mat, 2),
+    pluck_ha: round_(s.pluck_ha, 3),
+    kg: round_(s.kg, 1),
+    yield_kg: per(s.kg, s.pluck_ha),
+    fields: Object.keys(s.fields).length
+  };
+}
+
+/** The dashboard: every KPI of both methods for the whole period and for each period size. q = {} (no input). */
+function api_kpis(token) {
+  return wrap_(function () {
+    authz_(token, ['monitor.daily']);
+    const today = todayStr_();
+    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+      return e.status === 'Active' && isDate_(e.date) && e.date <= today;
+    });
+    const pairs = kpiPairs_();
+    const leaf = dbAll_(SHEETS.LEAF).filter(function (r) {
+      return (
+        r.status === 'Active' &&
+        isDate_(r.date) &&
+        r.date <= today &&
+        pairs[r.field_id] &&
+        (r.method === 'Drone' || r.method === 'Manual') &&
+        Number(r.area_ha) > 0
+      );
+    });
+
+    // ---- one record per day and method, with its sums
+    const days = {}; // date -> {Drone: sums, Manual: sums}
+    const get = function (date) {
+      return days[date] || (days[date] = { Drone: kpiBlank_(), Manual: kpiBlank_() });
+    };
+    const notes = [];
+    const mdays = manualDays_(events);
+    const dates = [];
+    events.forEach(function (e) {
+      if (dates.indexOf(e.date) < 0) dates.push(e.date);
+    });
+    dates.sort();
+    dates.forEach(function (d) {
+      const dc = dayCosts_(d, events, mdays),
+        a = dc.scenarios[0],
+        f = dc.facts,
+        row = get(d);
+      dc.warnings.forEach(function (w) {
+        if (notes.indexOf(w) < 0) notes.push(w);
+      });
+      const appOf = function (m) {
+        return a.parts
+          .filter(function (x) {
+            return x.method === m;
+          })
+          .reduce(function (t, x) {
+            return t + x.amount;
+          }, 0);
+      };
+      if (f.manual_ha > 0) {
+        const s = row.Manual;
+        s.spray_ha += f.manual_ha;
+        s.events += f.manual_events;
+        s.days++;
+        s.app += appOf('Manual');
+        s.mat += f.material_manual;
+        s.mh += a.manual_hours || 0;
+      }
+      if (f.drone_ha > 0) {
+        const s = row.Drone;
+        s.spray_ha += f.drone_ha;
+        s.events += f.drone_events;
+        s.days++;
+        s.app += appOf('Drone');
+        s.mat += f.material_drone;
+        s.mh += a.helper_hours || 0;
+        if (dc.drone_day && (dc.drone_day.km_estimated || dc.drone_day.workers_estimated)) s.estimated = true;
+      }
+    });
+    leaf.forEach(function (r) {
+      const s = get(r.date)[r.method];
+      s.kg += Number(r.kg) || 0;
+      s.pluck_ha += Number(r.area_ha) || 0;
+      s.fields[r.field_id] = true;
+    });
+
+    // ---- add the days into periods
+    const all = Object.keys(days).sort();
+    const add = function (into, from) {
+      into.spray_ha += from.spray_ha;
+      into.events += from.events;
+      into.days += from.days;
+      into.app += from.app;
+      into.mat += from.mat;
+      into.mh += from.mh;
+      into.estimated = into.estimated || from.estimated;
+      into.kg += from.kg;
+      into.pluck_ha += from.pluck_ha;
+      Object.keys(from.fields).forEach(function (k) {
+        into.fields[k] = true;
+      });
+    };
+    const whole = { Drone: kpiBlank_(), Manual: kpiBlank_() };
+    all.forEach(function (d) {
+      add(whole.Drone, days[d].Drone);
+      add(whole.Manual, days[d].Manual);
+    });
+    const first = all[0] || today;
+    const grains = {};
+    ['week', 'month', 'm2', 'm3'].forEach(function (size) {
+      // every period from the first one with data to the one that holds today (a period with no records is a gap, not a missing point)
+      const list = [],
+        byFrom = {};
+      let cur = kpiBucket_(size, first, first);
+      const last = kpiBucket_(size, today, first);
+      let guard = 0;
+      while (cur.from <= last.from && guard++ < 400) {
+        const b = { from: cur.from, to: cur.to > today ? today : cur.to, partial: cur.to > today, Drone: kpiBlank_(), Manual: kpiBlank_() };
+        byFrom[cur.from] = b;
+        list.push(b);
+        cur = kpiBucket_(size, addDays_(cur.to, 1), first);
+      }
+      all.forEach(function (d) {
+        const b = byFrom[kpiBucket_(size, d, first).from];
+        add(b.Drone, days[d].Drone);
+        add(b.Manual, days[d].Manual);
+      });
+      grains[size] = list.map(function (b) {
+        return { from: b.from, to: b.to, partial: b.partial, drone: kpiMeasures_(b.Drone), manual: kpiMeasures_(b.Manual) };
+      });
+    });
+
+    const p = getParams_(today);
+    const leafPrice = (Number(p.mt_outturn) || 0) * (Number(p.nsa_per_kg) || 0);
+    return {
+      today: today,
+      from: all[0] || null,
+      to: all.length ? all[all.length - 1] : null,
+      pair_min_ha: PAIR_MIN_HA,
+      pairs: Object.keys(pairs).map(function (k) {
+        return pairs[k];
+      }),
+      whole: { drone: kpiMeasures_(whole.Drone), manual: kpiMeasures_(whole.Manual) },
+      grains: grains,
+      sim: {
+        leaf_price: round_(leafPrice, 2),
+        pluck_men_per_ha: PLUCK_NORM_MEN_PER_HA,
+        pluck_hours_per_day: PLUCK_NORM_HOURS_PER_DAY,
+        spray_rounds_per_month: 1,
+        pluck_rounds_per_month: 4
+      },
+      notes: notes
     };
   });
 }
