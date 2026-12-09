@@ -1773,7 +1773,30 @@ function checkMaterial() {
     return t;
   };
   const show = function (label, t) {
-    return label + ': ' + t.n + ' events; compound by compound ' + t.withMix + ' (zinc ' + t.Zinc + ', epsom ' + t['Epsom salt'] + ', wuxal ' + t.Wuxal + ', urea ' + t.Urea + ', t65 ' + t.T65 + ', all four ' + t.all4 + '); one total kg only (priced as zinc) ' + t.oneTotal + ' = ' + Math.round(t.kgOneTotal) + ' kg';
+    return (
+      label +
+      ': ' +
+      t.n +
+      ' events; compound by compound ' +
+      t.withMix +
+      ' (zinc ' +
+      t.Zinc +
+      ', epsom ' +
+      t['Epsom salt'] +
+      ', wuxal ' +
+      t.Wuxal +
+      ', urea ' +
+      t.Urea +
+      ', t65 ' +
+      t.T65 +
+      ', all four ' +
+      t.all4 +
+      '); one total kg only (priced as zinc) ' +
+      t.oneTotal +
+      ' = ' +
+      Math.round(t.kgOneTotal) +
+      ' kg'
+    );
   };
   const out = [show('ALL', tally(ev))];
   ['Drone', 'Manual'].forEach(function (m) {
