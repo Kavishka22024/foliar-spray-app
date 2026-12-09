@@ -18441,123 +18441,233 @@ VIEWS['monitor.day'] = function (root) {
       timeZone: 'UTC'
     });
   };
-  /** The picture: header, estate total of both methods, then one block per method (division totals, the fields sprayed in each division). */
+  /** The picture of the day: the whole Daily results screen with every drop-down open (plucked, sprayed, the cost cards) but without the "How it adds up" workings. */
   const sprayPicture = function (d) {
-    const W = 1080,
-      M = 40,
-      COLS = 3,
-      GAP = 12,
-      CW = Math.floor((W - 2 * M - (COLS - 1) * GAP) / COLS);
-    const methods = [
-      { name: 'Drone', g: d.spray.drone, c: '#1a6aa6', soft: '#e2effa' },
-      { name: 'Manual', g: d.spray.manual, c: '#b2601a', soft: '#fbecdb' }
-    ];
-    // height first
-    let H = 150 + 24 + 150 + 24; // header, estate totals
-    methods.forEach(function (m) {
-      H += 64 + 14; // method bar
-      if (!m.g.field_count) H += 70;
-      m.g.divisions.forEach(function (dv0) {
-        H += 54 + 10 + Math.ceil(dv0.fields.length / COLS) * 52 + 18;
-      });
-      H += 18;
-    });
-    H += 60; // footer
+    const W = 1200,
+      M = 36,
+      GAP = 18,
+      CARD = (W - 2 * M - GAP) / 2,
+      PAD = 18,
+      INNER = CARD - 2 * PAD,
+      FG = 10,
+      FW = (INNER - FG) / 2;
+    const COL = { Drone: { c: '#1a6aa6', soft: '#e2effa' }, Manual: { c: '#b2601a', soft: '#fbecdb' } };
+    const INK = '#15231b',
+      MUTE = '#5b6b62';
+    const f1 = function (v, n) {
+      return (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: n, maximumFractionDigits: n });
+    };
+    const rs = function (v) {
+      return v === null || v === undefined ? '-' : 'Rs ' + f1(v, 0);
+    };
+    const wordFields = function (n) {
+      return n + (n === 1 ? ' field' : ' fields');
+    };
+    // the drawing: paint = false only measures (every function returns the height it takes)
     const cv = document.createElement('canvas');
     cv.width = W;
-    cv.height = H;
-    const x = cv.getContext('2d');
+    cv.height = 20;
+    let x = cv.getContext('2d'),
+      paint = false;
     const text = function (s, px, py, size, weight, color, align, maxW) {
+      if (!paint) return;
       let sz = size;
       x.textAlign = align || 'left';
       x.textBaseline = 'middle';
       x.fillStyle = color;
       x.font = weight + ' ' + sz + 'px ' + SHEET_FONT;
-      while (maxW && x.measureText(s).width > maxW && sz > 12) {
+      while (maxW && x.measureText(s).width > maxW && sz > 11) {
         sz -= 1;
         x.font = weight + ' ' + sz + 'px ' + SHEET_FONT;
       }
       x.fillText(s, px, py);
     };
-    const round = function (rx, ry, rw, rh, r, fill) {
+    const box = function (bx, by, bw, bh, r, fill, line) {
+      if (!paint) return;
       x.beginPath();
-      x.moveTo(rx + r, ry);
-      x.arcTo(rx + rw, ry, rx + rw, ry + rh, r);
-      x.arcTo(rx + rw, ry + rh, rx, ry + rh, r);
-      x.arcTo(rx, ry + rh, rx, ry, r);
-      x.arcTo(rx, ry, rx + rw, ry, r);
+      x.moveTo(bx + r, by);
+      x.arcTo(bx + bw, by, bx + bw, by + bh, r);
+      x.arcTo(bx + bw, by + bh, bx, by + bh, r);
+      x.arcTo(bx, by + bh, bx, by, r);
+      x.arcTo(bx, by, bx + bw, by, r);
       x.closePath();
       x.fillStyle = fill;
       x.fill();
-    };
-    const f2 = function (v) {
-      return (Number(v) || 0).toFixed(2);
-    };
-    const fieldsWord = function (n) {
-      return n + (n === 1 ? ' field' : ' fields');
-    };
-    x.fillStyle = '#f3f6f4';
-    x.fillRect(0, 0, W, H);
-    // header
-    x.fillStyle = '#14532d';
-    x.fillRect(0, 0, W, 150);
-    text(S.me && S.me.estate ? S.me.estate : 'Foliar spray', M, 48, 40, 800, '#ffffff', 'left', W - 2 * M);
-    text('Foliar spray: fields sprayed', M, 92, 28, 600, '#bfe3cc', 'left', W - 2 * M);
-    text(sheetLong(d.date), M, 126, 26, 600, '#ffffff', 'left', W - 2 * M);
-    let y = 150 + 24;
-    // estate total, the two methods side by side
-    const half = (W - 2 * M - GAP) / 2;
-    methods.forEach(function (m, i) {
-      const bx = M + i * (half + GAP);
-      round(bx, y, half, 150, 18, m.soft);
-      x.fillStyle = m.c;
-      x.fillRect(bx, y + 18, 8, 114);
-      text(m.name.toUpperCase(), bx + 28, y + 32, 26, 800, m.c, 'left');
-      text('Entire estate', bx + half - 24, y + 32, 22, 600, '#4b5b52', 'right');
-      text(String(m.g.field_count), bx + 28, y + 90, 58, 800, '#15231b', 'left');
-      text(m.g.field_count === 1 ? 'field sprayed' : 'fields sprayed', bx + 28, y + 128, 22, 600, '#4b5b52', 'left');
-      text(f2(m.g.ha), bx + half / 2 + 20, y + 90, 58, 800, '#15231b', 'left');
-      text('hectares', bx + half / 2 + 20, y + 128, 22, 600, '#4b5b52', 'left');
-    });
-    y += 150 + 24;
-    methods.forEach(function (m) {
-      round(M, y, W - 2 * M, 64, 16, m.c);
-      text(m.name.toUpperCase() + ' SPRAYING', M + 24, y + 32, 28, 800, '#ffffff', 'left');
-      text(fieldsWord(m.g.field_count) + '  |  ' + f2(m.g.ha) + ' ha', W - M - 24, y + 32, 26, 700, '#ffffff', 'right');
-      y += 64 + 14;
-      if (!m.g.field_count) {
-        round(M, y, W - 2 * M, 56, 14, '#ffffff');
-        text('No spraying by ' + m.name.toLowerCase() + ' this day', W / 2, y + 28, 24, 600, '#6b7b72', 'center');
-        y += 70;
+      if (line) {
+        x.strokeStyle = line;
+        x.lineWidth = 2;
+        x.stroke();
       }
-      m.g.divisions.forEach(function (dv0) {
-        round(M, y, W - 2 * M, 54, 14, m.soft);
-        text(dv0.name, M + 20, y + 27, 28, 800, '#15231b', 'left', 520);
-        text(fieldsWord(dv0.field_count) + '  |  ' + f2(dv0.ha) + ' ha', W - M - 20, y + 27, 26, 800, m.c, 'right');
-        y += 54 + 10;
-        dv0.fields.forEach(function (f, i) {
-          const cx = M + (i % COLS) * (CW + GAP),
-            cy = y + Math.floor(i / COLS) * 52;
-          round(cx, cy, CW, 44, 12, '#ffffff');
-          x.fillStyle = m.c;
-          x.fillRect(cx, cy + 10, 5, 24);
-          text(f.label, cx + 16, cy + 22, 22, 700, '#15231b', 'left', CW - 110);
-          text(f2(f.ha) + ' ha', cx + CW - 12, cy + 22, 22, 700, m.c, 'right');
+    };
+    const bar = function (bx, by, bw, bh, color) {
+      if (paint) {
+        x.fillStyle = color;
+        x.fillRect(bx, by, bw, bh);
+      }
+    };
+    /** A card of a method: coloured top edge, the method's name, then what bodyFn(top, draw) draws. hh is its height (both cards of a row have the same). */
+    const card = function (cx, cy, m, bodyFn, hh) {
+      box(cx, cy, CARD, hh, 18, COL[m].c);
+      box(cx, cy + 7, CARD, hh - 7, 18, '#ffffff', '#dbe4de');
+      bar(cx + PAD, cy + 29, 12, 12, COL[m].c);
+      text(m, cx + PAD + 22, cy + 36, 26, 800, COL[m].c, 'left');
+      bodyFn(cy + 58, true);
+    };
+    const none = function (cx, top, m, msg, draw) {
+      if (draw) {
+        box(cx + PAD, top, INNER, 64, 14, '#f3f6f4');
+        text(msg, cx + CARD / 2, top + 32, 22, 600, MUTE, 'center', INNER - 20);
+      }
+      return 64;
+    };
+    /** Plucked (withKg) or sprayed: the estate tile, then every division opened with all its field cards. */
+    const groupBody = function (cx, m, g, withKg, unit) {
+      return function (top, draw) {
+        if (!g.field_count) return none(cx, top, m, 'No ' + unit + ' by ' + m.toLowerCase() + ' this day', draw);
+        let y = top;
+        const tileH = withKg ? 150 : 110;
+        if (draw) {
+          box(cx + PAD, y, INNER, tileH, 14, '#f3f6f4');
+          text('Entire estate', cx + PAD + 16, y + 24, 20, 700, MUTE, 'left');
+          text(String(g.field_count), cx + PAD + 16, y + 66, 44, 800, INK, 'left');
+          text(g.field_count === 1 ? 'field' : 'fields', cx + PAD + 16, y + (withKg ? 98 : 96), 18, 600, MUTE, 'left');
+          text(f1(g.ha, 2), cx + PAD + INNER * 0.32, y + 66, 44, 800, INK, 'left');
+          text('ha', cx + PAD + INNER * 0.32, y + (withKg ? 98 : 96), 18, 600, MUTE, 'left');
+          if (withKg) {
+            text(f1(g.yield_kg, 1), cx + PAD + INNER * 0.62, y + 66, 44, 800, COL[m].c, 'left');
+            text('kg per ha', cx + PAD + INNER * 0.62, y + 98, 18, 600, MUTE, 'left');
+            text(f1(g.kg, 0) + ' kg green leaf', cx + PAD + 16, y + 130, 20, 700, INK, 'left');
+          }
+        }
+        y += tileH + 12;
+        g.divisions.forEach(function (dv0) {
+          if (draw) {
+            box(cx + PAD, y, INNER, 46, 12, COL[m].soft);
+            text(dv0.name, cx + PAD + 14, y + 23, 22, 800, INK, 'left', INNER * 0.4);
+            text(
+              wordFields(dv0.field_count) + '  |  ' + f1(dv0.ha, 2) + ' ha' + (withKg ? '  |  ' + f1(dv0.kg, 0) + ' kg' : ''),
+              cx + PAD + INNER - 14,
+              y + 23,
+              19,
+              800,
+              COL[m].c,
+              'right',
+              INNER * 0.58
+            );
+          }
+          y += 46 + 8;
+          dv0.fields.forEach(function (f, i) {
+            if (draw) {
+              const fx = cx + PAD + (i % 2) * (FW + FG),
+                fy = y + Math.floor(i / 2) * 70;
+              box(fx, fy, FW, 62, 10, '#fbfcfb', '#e3e9e5');
+              bar(fx, fy + 12, 5, 38, COL[m].c);
+              text(f.label, fx + 16, fy + 20, 19, 800, INK, 'left', FW - 28);
+              if (withKg) {
+                text(f1(f.ha, 2) + ' ha  |  ' + f1(f.yield_kg, 1) + ' kg/ha', fx + 16, fy + 44, 16, 600, MUTE, 'left', FW - 100);
+                text(f1(f.kg, 0) + ' kg', fx + FW - 12, fy + 44, 17, 800, COL[m].c, 'right');
+              } else {
+                text(f1(f.ha, 2) + ' ha', fx + 16, fy + 44, 18, 700, COL[m].c, 'left');
+              }
+            }
+          });
+          y += Math.ceil(dv0.fields.length / 2) * 70 + 8;
         });
-        y += Math.ceil(dv0.fields.length / COLS) * 52 + 18;
+        return y - top;
+      };
+    };
+    /** The cost card: the figure per ha and its two parts, the worker hours; no workings. */
+    const costBody = function (cx, m, c) {
+      return function (top, draw) {
+        if (!(c.ha > 0)) return none(cx, top, m, 'No ' + m.toLowerCase() + ' spraying this day', draw);
+        if (draw) {
+          text(rs(c.per_ha), cx + PAD + 4, top + 34, 58, 800, COL[m].c, 'left', INNER * 0.7);
+          text('per ha', cx + PAD + INNER, top + 44, 22, 700, MUTE, 'right');
+          text(rs(c.total) + ' / ' + f1(c.ha, 2) + ' ha', cx + PAD + 4, top + 84, 19, 600, MUTE, 'left');
+          const half = (INNER - FG) / 2;
+          [
+            [m === 'Drone' ? c.operating_per_ha : c.labour_per_ha, m === 'Drone' ? 'application per ha' : 'labour per ha'],
+            [c.material_per_ha, 'material per ha']
+          ].forEach(function (p, i) {
+            const bx = cx + PAD + i * (half + FG);
+            box(bx, top + 108, half, 84, 12, '#f3f6f4');
+            text(rs(p[0]), bx + 16, top + 138, 30, 800, INK, 'left', half - 24);
+            text(p[1], bx + 16, top + 172, 18, 600, MUTE, 'left', half - 24);
+          });
+          box(cx + PAD, top + 204, INNER, 56, 12, COL[m].soft);
+          text(c.mh_per_ha === null ? '-' : f1(c.mh_per_ha, 2) + ' h', cx + PAD + 16, top + 232, 26, 800, INK, 'left');
+          text('worker hours per ha', cx + PAD + 130, top + 232, 19, 600, MUTE, 'left', INNER - 150);
+        }
+        return 260;
+      };
+    };
+    const title = function (s, y) {
+      text(s, M, y + 22, 28, 800, '#14532d', 'left');
+      return 44;
+    };
+    // the layout: measure first, then draw
+    const layout = function () {
+      let y = 0;
+      if (paint) {
+        x.fillStyle = '#f3f6f4';
+        x.fillRect(0, 0, W, cv.height);
+        x.fillStyle = '#14532d';
+        x.fillRect(0, 0, W, 150);
+      }
+      text(S.me && S.me.estate ? S.me.estate : 'Foliar spray', M, 48, 40, 800, '#ffffff', 'left', W - 2 * M);
+      text('Daily results: plucking, spraying, cost', M, 92, 26, 600, '#bfe3cc', 'left', W - 2 * M);
+      text(sheetLong(d.date), M, 126, 26, 600, '#ffffff', 'left', W - 2 * M);
+      y = 150 + 20;
+      const sections = [
+        [
+          'Plucked',
+          function (m, cx) {
+            return groupBody(cx, m, d.pluck[m.toLowerCase()], true, 'plucking');
+          }
+        ],
+        [
+          'Sprayed',
+          function (m, cx) {
+            return groupBody(cx, m, d.spray[m.toLowerCase()], false, 'spraying');
+          }
+        ],
+        [
+          'Cost and labour of the spraying',
+          function (m, cx) {
+            return costBody(cx, m, d.cost[m.toLowerCase()]);
+          }
+        ]
+      ];
+      sections.forEach(function (sec) {
+        y += title(sec[0], y);
+        const fns = ['Drone', 'Manual'].map(function (m, i) {
+          return sec[1](m, M + i * (CARD + GAP));
+        });
+        const hh = Math.max(58 + fns[0](0, false) + PAD, 58 + fns[1](0, false) + PAD);
+        if (paint)
+          ['Drone', 'Manual'].forEach(function (m, i) {
+            card(M + i * (CARD + GAP), y, m, fns[i], hh);
+          });
+        y += hh + 22;
       });
-      y += 18;
-    });
-    text('Made on ' + new Date().toLocaleString() + '  |  Foliar Spray Experiment', W / 2, H - 30, 20, 500, '#6b7b72', 'center', W - 2 * M);
+      text('Made on ' + new Date().toLocaleString() + '  |  Foliar Spray Experiment', W / 2, y + 22, 18, 500, MUTE, 'center', W - 2 * M);
+      return y + 50;
+    };
+    paint = false;
+    const H = layout();
+    cv.height = H;
+    x = cv.getContext('2d');
+    paint = true;
+    layout();
     return cv;
   };
   const sheetName = function (iso) {
-    return 'foliar-spray-' + iso + '.png';
+    return 'daily-results-' + iso + '.png';
   };
   const showSheet = function (d) {
     const cv = sprayPicture(d);
     const url = cv.toDataURL('image/png');
-    const img = h('img', { src: url, alt: 'Foliar spray of ' + d.date, class: 'dv-sheet' });
+    const img = h('img', { src: url, alt: 'Daily results of ' + d.date, class: 'dv-sheet' });
     const withFile = function (use) {
       cv.toBlob(function (blob) {
         if (!blob) return toast('The picture could not be made.', true);
@@ -18593,19 +18703,23 @@ VIEWS['monitor.day'] = function (root) {
           withFile(function (file) {
             if (!navigator.canShare({ files: [file] }))
               return toast('Sharing is not available here. Use Download, or press and hold the picture.', true);
-            navigator.share({ files: [file], title: 'Foliar spray ' + d.date }).catch(function (e) {
+            navigator.share({ files: [file], title: 'Daily results ' + d.date }).catch(function (e) {
               if (e && e.name !== 'AbortError') toast('Sharing is not available here. Use Download, or press and hold the picture.', true);
             });
           });
         }
       });
     modal(
-      'Foliar spray picture',
+      'Daily results picture',
       h(
         'div',
         { class: 'dv-sheet-wrap' },
         img,
-        h('p', { class: 'muted' }, 'Fields sprayed on ' + sheetLong(d.date) + ', drone and manual apart, with division and estate totals.')
+        h(
+          'p',
+          { class: 'muted' },
+          'The whole day of ' + sheetLong(d.date) + ': plucking, spraying and cost per hectare, drone beside manual, every division opened.'
+        )
       ),
       buttons.concat([
         {
