@@ -1741,6 +1741,69 @@ function checkCrewRatio() {
   );
 }
 
+/** For the OWNER, from the editor (read only): how many spray events carry the kg of each compound (priced compound by compound) and how many only one total kg (priced as Zinc). Prints the counts, per method and per month. */
+function checkMaterial() {
+  const ev = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+    return e.status === 'Active';
+  });
+  const names = ['Zinc', 'Epsom salt', 'Wuxal', 'Urea', 'T65'];
+  const tally = function (list) {
+    const t = { n: list.length, oneTotal: 0, withMix: 0, all4: 0, kgOneTotal: 0, kgMix: 0 };
+    names.forEach(function (x) {
+      t[x] = 0;
+    });
+    list.forEach(function (e) {
+      const mix = mixOf_(e);
+      if (!mix) {
+        t.oneTotal++;
+        t.kgOneTotal += Number(e.kg_applied) || 0;
+        return;
+      }
+      t.withMix++;
+      let used = 0;
+      mix.forEach(function (x) {
+        t.kgMix += x.kg;
+        if (x.kg > 0) {
+          t[x.name]++;
+          used++;
+        }
+      });
+      if (used === 4) t.all4++;
+    });
+    return t;
+  };
+  const show = function (label, t) {
+    return label + ': ' + t.n + ' events; compound by compound ' + t.withMix + ' (zinc ' + t.Zinc + ', epsom ' + t['Epsom salt'] + ', wuxal ' + t.Wuxal + ', urea ' + t.Urea + ', t65 ' + t.T65 + ', all four ' + t.all4 + '); one total kg only (priced as zinc) ' + t.oneTotal + ' = ' + Math.round(t.kgOneTotal) + ' kg';
+  };
+  const out = [show('ALL', tally(ev))];
+  ['Drone', 'Manual'].forEach(function (m) {
+    out.push(
+      show(
+        m,
+        tally(
+          ev.filter(function (e) {
+            return e.method === m;
+          })
+        )
+      )
+    );
+  });
+  const months = {};
+  ev.forEach(function (e) {
+    const k = String(e.date).slice(0, 7);
+    (months[k] = months[k] || []).push(e);
+  });
+  Object.keys(months)
+    .sort()
+    .forEach(function (k) {
+      const t = tally(months[k]);
+      out.push(k + ': ' + t.n + ' events, ' + t.withMix + ' by compound, ' + t.oneTotal + ' one total, all four ' + t.all4);
+    });
+  out.forEach(function (l) {
+    console.log(l);
+  });
+}
+
 // ---- DayCosts.gs
 /** The DAILY COST MODEL: what one day of foliar spraying cost, in three scenarios, and how many workers and how much green leaf it freed.
  *
