@@ -5829,7 +5829,7 @@ nav.tabs button.sub.on::after {
   }
 }
 
-/* ================= Foliar report (field officer) + Division home ================= */
+/* ================= Foliar entries (field officer) + Division home ================= */
 .rp-divs {
   display: flex;
   flex-wrap: wrap;
@@ -11696,7 +11696,7 @@ function mixedPluckPopup(f, existing, ctl) {
 VIEWS['pluck.entry'] = function (root) {
   entryScreen(root, {
     type: 'pluck',
-    title: 'Plucking',
+    title: 'Plucking entries',
     intro:
       'Tap a field card to enter the green leaf weight and how much of the field was plucked. Slide to the right end when the round is finished. A field sprayed partly by drone and partly by hand has two sides: drone on the left, manual on the right.',
     idle: function (f) {
@@ -12208,7 +12208,7 @@ VIEWS['records.manage'] = function (root) {
   }
 };
 
-// ---------------------------------------------------------------- Foliar report (the foliar spray page: the plan, what was sprayed, and as many entries as there were crews)
+// ---------------------------------------------------------------- Foliar entries (the foliar spray page: the plan, what was sprayed, and as many entries as there were crews)
 // One page for the day, two boxes: MANUAL spraying and DRONE spraying (the Foliar spray screen was merged into this page on 2026-12-06).
 //  - Each box shows, on top, the fields at a glance. Drone: the plan (delayed blocks red, today's blocks grey until sprayed and green once sprayed), with the edit power to move blocks.
 //    Manual: empty until an entry is made, then the fields sprayed by hand with the hectares of each.
@@ -12260,7 +12260,7 @@ VIEWS['foliar.report'] = function (root) {
   }
   root.appendChild(
     pageHead(
-      'Foliar report',
+      'Foliar entries',
       'The foliar spraying of the day. Add one entry for each crew or drone team: the men or drones, the times, the fields and the hectares covered.'
     )
   );
@@ -15073,7 +15073,7 @@ VIEWS['roles.manage'] = function (root) {
         field('Role name', name),
         field('Description', desc),
         isNew ? null : field('Status', act),
-        field('Which fields can this role record on?', scope, 'Applies to Foliar report and Plucking'),
+        field('Which fields can this role record on?', scope, 'Applies to Foliar entries and Plucking entries'),
         h('div', null, h('strong', null, 'Tasks (tabs) this role can use'), groups),
         msgBox('warn', 'Admin-level tasks let a person create accounts and change permissions. Give them only to trusted administrators.'),
         err
@@ -15402,7 +15402,7 @@ VIEWS['params.manage'] = function (root) {
 };
 
 // ---------------------------------------------------------------- Foliar planning
-/** What is mixed for ONE hectare: kg of Zinc, Epsom salt, Wuxal and Urea or T65. The ratio entered last is the active one (no dates). The Foliar report multiplies it by the hectares sprayed. */
+/** What is mixed for ONE hectare: kg of Zinc, Epsom salt, Wuxal and Urea or T65. The ratio entered last is the active one (no dates). The Foliar entries multiplies it by the hectares sprayed. */
 VIEWS['foliar.plan'] = function (root) {
   const out = h('div');
   root.appendChild(

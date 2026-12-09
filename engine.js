@@ -757,7 +757,7 @@ const TASKS = [
     id: 'foliar.plan',
     group: 'Data entry',
     label: 'Foliar planning',
-    desc: 'Set what is mixed for one hectare (kg of Zinc, Epsom salt, Wuxal and Urea or T65) and from which date it applies. The Foliar report then suggests the kg of each compound from the hectares sprayed.'
+    desc: 'Set what is mixed for one hectare (kg of Zinc, Epsom salt, Wuxal and Urea or T65) and from which date it applies. The Foliar entries then suggests the kg of each compound from the hectares sprayed.'
   },
   {
     id: 'foliar.calendar',
@@ -775,18 +775,18 @@ const TASKS = [
     id: 'foliar.future',
     group: 'Data entry',
     label: 'Foliar plan of coming days',
-    desc: "On the Foliar report, look ahead: choose a coming day and see the drone spray blocks planned for it (for the fields in the role's scope). Recording still opens only on the day. Included with Foliar calendar and Foliar scheduling."
+    desc: "On the Foliar entries, look ahead: choose a coming day and see the drone spray blocks planned for it (for the fields in the role's scope). Recording still opens only on the day. Included with Foliar calendar and Foliar scheduling."
   },
   {
     id: 'foliar.move',
     group: 'Data entry',
     label: 'Move foliar blocks',
-    desc: 'On the Foliar report, move a delayed or planned drone spray block to today or to a later day (the same weekday of a coming week), by drag and drop or by tapping. The change shows on the foliar calendar too. Without it a person sees the delayed blocks but cannot move them. Included with Foliar scheduling.'
+    desc: 'On the Foliar entries, move a delayed or planned drone spray block to today or to a later day (the same weekday of a coming week), by drag and drop or by tapping. The change shows on the foliar calendar too. Without it a person sees the delayed blocks but cannot move them. Included with Foliar scheduling.'
   },
   {
     id: 'foliar.report',
     group: 'Data entry',
-    label: 'Foliar report',
+    label: 'Foliar entries',
     desc: "The foliar spray page: the day's drone plan (delayed blocks in red, today's blocks grey until sprayed and green once sprayed) and the fields sprayed by hand, with the totals. A person adds as many entries as there were crews or drone teams (men or drones, start and end time, fields and hectares covered, the compounds used) and can change them during the day. Includes seeing the foliar plan."
   },
   {
@@ -798,7 +798,7 @@ const TASKS = [
   {
     id: 'pluck.entry',
     group: 'Data entry',
-    label: 'Plucking',
+    label: 'Plucking entries',
     desc: "Data entry: enter green leaf weight and plucked area for the fields in the role's field scope."
   },
   {
@@ -851,7 +851,7 @@ const TASKS = [
 const WHOLE_ESTATE_TASKS = ['monitor.daily', 'monitor.day'];
 
 /** Old task ids and what they became: Monitoring was once ONE task ('dashboard.view') and then Operation monitoring + Experiment monitoring; both screens were removed on 2026-12-06 and the one monitoring
- *  screen is now Operation details ('monitor.daily'). The Foliar spray screen ('spray.entry') was merged into the Foliar report on 2026-12-06, so a role that held it now holds 'foliar.report'. The Drone days screen ('cost.dronedays') was removed on 2026-12-06: the field officer's drone entry now carries the helpers and kilometres. A role that held the whole-estate Experiment monitoring (or the old single task) keeps a monitoring screen; Operation monitoring is simply gone. */
+ *  screen is now Operation details ('monitor.daily'). The Foliar spray screen ('spray.entry') was merged into the Foliar entries on 2026-12-06, so a role that held it now holds 'foliar.report'. The Drone days screen ('cost.dronedays') was removed on 2026-12-06: the field officer's drone entry now carries the helpers and kilometres. A role that held the whole-estate Experiment monitoring (or the old single task) keeps a monitoring screen; Operation monitoring is simply gone. */
 const LEGACY_TASKS = {
   'dashboard.view': ['monitor.daily'],
   'monitor.experiment': ['monitor.daily'],
@@ -3930,11 +3930,11 @@ function planLoad_(today, rows) {
   return { block: block, day: day };
 }
 
-/** May this account look at the plan of coming days on the Foliar report? (The calendar and scheduling powers include it.) */
+/** May this account look at the plan of coming days on the Foliar entries? (The calendar and scheduling powers include it.) */
 function foliarFutureAllowed_(c) {
   return hasTask_(c, 'foliar.future') || hasTask_(c, 'foliar.calendar') || hasTask_(c, 'foliar.schedule');
 }
-/** May this account move blocks on the Foliar report? (Scheduling includes it.) */
+/** May this account move blocks on the Foliar entries? (Scheduling includes it.) */
 function foliarMoveAllowed_(c) {
   return hasTask_(c, 'foliar.move') || hasTask_(c, 'foliar.schedule');
 }
@@ -4013,7 +4013,7 @@ function api_moveFoliarStamp(token, p) {
   });
 }
 
-/** What a person on the Foliar report sees for a day, only on fields they may record:
+/** What a person on the Foliar entries sees for a day, only on fields they may record:
  *   - the stamps planned for that day (a coming day only for an account that may look ahead);
  *   - for TODAY, for whoever may move blocks, also the planned stamps of the same weekday in the coming weeks (the edit view shows those weeks as rows);
  *   - for TODAY also the DELAYED stamps of earlier days with the same weekday as today (on a Tuesday: the Tuesdays of last week, the week before, ... and of earlier months), each on its own day,
@@ -5874,7 +5874,7 @@ function api_editRecord(token, type, id, patch) {
  */
 
 const MIN_LINE_HA = 0.005;
-/** The task that records spray events: the Foliar report (the old Foliar spray screen, spray.entry, was merged into it on 2026-12-06). */
+/** The task that records spray events: the Foliar entries (the old Foliar spray screen, spray.entry, was merged into it on 2026-12-06). */
 const SPRAY_ENTRY_TASKS = ['foliar.report'];
 function ordKey_(date, row) {
   return date + '#' + ('0000000' + row).slice(-7);
@@ -6086,7 +6086,7 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
   };
 }
 
-/** What the Foliar report needs for one day: the person's fields (with how much of the current round is already sprayed) and the day's events. */
+/** What the Foliar entries needs for one day: the person's fields (with how much of the current round is already sprayed) and the day's events. */
 function api_sprayDay(token, date) {
   return wrap_(function () {
     const c = authz_(token, SPRAY_ENTRY_TASKS);
