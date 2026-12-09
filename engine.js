@@ -1693,6 +1693,35 @@ function checkData_() {
   });
 }
 
+/** For the OWNER, from the editor (read only): the manual spray events with the most men for their area, to find entries where the crew size or the area looks mistyped. Prints the shares and the 30 lowest ha-per-man events. */
+function checkCrewRatio() {
+  const ev = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+    return e.status === 'Active' && e.method === 'Manual' && Number(e.men) > 0 && Number(e.total_ha) > 0;
+  });
+  const rows = ev
+    .map(function (e) {
+      return { date: e.date, men: Number(e.men), ha: Number(e.total_ha), hours: Number(e.hours) || 0, by: e.entered_by, id: e.event_id, per: Number(e.total_ha) / Number(e.men) };
+    })
+    .sort(function (a, b) {
+      return a.per - b.per;
+    });
+  const n = rows.length,
+    below = function (x) {
+      return rows.filter(function (r) {
+        return r.per < x;
+      }).length;
+    };
+  console.log('Manual events: ' + n + '; under 0.5 ha per man (the daily wage is paid in full, nobody earns overtime): ' + below(0.5) + '; under 0.25: ' + below(0.25) + '; under 0.1: ' + below(0.1) + '; under 0.05: ' + below(0.05));
+  console.log(
+    rows
+      .slice(0, 30)
+      .map(function (r) {
+        return r.date + ' men ' + r.men + ' ha ' + r.ha + ' (' + r.per.toFixed(3) + ' ha per man) ' + r.hours + ' h by ' + r.by;
+      })
+      .join('\n')
+  );
+}
+
 // ---- DayCosts.gs
 /** The DAILY COST MODEL: what one day of foliar spraying cost, in three scenarios, and how many workers and how much green leaf it freed.
  *
