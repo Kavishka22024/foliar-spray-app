@@ -949,7 +949,7 @@ const PARAMS = [
     def: 0,
     min: 0,
     dated: true,
-    help: 'Paid to a worker who completes the area below, whatever the hours.'
+    help: 'Paid to a worker who completes the area below, whatever the hours. A worker who covers less is paid in proportion (half the area, half the wage).'
   },
   {
     key: 'cm_norm_ha',
@@ -1700,7 +1700,15 @@ function checkCrewRatio() {
   });
   const rows = ev
     .map(function (e) {
-      return { date: e.date, men: Number(e.men), ha: Number(e.total_ha), hours: Number(e.hours) || 0, by: e.entered_by, id: e.event_id, per: Number(e.total_ha) / Number(e.men) };
+      return {
+        date: e.date,
+        men: Number(e.men),
+        ha: Number(e.total_ha),
+        hours: Number(e.hours) || 0,
+        by: e.entered_by,
+        id: e.event_id,
+        per: Number(e.total_ha) / Number(e.men)
+      };
     })
     .sort(function (a, b) {
       return a.per - b.per;
@@ -1711,7 +1719,18 @@ function checkCrewRatio() {
         return r.per < x;
       }).length;
     };
-  console.log('Manual events: ' + n + '; under 0.5 ha per man (the daily wage is paid in full, nobody earns overtime): ' + below(0.5) + '; under 0.25: ' + below(0.25) + '; under 0.1: ' + below(0.1) + '; under 0.05: ' + below(0.05));
+  console.log(
+    'Manual events: ' +
+      n +
+      '; under 0.5 ha per man (the daily wage is paid in full, nobody earns overtime): ' +
+      below(0.5) +
+      '; under 0.25: ' +
+      below(0.25) +
+      '; under 0.1: ' +
+      below(0.1) +
+      '; under 0.05: ' +
+      below(0.05)
+  );
   console.log(
     rows
       .slice(0, 30)
@@ -1735,8 +1754,8 @@ function checkCrewRatio() {
  *    all_manual  = the whole area sprayed by hand (workers = total ha x men per ha);
  *    all_drone   = the whole area sprayed by drone.
  *
- *  MANUAL PAY (Elpitiya norm): a person who covers up to the norm area (0.5 ha: two people per hectare) gets the daily wage whatever the hours; every hectare beyond the norm pays
- *  the overtime rate (the pay of one extra block / the block size, pro rata). A crew of n people on h ha: each covers h / n; pay = n x (wage + max(0, h/n - norm) x extra rate per ha).
+ *  MANUAL PAY (Elpitiya norm): a person who covers the norm area (0.5 ha: two people per hectare) gets the daily wage whatever the hours, a person who covers less is paid in proportion (0.3 ha = 0.3 / 0.5 of the wage); every hectare beyond the norm pays
+ *  the overtime rate (the pay of one extra block / the block size, pro rata). A crew of n people on h ha: each covers h / n; pay = n x (wage x min(1, (h/n) / norm) + max(0, h/n - norm) x extra rate per ha).
  *  DRONE DAY: charge per ha x ha + EPP workers x their daily wage + fuel (distance / km per litre x price per litre). The workers and the distance belong to the DAY (one vehicle trip, one
  *  helper), not to each event; the distance and helpers come from the drone events themselves (the field officer reports them); an event that says nothing (an older one) uses the usual values (marked as an estimate).
  *  Every cost part says whether EPP supplies it (the helper's wage, the fuel), so a screen can show "what if CAFT supplied it".
@@ -1757,8 +1776,10 @@ function extraRatePerHa_(p) {
 /** The pay of a manual crew of `persons` people on `ha` hectares (persons may be a fraction when it is only a "how many would be needed" figure). */
 function manualPay_(persons, ha, p) {
   if (!(persons > 0) || !(ha > 0)) return { wages: 0, extra: 0, total: 0 };
-  const extraHa = Math.max(0, ha / persons - p.cm_norm_ha);
-  const wages = persons * p.cm_wage_day,
+  const each = ha / persons,
+    extraHa = Math.max(0, each - p.cm_norm_ha);
+  // a worker who covers less than the norm is paid in proportion: the wage x (area covered / norm area)
+  const wages = p.cm_norm_ha > 0 ? persons * p.cm_wage_day * Math.min(1, each / p.cm_norm_ha) : persons * p.cm_wage_day,
     extra = persons * extraHa * extraRatePerHa_(p); // overtime is paid pro rata: the block pay per block size, for every ha beyond the norm
   return { wages: wages, extra: extra, total: wages + extra };
 }
@@ -1769,13 +1790,15 @@ function workings_(persons, ha, p) {
   const each = ha / persons,
     extraHa = Math.max(0, each - p.cm_norm_ha),
     rate = extraRatePerHa_(p),
-    payEach = p.cm_wage_day + extraHa * rate;
+    wageEach = p.cm_norm_ha > 0 ? p.cm_wage_day * Math.min(1, each / p.cm_norm_ha) : p.cm_wage_day,
+    payEach = wageEach + extraHa * rate;
   return {
     persons: round_(persons, 2),
     ha: round_(ha, 3),
     ha_each: round_(each, 3),
     norm_ha: p.cm_norm_ha,
     wage: p.cm_wage_day,
+    wage_each: round_(wageEach, 2),
     extra_ha_each: round_(extraHa, 3),
     extra_rate_per_ha: round_(rate, 2),
     pay_each: round_(payEach, 2),

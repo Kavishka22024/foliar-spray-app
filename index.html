@@ -18392,7 +18392,14 @@ VIEWS['monitor.day'] = function (root) {
       det = h('details', { class: 'dv-how' }, h('summary', null, 'How it adds up'));
     if (w) {
       det.appendChild(row(num(c.ha, 2) + ' ha / ' + num(c.men, 0) + ' men', num(w.ha_each, 2) + ' ha each'));
-      det.appendChild(row('First ' + num(w.norm_ha, 2) + ' ha: the day wage', dv.rs(w.wage)));
+      det.appendChild(
+        w.wage_each < w.wage
+          ? row(
+              num(w.ha_each, 2) + ' ha of ' + num(w.norm_ha, 2) + ' ha: ' + dv.rs(w.wage) + ' x ' + num(w.ha_each, 2) + ' / ' + num(w.norm_ha, 2),
+              dv.rs(w.wage_each)
+            )
+          : row('First ' + num(w.norm_ha, 2) + ' ha: the day wage', dv.rs(w.wage))
+      );
       det.appendChild(row(num(w.extra_ha_each, 2) + ' extra ha x ' + dv.rs(w.extra_rate_per_ha), dv.rs(w.extra_ha_each * w.extra_rate_per_ha)));
       det.appendChild(row('Pay of one man', dv.rs(w.pay_each)));
       det.appendChild(row('x ' + num(c.men, 0) + ' men = labour', dv.rs(c.labour)));
