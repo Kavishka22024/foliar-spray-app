@@ -4980,11 +4980,15 @@ nav.tabs button.sub.on::after {
   margin: 0;
   font-size: 16px;
 }
+.kd-tile-title {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
 .kd-unit {
-  margin-left: auto;
   font-size: 12px;
+  line-height: 1.25;
   color: var(--muted);
-  text-align: right;
 }
 .kd-ico {
   width: 30px;
@@ -5134,10 +5138,36 @@ nav.tabs button.sub.on::after {
   border-top: 1px dashed var(--line);
   padding-top: 6px;
 }
-.kd-gaplabel {
-  font-size: 11.5px;
-  color: var(--muted);
+.kd-gaphead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.kd-gaphead em {
+  font-style: normal;
   font-weight: 600;
+  color: var(--good);
+}
+.kd-svg.strip {
+  height: 62px;
+  overflow: hidden;
+}
+.kd-sbar.good {
+  fill: var(--good);
+}
+.kd-sbar.bad {
+  fill: var(--bad);
+}
+.kd-sbar.open {
+  opacity: 0.45;
+}
+.kd-nodata.slim {
+  padding: 12px;
 }
 .kd-chart {
   position: relative;
@@ -5235,7 +5265,7 @@ nav.tabs button.sub.on::after {
 }
 .kd-sim-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr);
   gap: 16px;
   align-items: start;
 }
@@ -5245,7 +5275,7 @@ nav.tabs button.sub.on::after {
 }
 .kd-inputs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   align-items: start;
 }
@@ -5294,9 +5324,11 @@ nav.tabs button.sub.on::after {
   margin: 8px 0 0;
   accent-color: var(--primary);
 }
+.kd-sim-mid,
 .kd-sim-right {
   display: grid;
   gap: 10px;
+  align-content: start;
 }
 .kd-hero {
   background: var(--good-soft);
@@ -5321,6 +5353,8 @@ nav.tabs button.sub.on::after {
   height: 24px;
 }
 .kd-herobig {
+  flex: none;
+  white-space: nowrap;
   font-size: 40px;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -5344,7 +5378,6 @@ nav.tabs button.sub.on::after {
 }
 .kd-figs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .kd-fig {
@@ -5484,10 +5517,20 @@ nav.tabs button.sub.on::after {
   padding-top: 0;
   margin-top: 0;
 }
+@media (max-width: 1100px) {
+  .kd-sim-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .kd-sim-right {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 1000px) {
   .kd-tiles {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 700px) {
   .kd-sim-grid {
     grid-template-columns: 1fr;
   }
@@ -5499,12 +5542,6 @@ nav.tabs button.sub.on::after {
   }
   .kd-badge b {
     font-size: 28px;
-  }
-  .kd-inputs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .kd-figs {
-    grid-template-columns: 1fr;
   }
   .kd-bar-top .kd-seg {
     margin-left: 0;
@@ -17037,8 +17074,8 @@ function kdFull(p) {
   return kdDM(p.from) + ' to ' + kdDM(p.to) + ' ' + p.to.slice(0, 4) + (p.partial ? ' (not over yet)' : '');
 }
 /** Round axis steps that cover [lo, hi]. */
-function kdTicks(lo, hi) {
-  const raw = (hi - lo) / 4 || 1,
+function kdTicks(lo, hi, count) {
+  const raw = (hi - lo) / (count || 4) || 1,
     mag = Math.pow(10, Math.floor(Math.log10(raw)));
   let step = mag;
   [1, 2, 2.5, 5, 10].some(function (k) {
@@ -17057,7 +17094,7 @@ function kdChart(o) {
     n = pts.length,
     W = o.width || 720,
     H = o.height || 250,
-    L = W < 500 ? 48 : 58,
+    L = o.left || (W < 500 ? 48 : 58),
     R = 14,
     T = 12,
     B = 28,
@@ -17071,7 +17108,7 @@ function kdChart(o) {
     });
   });
   if (!vals.length) return h('div', { class: 'kd-nodata' }, o.empty || 'No records yet for this chart.');
-  const ticks = kdTicks(Math.min(0, Math.min.apply(null, vals)), Math.max(0, Math.max.apply(null, vals)) || 1),
+  const ticks = kdTicks(Math.min(0, Math.min.apply(null, vals)), Math.max(0, Math.max.apply(null, vals)) || 1, o.yn),
     lo = ticks[0],
     hi = ticks[ticks.length - 1];
   const x = function (i) {
@@ -17140,7 +17177,7 @@ function kdChart(o) {
           { class: 'kd-tr' },
           h('i', { style: 'background:' + s.color }),
           h('span', null, s.label),
-          h('strong', null, v === null || v === undefined ? 'no records' : o.fmt(v)),
+          h('strong', null, v === null || v === undefined ? 'no records' : (o.tipfmt || o.fmt)(v)),
           s.detail && v !== null && v !== undefined ? h('small', null, s.detail(p)) : null
         )
       );
@@ -17277,33 +17314,61 @@ VIEWS['monitor.daily'] = function (root) {
     return (v > 0 ? '+' : '') + num(v, 1) + '%';
   };
 
-  /** The gap between the two methods over time, in percent of the manual value (a small chart under each main chart). */
-  function gapBox(key, pts, detail) {
-    return h(
+  /** The gap between the two methods in every period as a strip of bars: up or down from the zero line, green where the drone is better, red where it is worse. */
+  function gapBox(key, pts, detail, lowerBetter) {
+    const gaps = pts.map(function (p) {
+      return kdPct(p.drone[key], p.manual[key]);
+    });
+    const known = gaps.filter(function (v) {
+      return v !== null;
+    });
+    const wrap = h(
       'div',
       { class: 'kd-gapbox' },
-      h('span', { class: 'kd-gaplabel' }, 'Drone vs manual'),
-      kdChart({
-        points: pts,
-        size: size,
-        width: 420,
-        height: 100,
-        series: [
-          {
-            key: 'gap',
-            label: 'Drone vs manual',
-            color: 'var(--kd-gap)',
-            val: function (p) {
-              return kdPct(p.drone[key], p.manual[key]);
-            },
-            detail: detail
-          }
-        ],
-        fmt: signed,
-        label: 'Drone against manual, in percent',
-        empty: 'Needs both methods in the same period.'
-      })
+      h('div', { class: 'kd-gaphead' }, h('span', null, 'Drone vs manual'), h('em', null, 'green = drone better'))
     );
+    if (!known.length) {
+      wrap.appendChild(h('div', { class: 'kd-nodata slim' }, 'Needs both methods in the same period.'));
+      return wrap;
+    }
+    const W = 420,
+      H = 76,
+      mid = H / 2,
+      top =
+        Math.max.apply(
+          null,
+          known.map(function (v) {
+            return Math.abs(v);
+          })
+        ) || 1,
+      n = pts.length,
+      slot = W / n,
+      bw = Math.max(3, Math.min(22, slot * 0.62));
+    const svg = svgEl('svg', {
+      viewBox: '0 0 ' + W + ' ' + H,
+      class: 'kd-svg strip',
+      role: 'img',
+      'aria-label': 'Drone against manual in every period'
+    });
+    svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: mid, y2: mid, class: 'kd-grid zero' }));
+    pts.forEach(function (p, i) {
+      const v = gaps[i];
+      if (v === null) return;
+      const hh = Math.max(2, (Math.abs(v) / top) * (mid - 4)),
+        good = v < 0 === lowerBetter;
+      const r = svgEl('rect', {
+        x: i * slot + (slot - bw) / 2,
+        y: v >= 0 ? mid - hh : mid,
+        width: bw,
+        height: hh,
+        rx: 2,
+        class: 'kd-sbar ' + (good ? 'good' : 'bad') + (p.partial ? ' open' : '')
+      });
+      r.appendChild(svgEl('title', {}, kdFull(p) + ': ' + signed(v) + (detail ? ' (' + detail(p) + ')' : '')));
+      svg.appendChild(r);
+    });
+    wrap.appendChild(svg);
+    return wrap;
   }
 
   /** One tile: the verdict as one big arrow and percentage, the two values as bars, and the trend over time. */
@@ -17356,8 +17421,7 @@ VIEWS['monitor.daily'] = function (root) {
         'div',
         { class: 'kd-tile-head' },
         h('span', { class: 'kd-ico ' + spec.cls }, icon(spec.icon)),
-        h('h2', null, spec.title),
-        h('span', { class: 'kd-unit' }, spec.unit)
+        h('div', { class: 'kd-tile-title' }, h('h2', null, spec.title), h('span', { class: 'kd-unit' }, spec.unit))
       ),
       h('div', { class: 'kd-badge ' + kind }, h('span', { class: 'kd-arrow' }, arrow), h('b', null, pct), h('span', { class: 'kd-word' }, word)),
       bars,
@@ -17365,12 +17429,15 @@ VIEWS['monitor.daily'] = function (root) {
         points: pts,
         size: size,
         width: 420,
-        height: 160,
+        height: 150,
+        yn: 3,
+        left: 34,
         series: twoLines(spec.get2 || spec.get, spec.detail),
-        fmt: spec.axis || spec.fmt,
+        fmt: spec.tickfmt,
+        tipfmt: spec.fmt,
         label: spec.title + ' per period, drone and manual'
       }),
-      gapBox(spec.key, pts, spec.gapDetail)
+      gapBox(spec.key, pts, spec.gapDetail, spec.lowerIsBetter)
     );
   }
   const tiles = function () {
@@ -17389,6 +17456,9 @@ VIEWS['monitor.daily'] = function (root) {
           return m.cost;
         },
         fmt: kdRs,
+        tickfmt: function (v) {
+          return v === 0 ? '0' : num(v / 1000, v % 1000 ? 1 : 0) + 'k';
+        },
         lowerIsBetter: true,
         less: 'cheaper',
         more: 'dearer',
@@ -17411,6 +17481,9 @@ VIEWS['monitor.daily'] = function (root) {
           return m.mh;
         },
         fmt: kdHrs,
+        tickfmt: function (v) {
+          return num(v, v % 1 ? 1 : 0);
+        },
         lowerIsBetter: true,
         less: 'less labour',
         more: 'more labour',
@@ -17433,6 +17506,9 @@ VIEWS['monitor.daily'] = function (root) {
           return m.yield_kg;
         },
         fmt: kdKg,
+        tickfmt: function (v) {
+          return num(v, 0);
+        },
         lowerIsBetter: false,
         less: 'less leaf',
         more: 'more leaf',
@@ -17660,6 +17736,18 @@ VIEWS['monitor.daily'] = function (root) {
             slider
           ),
           h(
+            'details',
+            { class: 'kd-more' },
+            h('summary', null, 'Plucking norm'),
+            h('div', { class: 'kd-inputs two' }, inp('men', 'People per ha', { min: 0, step: 1 }), inp('hrs', 'Hours a day', { min: 0, step: 1 })),
+            h('p', { class: 'kd-note' }, 'Norm, not a measurement: 8 people for an 8-hour day = 64 man-hours to pluck one hectare once.')
+          )
+        ),
+        h('div', { class: 'kd-sim-mid' }, hero, figs),
+        h(
+          'div',
+          { class: 'kd-sim-right' },
+          h(
             'div',
             { class: 'kd-chartcap' },
             h('span', null, 'Against all by hand (100%)'),
@@ -17674,16 +17762,8 @@ VIEWS['monitor.daily'] = function (root) {
               'Leaf'
             )
           ),
-          chartHost,
-          h(
-            'details',
-            { class: 'kd-more' },
-            h('summary', null, 'Plucking norm'),
-            h('div', { class: 'kd-inputs two' }, inp('men', 'People per ha', { min: 0, step: 1 }), inp('hrs', 'Hours a day', { min: 0, step: 1 })),
-            h('p', { class: 'kd-note' }, 'Norm, not a measurement: 8 people for an 8-hour day = 64 man-hours to pluck one hectare once.')
-          )
-        ),
-        h('div', { class: 'kd-sim-right' }, hero, figs)
+          chartHost
+        )
       )
     );
     update();
@@ -17691,9 +17771,9 @@ VIEWS['monitor.daily'] = function (root) {
   }
   /** The simulator chart: the share of land by drone along the bottom, each total as a percentage of all by hand up the side, and a marker at the slider. */
   function simChart(lines, share) {
-    const W = 720,
-      H = 200,
-      L = 46,
+    const W = 460,
+      H = 330,
+      L = 42,
       R = 14,
       T = 12,
       B = 26,
