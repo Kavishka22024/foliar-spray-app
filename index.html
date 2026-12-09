@@ -15166,6 +15166,13 @@ VIEWS['params.manage'] = function (root) {
                     }
                   },
                   {
+                    label: 'Upto',
+                    cls: 'nowrap hide-sm',
+                    render: function (p) {
+                      return p.dated && p.effective_from ? p.effective_to || 'until changed' : '';
+                    }
+                  },
+                  {
                     label: '',
                     cls: 'nowrap',
                     render: function (p) {
@@ -15178,7 +15185,7 @@ VIEWS['params.manage'] = function (root) {
                               change(p);
                             }
                           },
-                          'Change'
+                          p.dated ? 'Add value' : 'Change'
                         ),
                         ' ',
                         p.history_count
@@ -15228,6 +15235,7 @@ VIEWS['params.manage'] = function (root) {
     else if (p.type === 'number') input = numInput(p.value, { step: 'any' });
     else input = h('input', { type: 'text', value: p.value || '', maxlength: '100' });
     const eff = p.dated ? h('input', { type: 'date', value: S.today }) : null;
+    const upto = p.dated ? h('input', { type: 'date' }) : null;
     const note = h('input', { type: 'text', maxlength: '200', placeholder: 'Optional note, e.g. new wage agreement' }),
       err = h('div');
     modal(
@@ -15237,6 +15245,7 @@ VIEWS['params.manage'] = function (root) {
         { class: 'stack' },
         field('New value' + (p.unit ? ' (' + p.unit + ')' : ''), input),
         eff ? field('Effective from', eff, 'Applies to work on or after this date') : null,
+        upto ? field('Effective upto (optional)', upto, 'The last day it applies. Leave empty to keep it until a later value is added.') : null,
         field('Note', note),
         err
       ),
@@ -15252,7 +15261,13 @@ VIEWS['params.manage'] = function (root) {
           kind: 'primary',
           onclick: function (m, btn) {
             run(btn, function () {
-              return api('api_setParam', { key: p.key, value: input.value, effective_from: eff ? eff.value : '', note: note.value })
+              return api('api_setParam', {
+                key: p.key,
+                value: input.value,
+                effective_from: eff ? eff.value : '',
+                effective_to: upto ? upto.value : '',
+                note: note.value
+              })
                 .then(function () {
                   m.close();
                   toast('Saved');
@@ -15270,33 +15285,100 @@ VIEWS['params.manage'] = function (root) {
   function history(p) {
     api('api_paramHistory', p.key)
       .then(function (rows) {
-        modal(
-          'History: ' + p.label,
-          table(
-            [
-              { label: 'Value', key: 'value' },
-              { label: 'From', key: 'effective_from', cls: 'nowrap' },
-              { label: 'Note', key: 'note' },
-              { label: 'Set by', key: 'set_by' },
-              {
-                label: 'When',
-                render: function (r) {
-                  return String(r.set_at).replace('T', ' ');
+        const box = h('div');
+        let hm = null;
+        const draw = function (list) {
+          clear(box);
+          if (!list.length) {
+            box.appendChild(h('p', { class: 'muted' }, 'No entries left. The default value applies.'));
+            return;
+          }
+          box.appendChild(
+            table(
+              [
+                { label: 'Value', key: 'value' },
+                { label: 'From', key: 'effective_from', cls: 'nowrap' },
+                {
+                  label: 'Upto',
+                  cls: 'nowrap',
+                  render: function (r) {
+                    return r.effective_to || 'until changed';
+                  }
                 },
-                cls: 'nowrap'
+                { label: 'Note', key: 'note' },
+                {
+                  label: '',
+                  cls: 'nowrap',
+                  render: function (r) {
+                    return h(
+                      'button',
+                      {
+                        class: 'btn small danger',
+                        onclick: function () {
+                          remove(r, list);
+                        }
+                      },
+                      'Remove'
+                    );
+                  }
+                }
+              ],
+              list
+            )
+          );
+        };
+        const remove = function (r, list) {
+          modal(
+            'Remove this entry?',
+            h(
+              'p',
+              null,
+              p.label +
+                ' = ' +
+                r.value +
+                ', from ' +
+                r.effective_from +
+                (r.effective_to ? ' upto ' + r.effective_to : ', until changed') +
+                '. The days it covered use the entry that is next in force; add a new entry if needed. This cannot be undone.'
+            ),
+            [
+              {
+                label: 'Keep it',
+                onclick: function (m) {
+                  m.close();
+                }
+              },
+              {
+                label: 'Remove entry',
+                kind: 'danger',
+                onclick: function (m, btn) {
+                  run(btn, function () {
+                    return api('api_deleteParam', r.param_id).then(function () {
+                      m.close();
+                      toast('Removed');
+                      draw(
+                        list.filter(function (x) {
+                          return x.param_id !== r.param_id;
+                        })
+                      );
+                      refresh();
+                    });
+                  });
+                }
               }
-            ],
-            rows
-          ),
-          [
-            {
-              label: 'Close',
-              onclick: function (m) {
-                m.close();
-              }
+            ]
+          );
+        };
+        draw(rows);
+        hm = modal('History: ' + p.label, box, [
+          {
+            label: 'Close',
+            onclick: function (m) {
+              m.close();
             }
-          ]
-        );
+          }
+        ]);
+        return hm;
       })
       .catch(function (e) {
         toast(e.message, true);

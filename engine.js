@@ -574,7 +574,7 @@ const SCHEMA = {
     'updated_at',
     'drone_ha'
   ],
-  Parameters: ['param_id', 'key', 'value', 'effective_from', 'note', 'set_by', 'set_at'],
+  Parameters: ['param_id', 'key', 'value', 'effective_from', 'note', 'set_by', 'set_at', 'effective_to'], // effective_to: the last day the value applies (blank = until a later entry takes over)
   SprayRecords: [
     'record_id',
     'date',
@@ -726,7 +726,7 @@ const NUMERIC_COLS = [
 /** Starting password for every non-Admin account (new, seeded or reset). The user must choose their own at first login. */
 const DEFAULT_PASSWORD = '1111';
 const BOOL_COLS = ['active', 'must_change', 'is_admin'];
-const DATE_COLS = ['date', 'effective_from', 'last_prune_date', 'prune_date', 'orig_date'];
+const DATE_COLS = ['date', 'effective_from', 'effective_to', 'last_prune_date', 'prune_date', 'orig_date'];
 const TIME_COLS = ['start_time', 'end_time'];
 
 const METHODS = ['Drone', 'Manual'];
@@ -1778,20 +1778,30 @@ function costParams_(date, notes) {
     const mine = rows.filter(function (r) {
       return r.key === key;
     });
-    if (
-      !mine.length ||
-      mine.some(function (r) {
-        return r.effective_from <= date;
+    if (!mine.length || paramPick_(mine, date)) return;
+    // no entry is in force that day (before the first one, or in a gap between two): the nearest entry is used, and the screen says so
+    const after = mine
+      .filter(function (r) {
+        return r.effective_from > date;
       })
-    )
-      return;
-    let first = mine[0];
-    mine.forEach(function (r) {
-      if (r.effective_from < first.effective_from) first = r;
-    });
-    p[key] = parseParam_(def, first.value);
+      .sort(function (x, y) {
+        return x.effective_from < y.effective_from ? -1 : 1;
+      });
+    let near = after[0];
+    if (!near) {
+      near = mine[0];
+      mine.forEach(function (r) {
+        if ((r.effective_to || r.effective_from) >= (near.effective_to || near.effective_from)) near = r;
+      });
+    }
+    p[key] = parseParam_(def, near.value);
     notes.push(
-      '"' + def.label + '" starts on ' + first.effective_from + '; the days before it use that first value (Parameters, ' + def.group + ').'
+      after.length &&
+        mine.every(function (r) {
+          return r.effective_from > date;
+        })
+        ? '"' + def.label + '" starts on ' + near.effective_from + '; the days before it use that first value (Parameters, ' + def.group + ').'
+        : '"' + def.label + '" has no entry for ' + date + '; the nearest entry (' + near.value + ') is used (Parameters, ' + def.group + ').'
     );
   });
   return p;
@@ -4732,10 +4742,12 @@ function userNames_() {
 function costRates_() {
   const rows = dbAll_(SHEETS.PARAMS);
   const pick = function (key, date) {
-    let best = null;
-    rows.forEach(function (r) {
-      if (r.key === key && r.effective_from <= date && (!best || r.effective_from >= best.effective_from)) best = r;
-    });
+    const best = paramPick_(
+      rows.filter(function (r) {
+        return r.key === key;
+      }),
+      date
+    );
     const def = paramDef_(key);
     return best ? parseParam_(def, best.value) : def.def;
   };
@@ -4806,6 +4818,19 @@ function parseParam_(def, raw) {
   return String(raw);
 }
 
+/** A dated entry applies on a date from its effective_from day to its effective_to day (blank effective_to = until a later entry takes over). */
+function paramRowApplies_(r, date) {
+  return r.effective_from <= date && (!r.effective_to || date <= r.effective_to);
+}
+/** Of the entries of ONE parameter, the one in force on a date: the latest start wins; of two with the same start the one entered later. Null when none applies. */
+function paramPick_(rows, date) {
+  let pick = null;
+  rows.forEach(function (r) {
+    if (paramRowApplies_(r, date) && (!pick || r.effective_from >= pick.effective_from)) pick = r;
+  });
+  return pick;
+}
+
 /** All parameter values as of a date (defaults if never set). */
 function getParams_(onDate) {
   onDate = onDate || todayStr_();
@@ -4816,13 +4841,8 @@ function getParams_(onDate) {
       return r.key === def.key;
     });
     let pick = null;
-    if (def.dated) {
-      mine.forEach(function (r) {
-        if (r.effective_from <= onDate && (!pick || r.effective_from >= pick.effective_from)) pick = r;
-      });
-    } else if (mine.length) {
-      pick = mine[mine.length - 1];
-    }
+    if (def.dated) pick = paramPick_(mine, onDate);
+    else if (mine.length) pick = mine[mine.length - 1];
     out[def.key] = pick ? parseParam_(def, pick.value) : def.def;
   });
   return out;
@@ -4859,7 +4879,7 @@ function api_listParams(token) {
       const mine = rows.filter(function (r) {
         return r.key === def.key;
       });
-      const last = mine.length ? mine[mine.length - 1] : null;
+      const last = def.dated ? paramPick_(mine, today) : mine.length ? mine[mine.length - 1] : null; // the entry in force today
       return {
         key: def.key,
         label: def.label,
@@ -4871,8 +4891,9 @@ function api_listParams(token) {
         dated: !!def.dated,
         min: def.min,
         value: cur[def.key],
-        is_default: !mine.length,
+        is_default: !last,
         effective_from: last ? last.effective_from : '',
+        effective_to: last && def.dated ? last.effective_to || '' : '',
         history_count: mine.length
       };
     });
@@ -4891,6 +4912,12 @@ function api_setParam(token, p) {
       eff = String(p.effective_from || todayStr_());
       if (!isDate_(eff)) fail_('Effective-from must be a date (YYYY-MM-DD).', 'VALIDATION');
     }
+    let to = '';
+    if (def.dated && p.effective_to) {
+      to = String(p.effective_to);
+      if (!isDate_(to)) fail_('Effective-upto must be a date (YYYY-MM-DD).', 'VALIDATION');
+      if (to < eff) fail_('Effective-upto cannot be before effective-from.', 'VALIDATION');
+    }
     const note = cleanText_(p.note, 200, 'Note', false);
     return withLock_(function () {
       const rows = dbAll_(SHEETS.PARAMS).filter(function (r) {
@@ -4905,10 +4932,11 @@ function api_setParam(token, p) {
           effective_from: eff,
           note: note,
           set_by: c.user.username,
-          set_at: nowIso_()
+          set_at: nowIso_(),
+          effective_to: to
         }
       ]);
-      audit_(c.user.username, 'PARAM_SET', 'parameter', def.key, { from: before, to: value, effective_from: eff });
+      audit_(c.user.username, 'PARAM_SET', 'parameter', def.key, { from: before, to: value, effective_from: eff, effective_to: to });
       return true;
     });
   });
@@ -4922,10 +4950,40 @@ function api_paramHistory(token, key) {
       .filter(function (r) {
         return r.key === key;
       })
-      .map(function (r) {
-        return { value: r.value, effective_from: r.effective_from, note: r.note, set_by: r.set_by, set_at: r.set_at };
+      .sort(function (a, b) {
+        return a.effective_from < b.effective_from ? 1 : a.effective_from > b.effective_from ? -1 : a.set_at < b.set_at ? 1 : -1;
       })
-      .reverse();
+      .map(function (r) {
+        return {
+          param_id: r.param_id,
+          value: r.value,
+          effective_from: r.effective_from,
+          effective_to: r.effective_to || '',
+          note: r.note,
+          set_by: r.set_by,
+          set_at: r.set_at
+        };
+      });
+  });
+}
+
+/** Remove one entry of a parameter (a wrong or out-of-date one); the days it covered then use the entry that is next in force. A new entry can be added in its place. */
+function api_deleteParam(token, paramId) {
+  return wrap_(function () {
+    const c = authz_(token, ['params.manage']);
+    return withLock_(function () {
+      const row = dbAll_(SHEETS.PARAMS).filter(function (r) {
+        return r.param_id === String(paramId || '');
+      })[0];
+      if (!row) fail_('That entry no longer exists.', 'NOT_FOUND');
+      dbDeleteRow_(SHEETS.PARAMS, row._row);
+      audit_(c.user.username, 'PARAM_DELETE', 'parameter', row.key, {
+        value: row.value,
+        effective_from: row.effective_from,
+        effective_to: row.effective_to || ''
+      });
+      return true;
+    });
   });
 }
 
