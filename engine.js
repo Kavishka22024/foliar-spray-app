@@ -2481,20 +2481,33 @@ function dayGroup_(rows, idx, withKg) {
 }
 
 /** The daily results of one date. */
+/** A hook for timing the steps of dayView_ (the owner's timeDayView() in the editor sets it; null in normal use). */
+let DAYVIEW_MARK_ = null;
+function dvMark_(label) {
+  if (DAYVIEW_MARK_) DAYVIEW_MARK_(label);
+}
 function api_dayView(token, date) {
   return wrap_(function () {
     authz_(token, ['monitor.day']);
+    dvMark_('login and role check');
+    return dayView_(date);
+  });
+}
+function dayView_(date) {
+  {
     const today = todayStr_(),
       d = String(date || today);
     if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
     if (d > today) fail_('That day has not come yet.', 'VALIDATION');
     const idx = fieldIndex_();
+    dvMark_('fields, divisions, staff');
     const spray = dbWhereDate_(SHEETS.SPRAY, d).filter(function (r) {
       return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
     });
     const leaf = dbWhereDate_(SHEETS.LEAF, d).filter(function (r) {
       return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
     });
+    dvMark_('spray and plucking rows of the day');
     const rowsOf = function (list, method, withKg) {
       return list
         .filter(function (r) {
@@ -2510,17 +2523,20 @@ function api_dayView(token, date) {
       out.spray[m.toLowerCase()] = dayGroup_(rowsOf(spray, m, false), idx, false);
     });
 
+    dvMark_('grouping');
     // ---- the cost of the day
     // only this day's events are read: the cost of the day (the `actual` scenario) does not depend on other days
     const events = dbWhereDate_(SHEETS.SPRAY_EVENTS, d).filter(function (e) {
       return e.status === 'Active';
     });
+    dvMark_('spray events of the day');
     const dc = dayCosts_(d, events, manualDays_(events)),
       a = dc.scenarios[0],
       f = dc.facts,
       notes = [],
       p = costParams_(d, notes),
       rates = costRates_()(d);
+    dvMark_('day cost model (dayCosts_, parameters)');
     out.warnings = dc.warnings;
     const day = events.filter(function (e) {
       return e.date === d;
@@ -2599,7 +2615,36 @@ function api_dayView(token, date) {
       man_hours: a.manual_hours,
       mh_per_ha: manHa > 0 && a.manual_hours !== null ? perHa(a.manual_hours, manHa) : null
     };
+    dvMark_('assembling the answer');
     return out;
+  }
+}
+
+/** For the OWNER, from the editor: how long each step of the Daily results call takes on the real sheet. Run timeDayView, then read the execution log. */
+function timeDayView() {
+  ['2025-11-14', '2026-03-10', todayStr_()].forEach(function (d) {
+    const marks = [];
+    let t = Date.now();
+    const t0 = t;
+    DAYVIEW_MARK_ = function (label) {
+      const n = Date.now();
+      marks.push(label + ': ' + (n - t) + ' ms');
+      t = n;
+    };
+    try {
+      wrap_(function () {
+        const u = dbAll_(SHEETS.USERS).filter(function (x) {
+          return x.active;
+        })[0];
+        dvMark_('first sheet read (staff)');
+        ctxOfUser_(u.user_id, 'x');
+        dvMark_('login and role check');
+        dayView_(d);
+      });
+    } finally {
+      DAYVIEW_MARK_ = null;
+    }
+    console.log(d + ' total ' + (Date.now() - t0) + ' ms | ' + marks.join(' | '));
   });
 }
 
@@ -7618,15 +7663,29 @@ function dbWhereDate_(name, date) {
     ci = cols.indexOf('date'),
     n = sh.getLastRow();
   if (ci < 0 || n < 2) return [];
-  const dv = sh.getRange(2, ci + 1, n - 1, 1).getValues();
+  const col = sh.getRange(2, ci + 1, n - 1, 1);
   let lo = -1,
     hi = -1;
-  dv.forEach(function (r, i) {
-    if (normCell_('date', r[0]) === date) {
-      if (lo < 0) lo = i;
-      hi = i;
-    }
-  });
+  try {
+    // the spreadsheet searches its own column (much faster than reading thousands of cells)
+    col
+      .createTextFinder(date)
+      .matchEntireCell(true)
+      .findAll()
+      .forEach(function (c) {
+        const i = c.getRow() - 2;
+        if (lo < 0 || i < lo) lo = i;
+        if (i > hi) hi = i;
+      });
+  } catch (e) {
+    lo = hi = -1;
+    col.getValues().forEach(function (r, i) {
+      if (normCell_('date', r[0]) === date) {
+        if (lo < 0) lo = i;
+        hi = i;
+      }
+    });
+  }
   if (lo < 0) return [];
   const out = [];
   sh.getRange(lo + 2, 1, hi - lo + 1, cols.length)

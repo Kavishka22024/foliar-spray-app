@@ -18426,18 +18426,49 @@ VIEWS['monitor.day'] = function (root) {
     body.appendChild(section('Cost and labour of the spraying', 'wallet', droneCost(d.cost.drone), manualCost(d.cost.manual)));
   }
 
+  // a day that was asked for (or loaded in advance) is kept for a minute and a half, so stepping to the next or the day before shows at once
+  const kept = {};
+  const load = function (d) {
+    const k = kept[d];
+    if (k && Date.now() - k.at < 90000) return k.p;
+    const p = api('api_dayView', d);
+    kept[d] = { at: Date.now(), p: p };
+    p.catch(function () {
+      if (kept[d] && kept[d].p === p) delete kept[d];
+    });
+    return p;
+  };
+  const around = function (d, n) {
+    const x = new Date(d + 'T00:00:00Z');
+    x.setUTCDate(x.getUTCDate() + n);
+    return x.toISOString().slice(0, 10);
+  };
+  /** After a day is shown, the day before and the day after are fetched quietly. */
+  const warm = function (d) {
+    [-1, 1].forEach(function (n) {
+      const o = around(d, n);
+      if (o > S.today || (kept[o] && Date.now() - kept[o].at < 90000)) return;
+      setTimeout(function () {
+        if (date === d) load(o).catch(function () {});
+      }, 400);
+    });
+  };
+
   function go(d) {
     date = d;
     S.dvDate = d === S.today ? null : d;
     dateIn.value = d;
     showDay(d); // the date at the top changes at once, not when the figures arrive
     clear(body).appendChild(skeleton(4));
-    api('api_dayView', d)
+    load(d)
       .then(function (r) {
-        if (r.date === date) draw(r);
+        if (r.date === date) {
+          draw(r);
+          warm(d);
+        }
       })
       .catch(function (e) {
-        clear(body).appendChild(msgBox('err', e.message));
+        if (date === d) clear(body).appendChild(msgBox('err', e.message));
       });
   }
   go(date);
