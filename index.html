@@ -13081,7 +13081,10 @@ VIEWS['foliar.report'] = function (root) {
             data.can_move ? 'Delayed. Press Edit plan to move it to today first.' : 'Delayed: it is recorded after a planner has moved it to today.'
           );
       };
-      el.addEventListener('click', act);
+      el.addEventListener('click', function (ev) {
+        if (movable) ev.stopPropagation(); // (the box around the tag would take the tap as 'drop the picked tag here' and drop the pick at once)
+        act();
+      });
       el.addEventListener('keydown', function (ev) {
         if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) {
           ev.preventDefault();

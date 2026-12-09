@@ -4016,8 +4016,7 @@ function api_moveFoliarStamp(token, p) {
 /** What a person on the Foliar entries sees for a day, only on fields they may record:
  *   - the stamps planned for that day (a coming day only for an account that may look ahead);
  *   - for TODAY, for whoever may move blocks, also the planned stamps of the same weekday in the coming weeks (the edit view shows those weeks as rows);
- *   - for TODAY also the DELAYED stamps of earlier days with the same weekday as today (on a Tuesday: the Tuesdays of last week, the week before, ... and of earlier months), each on its own day,
- *     so a delay shows up again on the weekday it was missed, not all at once. */
+ *   Delayed (overdue) blocks of earlier days are NOT shown: the Foliar entries lists only what the plan says is due on the day (changed 2026-12-09, a block missed five weeks running showed five times). */
 function dueFor_(c, date, today, idx, sprayRows) {
   if (date > today && !foliarFutureAllowed_(c)) return [];
   const cur = monthKey_(today);
@@ -4057,9 +4056,8 @@ function dueFor_(c, date, today, idx, sprayRows) {
     stampStates_(m, today, rows, sprayRows).forEach(function (s) {
       const f = idx[s.field_id];
       if (!f || !inScope_(c, f)) return;
-      const delayed = date === today && s.state === 'overdue' && s.date < today && weekdayOf_(s.date) === wd,
-        coming = ahead && s.date > today && s.date <= last && weekdayOf_(s.date) === wd;
-      if (s.date === date || delayed || coming) out.push(shapeStamp_(s, idx));
+      const coming = ahead && s.date > today && s.date <= last && weekdayOf_(s.date) === wd;
+      if (s.date === date || coming) out.push(shapeStamp_(s, idx));
     });
   });
   return out.sort(function (a, b) {
