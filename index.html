@@ -9640,6 +9640,10 @@ function askVoid(type, r, done) {
   );
 }
 
+/** A field as people know it: its division and number, so two fields with the same number are not confused. */
+function fieldFull(f) {
+  return (f.division ? f.division + ' ' : '') + f.code;
+}
 function popTitle(f) {
   return h(
     'div',
@@ -9923,7 +9927,7 @@ function entryScreen(root, cfg) {
                     const dd = Draft.get(type, d),
                       names = {};
                     fields.forEach(function (f) {
-                      names[f.field_id] = f.code;
+                      names[f.field_id] = fieldFull(f);
                     });
                     Draft.set(type, d, {});
                     Sync.queue(
@@ -10786,7 +10790,7 @@ function openSprayEvent(o) {
                   return h(
                     'span',
                     { class: 'rd-f', 'data-code': f.code },
-                    h('b', null, f.code),
+                    h('b', null, fieldFull(f)),
                     ' ' + r2(t).toFixed(2) + ' ha, ' + Math.round(st.pct[id]) + '%'
                   );
                 })
@@ -11071,7 +11075,7 @@ function openSprayEvent(o) {
               }
             },
             h('span', { class: 'pk-mark' }, icon('check')),
-            h('span', { class: 'pk-code' }, f.code),
+            h('span', { class: 'pk-code' }, fieldFull(f)),
             h(
               'span',
               { class: 'pk-ha' },
@@ -11166,7 +11170,7 @@ function openSprayEvent(o) {
         h(
           'div',
           { class: 'cov-info' },
-          h('div', { class: 'cov-code' }, f.code),
+          h('div', { class: 'cov-code' }, fieldFull(f)),
           h(
             'div',
             { class: 'cov-meta' },
@@ -12461,7 +12465,7 @@ VIEWS['foliar.report'] = function (root) {
             ev.method = cur.method;
             const names = {};
             data.fields.forEach(function (f) {
-              names[f.field_id] = f.code;
+              names[f.field_id] = fieldFull(f);
             });
             Sync.queueEvent(ev, names);
             renderAll();
