@@ -2489,11 +2489,11 @@ function api_dayView(token, date) {
     if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
     if (d > today) fail_('That day has not come yet.', 'VALIDATION');
     const idx = fieldIndex_();
-    const spray = dbAll_(SHEETS.SPRAY).filter(function (r) {
-      return r.status === 'Active' && r.date === d && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
+    const spray = dbWhereDate_(SHEETS.SPRAY, d).filter(function (r) {
+      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
     });
-    const leaf = dbAll_(SHEETS.LEAF).filter(function (r) {
-      return r.status === 'Active' && r.date === d && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
+    const leaf = dbWhereDate_(SHEETS.LEAF, d).filter(function (r) {
+      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
     });
     const rowsOf = function (list, method, withKg) {
       return list
@@ -2511,8 +2511,9 @@ function api_dayView(token, date) {
     });
 
     // ---- the cost of the day
-    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
-      return e.status === 'Active' && isDate_(e.date);
+    // only this day's events are read: the cost of the day (the `actual` scenario) does not depend on other days
+    const events = dbWhereDate_(SHEETS.SPRAY_EVENTS, d).filter(function (e) {
+      return e.status === 'Active';
     });
     const dc = dayCosts_(d, events, manualDays_(events)),
       a = dc.scenarios[0],
@@ -7602,6 +7603,40 @@ function dbAll_(name) {
     return rows.map(copyRow_);
   }
   return rows;
+}
+/** The rows of a sheet whose `date` column is one given day, as objects (with _row). Reads the date column (one narrow read), then only the rows from the first match to the last, instead of the
+ *  whole sheet: for a screen about one day, on a sheet with thousands of rows. */
+function dbWhereDate_(name, date) {
+  if (REQ_.depth && REQ_.rows[name])
+    return REQ_.rows[name]
+      .filter(function (r) {
+        return r.date === date;
+      })
+      .map(copyRow_);
+  const sh = sheet_(name),
+    cols = SCHEMA[name],
+    ci = cols.indexOf('date'),
+    n = sh.getLastRow();
+  if (ci < 0 || n < 2) return [];
+  const dv = sh.getRange(2, ci + 1, n - 1, 1).getValues();
+  let lo = -1,
+    hi = -1;
+  dv.forEach(function (r, i) {
+    if (normCell_('date', r[0]) === date) {
+      if (lo < 0) lo = i;
+      hi = i;
+    }
+  });
+  if (lo < 0) return [];
+  const out = [];
+  sh.getRange(lo + 2, 1, hi - lo + 1, cols.length)
+    .getValues()
+    .forEach(function (r, k) {
+      const o = { _row: lo + 2 + k };
+      for (let j = 0; j < cols.length; j++) o[cols[j]] = normCell_(cols[j], r[j]);
+      if (o.date === date) out.push(o);
+    });
+  return out;
 }
 function copyRow_(r) {
   return Object.assign({}, r);

@@ -18403,16 +18403,18 @@ VIEWS['monitor.day'] = function (root) {
     return card;
   };
 
-  function draw(d) {
-    const long = new Date(d.date + 'T00:00:00Z').toLocaleDateString(undefined, {
+  const showDay = function (iso) {
+    root.querySelector('.dv-long').textContent = new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC'
     });
-    root.querySelector('.dv-long').textContent = long;
-    next.disabled = d.date >= S.today;
+    next.disabled = iso >= S.today;
+  };
+  function draw(d) {
+    showDay(d.date);
     clear(body);
     if (d.warnings && d.warnings.length) body.appendChild(msgBox('warn', d.warnings[0]));
     body.appendChild(
@@ -18428,6 +18430,7 @@ VIEWS['monitor.day'] = function (root) {
     date = d;
     S.dvDate = d === S.today ? null : d;
     dateIn.value = d;
+    showDay(d); // the date at the top changes at once, not when the figures arrive
     clear(body).appendChild(skeleton(4));
     api('api_dayView', d)
       .then(function (r) {
