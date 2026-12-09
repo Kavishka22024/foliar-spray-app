@@ -386,6 +386,7 @@ function ctxOfUser_(uid, token) {
       const i = tasks.indexOf(w);
       if (i >= 0) tasks.splice(i, 1);
     }); // a limited role never sees the whole-estate screens
+  if (!role.is_admin && tasks.indexOf('monitor.daily') >= 0 && tasks.indexOf('monitor.day') < 0) tasks.push('monitor.day'); // the Daily results screen goes with the Dashboard
   if (!role.is_admin && tasks.indexOf('history.view') < 0 && (tasks.indexOf('foliar.report') >= 0 || tasks.indexOf('pluck.entry') >= 0))
     tasks.push('history.view'); // whoever enters data can look back at it
   return { user: user, role: role, tasks: tasks, isAdmin: !!role.is_admin, token: token };
@@ -814,6 +815,14 @@ const TASKS = [
     wholeEstate: true,
     desc: 'The research dashboard: cost, labour and yield of drone against manual spraying over time, and a simulator of what using the drone on a chosen area would mean. It uses wages and prices of the whole estate, so only a role that can see every field can have it.'
   },
+  {
+    id: 'monitor.day',
+    group: 'Monitoring',
+    label: 'Daily results',
+    wholeEstate: true,
+    auto: true,
+    desc: "One day of the operation, drone beside manual: fields and hectares plucked, the yield, the fields and hectares sprayed, and the day's cost, man-hours and material per hectare. Given automatically to every role that has the Dashboard."
+  },
   { id: 'records.manage', group: 'Administration', label: 'Records', desc: 'See every spray and plucking record; edit or void any of them.' },
   {
     id: 'estate.manage',
@@ -839,7 +848,7 @@ const TASKS = [
 ];
 
 /** Tasks that are about the whole estate: a job role that is limited to some fields (scope assigned or drone) cannot hold them, and an account never gets them even if an old role still lists them. */
-const WHOLE_ESTATE_TASKS = ['monitor.daily'];
+const WHOLE_ESTATE_TASKS = ['monitor.daily', 'monitor.day'];
 
 /** Old task ids and what they became: Monitoring was once ONE task ('dashboard.view') and then Operation monitoring + Experiment monitoring; both screens were removed on 2026-12-06 and the one monitoring
  *  screen is now Operation details ('monitor.daily'). The Foliar spray screen ('spray.entry') was merged into the Foliar report on 2026-12-06, so a role that held it now holds 'foliar.report'. The Drone days screen ('cost.dronedays') was removed on 2026-12-06: the field officer's drone entry now carries the helpers and kilometres. A role that held the whole-estate Experiment monitoring (or the old single task) keeps a monitoring screen; Operation monitoring is simply gone. */
@@ -2381,6 +2390,205 @@ function api_opDetails(token, q) {
       workings: dayWork,
       warnings: warnings
     };
+  });
+}
+
+// ---- DayView.gs
+/** The DAILY RESULTS screen (task monitor.day): what one day of the operation gave, drone beside manual. No graphs, no periods: one day's figures, and the user can open any past day.
+ *
+ *  PLUCKING (LeafRecords of the day): fields, hectares plucked and kg of green leaf, yield = kg / ha. SPRAYING (SprayRecords of the day): fields and hectares sprayed.
+ *  Both are shown per method, per division and per field (the estate total on top).
+ *  COST OF THE DAY, the same fundamental approach as the KPI dashboard (a total over a total) but for this one day:
+ *    DRONE   cost per ha = (drone charge + helper wage + fuel + foliar material of the drone events) / drone ha.
+ *    MANUAL  labour: men of the day and hectares of the day give the average ha each man covered; his first norm ha (0.5) earn the daily wage, every ha beyond the norm the extra rate;
+ *            that pay x the men = the labour cost; / ha = labour cost per ha. The material is the kg of each compound used (summed over the day's manual events) x its price,
+ *            added up and / ha. Man hours per ha = (men x hours of each crew) / ha; for the drone, the helpers' hours / ha (the pilot is hired).
+ *  Every price and wage is the one in force on that day (dated parameters, DayCosts.gs costParams_). */
+
+const DAYVIEW_COMPOUNDS = ['Zinc', 'Epsom salt', 'Wuxal', 'Urea', 'T65'];
+
+/** Group a day's records (each {field_id, ha, kg?}) by division and field for one method. */
+function dayGroup_(rows, idx, withKg) {
+  const byDiv = {};
+  rows.forEach(function (r) {
+    const f = idx[r.field_id] || {},
+      dn = f.division || 'Other';
+    const d = byDiv[dn] || (byDiv[dn] = { name: dn, seq: f.division_seq || 0, fields: {}, ha: 0, kg: 0 });
+    const x =
+      d.fields[r.field_id] ||
+      (d.fields[r.field_id] = { field_id: r.field_id, label: f.code ? fieldLabel_(f) : r.field_id, seq: f.seq || 0, ha: 0, kg: 0 });
+    x.ha += r.ha;
+    x.kg += r.kg || 0;
+    d.ha += r.ha;
+    d.kg += r.kg || 0;
+  });
+  const part = function (o) {
+    const out = { ha: round_(o.ha, 3) };
+    if (withKg) {
+      out.kg = round_(o.kg, 1);
+      out.yield_kg = o.ha > 0 ? round_(o.kg / o.ha, 1) : null;
+    }
+    return out;
+  };
+  const divisions = Object.keys(byDiv)
+    .map(function (k) {
+      return byDiv[k];
+    })
+    .sort(function (a, b) {
+      return a.seq - b.seq || (a.name < b.name ? -1 : 1);
+    })
+    .map(function (d) {
+      const fields = Object.keys(d.fields)
+        .map(function (k) {
+          return d.fields[k];
+        })
+        .sort(function (a, b) {
+          return a.seq - b.seq || (a.label < b.label ? -1 : 1);
+        })
+        .map(function (x) {
+          const o = part(x);
+          o.field_id = x.field_id;
+          o.label = x.label;
+          return o;
+        });
+      const o = part(d);
+      o.name = d.name;
+      o.field_count = fields.length;
+      o.fields = fields;
+      return o;
+    });
+  const tot = { ha: 0, kg: 0 },
+    seen = {};
+  rows.forEach(function (r) {
+    tot.ha += r.ha;
+    tot.kg += r.kg || 0;
+    seen[r.field_id] = true;
+  });
+  const out = part(tot);
+  out.field_count = Object.keys(seen).length;
+  out.divisions = divisions;
+  return out;
+}
+
+/** The daily results of one date. */
+function api_dayView(token, date) {
+  return wrap_(function () {
+    authz_(token, ['monitor.day']);
+    const today = todayStr_(),
+      d = String(date || today);
+    if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
+    if (d > today) fail_('That day has not come yet.', 'VALIDATION');
+    const idx = fieldIndex_();
+    const spray = dbAll_(SHEETS.SPRAY).filter(function (r) {
+      return r.status === 'Active' && r.date === d && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
+    });
+    const leaf = dbAll_(SHEETS.LEAF).filter(function (r) {
+      return r.status === 'Active' && r.date === d && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
+    });
+    const rowsOf = function (list, method, withKg) {
+      return list
+        .filter(function (r) {
+          return r.method === method;
+        })
+        .map(function (r) {
+          return { field_id: r.field_id, ha: Number(r.area_ha) || 0, kg: withKg ? Number(r.kg) || 0 : 0 };
+        });
+    };
+    const out = { date: d, today: today, pluck: {}, spray: {}, cost: {}, warnings: [] };
+    ['Drone', 'Manual'].forEach(function (m) {
+      out.pluck[m.toLowerCase()] = dayGroup_(rowsOf(leaf, m, true), idx, true);
+      out.spray[m.toLowerCase()] = dayGroup_(rowsOf(spray, m, false), idx, false);
+    });
+
+    // ---- the cost of the day
+    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+      return e.status === 'Active' && isDate_(e.date);
+    });
+    const dc = dayCosts_(d, events, manualDays_(events)),
+      a = dc.scenarios[0],
+      f = dc.facts,
+      notes = [],
+      p = costParams_(d, notes),
+      rates = costRates_()(d);
+    out.warnings = dc.warnings;
+    const day = events.filter(function (e) {
+      return e.date === d;
+    });
+    const partsOf = function (m) {
+      return a.parts
+        .filter(function (x) {
+          return x.method === m;
+        })
+        .map(function (x) {
+          return { label: x.label, amount: x.amount };
+        });
+    };
+    const perHa = function (v, ha) {
+      return ha > 0 ? round_(v / ha, 2) : null;
+    };
+    // the compounds: kg of each over the day's events of one method x the price of the day
+    const compounds = function (method) {
+      const kg = {};
+      DAYVIEW_COMPOUNDS.forEach(function (n) {
+        kg[n] = 0;
+      });
+      day.forEach(function (e) {
+        if (e.method !== method) return;
+        const mix = mixOf_(e);
+        if (!mix)
+          kg.Zinc += Number(e.kg_applied) || 0; // an older event with one total kg is priced as Zinc (foliarCost_)
+        else
+          mix.forEach(function (x) {
+            kg[x.name] += x.kg;
+          });
+      });
+      return DAYVIEW_COMPOUNDS.filter(function (n) {
+        return kg[n] > 0;
+      }).map(function (n) {
+        const price = rates.compound[n] || 0;
+        return { name: n, kg: round_(kg[n], 2), price: price, cost: round_(kg[n] * price, 2) };
+      });
+    };
+    const droneHa = f.drone_ha,
+      manHa = f.manual_ha;
+    const dparts = partsOf('Drone'),
+      droneOps = dparts.reduce(function (t, x) {
+        return t + x.amount;
+      }, 0);
+    out.cost.drone = {
+      ha: round_(droneHa, 3),
+      events: f.drone_events,
+      parts: dparts,
+      material: round_(f.material_drone, 2),
+      components: compounds('Drone'),
+      total: round_(droneOps + f.material_drone, 2),
+      per_ha: perHa(droneOps + f.material_drone, droneHa),
+      operating_per_ha: perHa(droneOps, droneHa),
+      material_per_ha: perHa(f.material_drone, droneHa),
+      helper_hours: a.helper_hours,
+      mh_per_ha: droneHa > 0 && a.helper_hours !== null ? perHa(a.helper_hours, droneHa) : null,
+      estimated: !!(dc.drone_day && (dc.drone_day.km_estimated || dc.drone_day.workers_estimated))
+    };
+    // the manual pay of the pooled crews of the day, as the rule is explained: ha / men = ha each man covered
+    const men = f.manual_men,
+      w = workings_(men, manHa, p),
+      pay = manualPay_(men, manHa, p);
+    out.cost.manual = {
+      ha: round_(manHa, 3),
+      events: f.manual_events,
+      men: men,
+      workings: w,
+      labour: round_(pay.total, 2),
+      labour_per_ha: perHa(pay.total, manHa),
+      material: round_(f.material_manual, 2),
+      components: compounds('Manual'),
+      material_per_ha: perHa(f.material_manual, manHa),
+      total: round_(pay.total + f.material_manual, 2),
+      per_ha: perHa(pay.total + f.material_manual, manHa),
+      man_hours: a.manual_hours,
+      mh_per_ha: manHa > 0 && a.manual_hours !== null ? perHa(a.manual_hours, manHa) : null
+    };
+    return out;
   });
 }
 

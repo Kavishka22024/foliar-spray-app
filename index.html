@@ -5548,6 +5548,272 @@ nav.tabs button.sub.on::after {
     width: 100%;
   }
 }
+/* ================= Daily results: one day, drone beside manual ================= */
+.dv {
+  display: grid;
+  gap: 18px;
+}
+.dv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.dv-bar input[type='date'] {
+  width: auto;
+  min-width: 150px;
+}
+.dv-long {
+  margin-left: 6px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.dv-sec h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.dv-sec h2 svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.dv-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.dv-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--dv-c);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.dv-card.drone {
+  --dv-c: var(--drone);
+}
+.dv-card.manual {
+  --dv-c: var(--manual);
+}
+.dv-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  color: var(--dv-c);
+}
+.dv-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dv-c);
+}
+.dv-none {
+  padding: 18px 8px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+}
+.dv-estate {
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+.dv-estate-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dv-estate-name svg {
+  width: 16px;
+  height: 16px;
+}
+.dv-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.dv-stat {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.dv-stat b {
+  font-size: 20px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.dv-stat.big b {
+  color: var(--dv-c);
+  font-size: 24px;
+}
+.dv-stat span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dv-stats.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+.dv-total {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.dv-div {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.dv-div summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.dv-dname {
+  font-weight: 700;
+}
+.dv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dv-chips em {
+  font-style: normal;
+  font-size: 12.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.dv-chips em.strong {
+  background: var(--dv-c);
+  color: #fff;
+  font-weight: 700;
+}
+.dv-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+.dv-field {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--dv-c);
+  border-radius: var(--r-md);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.dv-field b {
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.dv-field .y {
+  color: var(--dv-c);
+  font-weight: 700;
+  font-size: 14px;
+}
+.dv-hero {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.dv-hero b {
+  font-size: 32px;
+  line-height: 1;
+  color: var(--dv-c);
+  letter-spacing: -0.02em;
+}
+.dv-hero span {
+  font-weight: 700;
+  color: var(--muted);
+}
+.dv-hero small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.dv-hours {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+}
+.dv-hours svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.dv-hours b {
+  font-size: 18px;
+}
+.dv-hours span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dv-how summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--primary);
+}
+.dv-row,
+.dv-comp > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+.dv-row span,
+.dv-comp span {
+  color: var(--ink-2);
+}
+.dv-comp {
+  margin: 4px 0 0 10px;
+}
+.dv-comp em {
+  font-style: normal;
+  color: var(--muted);
+  margin-left: auto;
+}
+.dv-note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+@media (max-width: 800px) {
+  .dv-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ================= Foliar report (field officer) + Division home ================= */
 .rp-divs {
   display: flex;
@@ -6252,6 +6518,7 @@ const TASK_ICON = {
   'pluck.entry': 'basket',
   'history.view': 'clock',
   'monitor.daily': 'scale',
+  'monitor.day': 'calendar',
   'records.manage': 'list',
   'estate.manage': 'map',
   'params.manage': 'sliders',
@@ -6268,6 +6535,7 @@ const TASK_GROUP = {
   'pluck.entry': 'Data entry',
   'history.view': 'Data entry',
   'monitor.daily': 'Monitoring',
+  'monitor.day': 'Monitoring',
   'records.manage': 'Administration',
   'estate.manage': 'Administration',
   'params.manage': 'Administration',
@@ -6859,6 +7127,7 @@ const TAB_ORDER = [
   'pluck.entry',
   'history.view',
   'monitor.daily',
+  'monitor.day',
   'records.manage',
   'estate.manage',
   'params.manage',
@@ -17852,6 +18121,241 @@ VIEWS['monitor.daily'] = function (root) {
     body.appendChild(simulator());
     body.appendChild(notes());
   }
+};
+</script>
+
+<script>
+/** Daily results (task monitor.day): one day of the operation, drone beside manual. Plucking and spraying by division and field, then the day's cost, man-hours and material per hectare.
+ *  Every number comes from api_dayView (DayView.gs): a total over a total for the one day. No graphs; the date bar opens any past day. */
+VIEWS['monitor.day'] = function (root) {
+  let date = S.dvDate || S.today;
+  const body = h('div', { class: 'dv' });
+  const dateIn = h('input', { type: 'date', value: date, max: S.today, 'aria-label': 'Day' });
+  const prev = h('button', { class: 'btn ghost small', type: 'button', title: 'Day before', 'aria-label': 'Day before' }, icon('left'));
+  const next = h('button', { class: 'btn ghost small', type: 'button', title: 'Day after', 'aria-label': 'Day after' }, icon('right'));
+  const todayBtn = h('button', { class: 'btn ghost small', type: 'button' }, 'Today');
+  const shift = function (n) {
+    const d = new Date(date + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    go(d.toISOString().slice(0, 10));
+  };
+  prev.addEventListener('click', function () {
+    shift(-1);
+  });
+  next.addEventListener('click', function () {
+    shift(1);
+  });
+  todayBtn.addEventListener('click', function () {
+    go(S.today);
+  });
+  dateIn.addEventListener('change', function () {
+    if (dateIn.value) go(dateIn.value > S.today ? S.today : dateIn.value);
+  });
+  root.appendChild(
+    pageHead(
+      'Daily results',
+      'One day of the operation, drone beside manual. Every figure is a total over a total for the day: the hectares of the day divide the cost, the man-hours and the kilograms. Pick any past day.'
+    )
+  );
+  root.appendChild(h('div', { class: 'dv-bar' }, prev, dateIn, next, todayBtn, h('span', { class: 'dv-long' })));
+  root.appendChild(body);
+
+  const dv = {
+    rs: function (v) {
+      return v === null || v === undefined ? '-' : 'Rs ' + num(v, 0);
+    },
+    ha: function (v) {
+      return num(v, 2) + ' ha';
+    }
+  };
+  const stat = function (value, label, cls) {
+    return h('div', { class: 'dv-stat ' + (cls || '') }, h('b', null, value), h('span', null, label));
+  };
+  const empty = function (text) {
+    return h('div', { class: 'dv-none' }, text);
+  };
+
+  /** One method's card: the estate tile on top and a drop-down card for each division with the field cards inside. */
+  const groupCard = function (method, g, withKg, unit) {
+    const cls = method === 'Drone' ? 'drone' : 'manual';
+    const card = h('section', { class: 'dv-card ' + cls }, h('h3', null, h('i', { class: 'dv-dot' }), method));
+    if (!g.field_count) {
+      card.appendChild(empty('No ' + unit + ' by ' + method.toLowerCase() + ' this day'));
+      return card;
+    }
+    const tile = h(
+      'div',
+      { class: 'dv-estate' },
+      h('div', { class: 'dv-estate-name' }, icon('map'), 'Entire estate'),
+      h(
+        'div',
+        { class: 'dv-stats' },
+        stat(num(g.field_count, 0), g.field_count === 1 ? 'field' : 'fields'),
+        stat(num(g.ha, 2), 'ha'),
+        withKg ? stat(num(g.yield_kg, 1), 'kg per ha', 'big') : null
+      )
+    );
+    if (withKg) tile.appendChild(h('div', { class: 'dv-total' }, num(g.kg, 0) + ' kg green leaf'));
+    card.appendChild(tile);
+    g.divisions.forEach(function (d) {
+      const sum = h(
+        'summary',
+        null,
+        h('span', { class: 'dv-dname' }, d.name),
+        h(
+          'span',
+          { class: 'dv-chips' },
+          h('em', null, d.field_count + (d.field_count === 1 ? ' field' : ' fields')),
+          h('em', null, num(d.ha, 2) + ' ha'),
+          withKg ? h('em', { class: 'strong' }, num(d.kg, 0) + ' kg') : null
+        )
+      );
+      const grid = h('div', { class: 'dv-fields' });
+      d.fields.forEach(function (f) {
+        grid.appendChild(
+          h(
+            'div',
+            { class: 'dv-field' },
+            h('b', null, f.label),
+            h('span', null, num(f.ha, 2) + ' ha'),
+            withKg ? h('span', { class: 'y' }, num(f.yield_kg, 1) + ' kg/ha') : null,
+            withKg ? h('span', { class: 'k' }, num(f.kg, 0) + ' kg') : null
+          )
+        );
+      });
+      card.appendChild(h('details', { class: 'dv-div' }, sum, grid));
+    });
+    return card;
+  };
+
+  const section = function (title, ico, a, b) {
+    return h('div', { class: 'dv-sec' }, h('h2', null, icon(ico), title), h('div', { class: 'dv-pair' }, a, b));
+  };
+
+  const row = function (label, value) {
+    return h('div', { class: 'dv-row' }, h('span', null, label), h('b', null, value));
+  };
+  const compBlock = function (list) {
+    if (!list.length) return null;
+    return h(
+      'div',
+      { class: 'dv-comp' },
+      list.map(function (c) {
+        return h(
+          'div',
+          null,
+          h('span', null, c.name),
+          h('em', null, num(c.kg, 2) + ' kg x ' + (c.price > 0 ? num(c.price, 0) : 'no price')),
+          h('b', null, dv.rs(c.cost))
+        );
+      })
+    );
+  };
+
+  const droneCost = function (c) {
+    const card = h('section', { class: 'dv-card drone' }, h('h3', null, h('i', { class: 'dv-dot' }), 'Drone'));
+    if (!(c.ha > 0)) {
+      card.appendChild(empty('No drone spraying this day'));
+      return card;
+    }
+    card.appendChild(
+      h('div', { class: 'dv-hero' }, h('b', null, dv.rs(c.per_ha)), h('span', null, 'per ha'), h('small', null, dv.rs(c.total) + ' / ' + dv.ha(c.ha)))
+    );
+    card.appendChild(
+      h('div', { class: 'dv-stats two' }, stat(dv.rs(c.operating_per_ha), 'application per ha'), stat(dv.rs(c.material_per_ha), 'material per ha'))
+    );
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dv-hours' },
+        icon('clock'),
+        h('b', null, c.mh_per_ha === null ? '-' : num(c.mh_per_ha, 2) + ' h'),
+        h('span', null, 'worker hours per ha')
+      )
+    );
+    const det = h('details', { class: 'dv-how' }, h('summary', null, 'How it adds up'));
+    c.parts.forEach(function (x) {
+      det.appendChild(row(x.label, dv.rs(x.amount)));
+    });
+    det.appendChild(row('Foliar compounds', dv.rs(c.material)));
+    det.appendChild(compBlock(c.components));
+    if (c.estimated)
+      det.appendChild(h('p', { class: 'dv-note' }, 'The helpers or kilometres of a drone entry were not reported; the usual values are used.'));
+    card.appendChild(det);
+    return card;
+  };
+
+  const manualCost = function (c) {
+    const card = h('section', { class: 'dv-card manual' }, h('h3', null, h('i', { class: 'dv-dot' }), 'Manual'));
+    if (!(c.ha > 0)) {
+      card.appendChild(empty('No manual spraying this day'));
+      return card;
+    }
+    card.appendChild(
+      h('div', { class: 'dv-hero' }, h('b', null, dv.rs(c.per_ha)), h('span', null, 'per ha'), h('small', null, dv.rs(c.total) + ' / ' + dv.ha(c.ha)))
+    );
+    card.appendChild(
+      h('div', { class: 'dv-stats two' }, stat(dv.rs(c.labour_per_ha), 'labour per ha'), stat(dv.rs(c.material_per_ha), 'material per ha'))
+    );
+    card.appendChild(
+      h(
+        'div',
+        { class: 'dv-hours' },
+        icon('clock'),
+        h('b', null, c.mh_per_ha === null ? '-' : num(c.mh_per_ha, 2) + ' h'),
+        h('span', null, 'worker hours per ha')
+      )
+    );
+    const w = c.workings,
+      det = h('details', { class: 'dv-how' }, h('summary', null, 'How it adds up'));
+    if (w) {
+      det.appendChild(row(num(c.ha, 2) + ' ha / ' + num(c.men, 0) + ' men', num(w.ha_each, 2) + ' ha each'));
+      det.appendChild(row('First ' + num(w.norm_ha, 2) + ' ha: the day wage', dv.rs(w.wage)));
+      det.appendChild(row(num(w.extra_ha_each, 2) + ' extra ha x ' + dv.rs(w.extra_rate_per_ha), dv.rs(w.extra_ha_each * w.extra_rate_per_ha)));
+      det.appendChild(row('Pay of one man', dv.rs(w.pay_each)));
+      det.appendChild(row('x ' + num(c.men, 0) + ' men = labour', dv.rs(c.labour)));
+    }
+    det.appendChild(row('Foliar compounds', dv.rs(c.material)));
+    det.appendChild(compBlock(c.components));
+    card.appendChild(det);
+    return card;
+  };
+
+  function draw(d) {
+    const long = new Date(d.date + 'T00:00:00Z').toLocaleDateString(undefined, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC'
+    });
+    root.querySelector('.dv-long').textContent = long;
+    next.disabled = d.date >= S.today;
+    clear(body);
+    if (d.warnings && d.warnings.length) body.appendChild(msgBox('warn', d.warnings[0]));
+    body.appendChild(
+      section('Plucked', 'basket', groupCard('Drone', d.pluck.drone, true, 'plucking'), groupCard('Manual', d.pluck.manual, true, 'plucking'))
+    );
+    body.appendChild(
+      section('Sprayed', 'droplet', groupCard('Drone', d.spray.drone, false, 'spraying'), groupCard('Manual', d.spray.manual, false, 'spraying'))
+    );
+    body.appendChild(section('Cost and labour of the spraying', 'wallet', droneCost(d.cost.drone), manualCost(d.cost.manual)));
+  }
+
+  function go(d) {
+    date = d;
+    S.dvDate = d === S.today ? null : d;
+    dateIn.value = d;
+    clear(body).appendChild(skeleton(4));
+    api('api_dayView', d)
+      .then(function (r) {
+        if (r.date === date) draw(r);
+      })
+      .catch(function (e) {
+        clear(body).appendChild(msgBox('err', e.message));
+      });
+  }
+  go(date);
 };
 </script>
 
