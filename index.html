@@ -6355,6 +6355,209 @@ nav.tabs button.sub.on::after {
     display: none;
   }
 }
+
+/* ===== The Drone spray sheet (one long sheet a day: the day, the Morning and Evening blocks, the material) ===== */
+.dsh {
+  display: grid;
+  gap: 14px;
+  max-width: 880px;
+  padding-bottom: 12px;
+}
+.dsec {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 14px);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.dsec-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.dsec-h.dsec-sep {
+  margin: 6px 0 -4px;
+}
+.dsec-h .n {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 13px;
+  flex: none;
+}
+.dsh-day {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.dsh-block {
+  border-top: 4px solid var(--drone-solid);
+  display: grid;
+  gap: 12px;
+}
+.dsh-bhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dsh-bt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--drone);
+}
+.dsh-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.dsh-fc {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--drone-soft);
+  border: 1.5px solid var(--drone-solid);
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  min-height: 88px;
+}
+.dsh-fc:hover {
+  filter: brightness(0.98);
+}
+.dsh-fc:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.dsh-fc b {
+  font-size: 1rem;
+}
+.dsh-ha {
+  font-weight: 700;
+  color: var(--drone);
+}
+.dsh-pc {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.dsh-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(26, 106, 166, 0.16);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.dsh-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.dsh-bar i.lock {
+  left: 0;
+  background: repeating-linear-gradient(45deg, rgba(90, 107, 96, 0.55), rgba(90, 107, 96, 0.55) 3px, rgba(90, 107, 96, 0.3) 3px, rgba(90, 107, 96, 0.3) 6px);
+}
+.dsh-bar i.fill {
+  background: var(--drone-solid);
+}
+.dsh-none {
+  padding: 6px 0;
+}
+.dsh-pick {
+  display: grid;
+  gap: 12px;
+}
+.dsh-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg, 14px);
+  box-shadow: var(--shadow-md);
+}
+.dsh-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.dsh-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.dsh-acts .btn.danger {
+  margin-right: auto;
+}
+.dsh-plan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dsh-pcol,
+.dsh-late {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.dsh-late {
+  margin-top: 12px;
+}
+.dsh-ph {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.dsh-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dsh-tag {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--drone-solid);
+  background: var(--drone-soft);
+  font-size: 0.85rem;
+}
+.dsh-tag.done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.dsh-tag.late {
+  border-color: var(--danger, #b3261e);
+}
+@media (max-width: 520px) {
+  .dsh-plan {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 880px) {
+  .dsh-foot {
+    bottom: 64px; /* above the bottom bar of the phone */
+  }
+}
 </style>
 
 </head>
@@ -6526,7 +6729,8 @@ function icon(name, cls) {
 }
 const TASK_ICON = {
   home: 'home',
-  'foliar.report': 'droplet',
+  'foliar.drone': 'wind',
+  'foliar.manual': 'tractor',
   'foliar.plan': 'flask',
   'foliar.calendar': 'calendar',
   'foliar.schedule': 'calendar',
@@ -6542,7 +6746,8 @@ const TASK_ICON = {
   'audit.view': 'clock'
 };
 const TASK_GROUP = {
-  'foliar.report': 'Data entry',
+  'foliar.drone': 'Data entry',
+  'foliar.manual': 'Data entry',
   'division.home': 'Data entry',
   'foliar.plan': 'Data entry',
   'foliar.calendar': 'Data entry',
@@ -7135,7 +7340,8 @@ function openChangeUsername() {
 // ---------- app shell: top bar, side navigation (bottom bar on phones), content
 const TAB_ORDER = [
   'home',
-  'foliar.report',
+  'foliar.drone',
+  'foliar.manual',
   'foliar.plan',
   'foliar.calendar',
   'foliar.schedule',
@@ -7735,13 +7941,13 @@ const Sync = {
     });
     let list = this.items();
     list.forEach(function (it) {
-      if (it.type === type && it.date === date && !it.event)
+      if (it.type === type && it.date === date && !it.event && !it.sheet)
         it.lines = it.lines.filter(function (l) {
           return !ids[l.field_id];
         });
     });
     list = list.filter(function (it) {
-      return it.event || it.lines.length;
+      return it.event || it.sheet || it.lines.length;
     });
     list.push({
       id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
@@ -7775,6 +7981,34 @@ const Sync = {
     this.save(list);
     return this.run();
   },
+  /** The Drone sheet of a day waits in the outbox as one item (one sheet a day: a newer one replaces the waiting one). state = the screen's own copy, so it can be opened again. */
+  queueSheet: function (sheet, names, state) {
+    const list = this.items().filter(function (it) {
+      return !(it.sheet && it.date === sheet.date);
+    });
+    list.push({
+      id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
+      type: 'spray',
+      date: sheet.date,
+      sheet: sheet,
+      state: state || null,
+      lines: [],
+      names: names || {},
+      created: new Date().toISOString(),
+      error: '',
+      failed: false
+    });
+    this.save(list);
+    return this.run();
+  },
+  /** The waiting (not rejected) Drone sheet of a day, or null. */
+  waitingSheet: function (date) {
+    return (
+      this.items().filter(function (it) {
+        return it.sheet && it.date === date && !it.failed;
+      })[0] || null
+    );
+  },
   waitingEvents: function (date) {
     const m = {};
     this.items().forEach(function (it) {
@@ -7792,7 +8026,7 @@ const Sync = {
   waitingFor: function (type, date) {
     const m = {};
     this.items().forEach(function (it) {
-      if (it.type === type && it.date === date && !it.failed && !it.event)
+      if (it.type === type && it.date === date && !it.failed && !it.event && !it.sheet)
         it.lines.forEach(function (l) {
           m[l.field_id] = l;
         });
@@ -7809,7 +8043,7 @@ const Sync = {
         return !i.failed;
       })
       .reduce(function (n, i) {
-        return n + (i.event ? 1 : i.lines.length);
+        return n + (i.event || i.sheet ? 1 : i.lines.length);
       }, 0); // fields (or spray events) waiting, not submissions
     const ph = typeof Phone !== 'undefined' ? Phone.status() : null; // the phone's own copy: its first copy and the changes waiting to go
     const off = (typeof navigator !== 'undefined' && navigator.onLine === false) || this.offline;
@@ -7845,7 +8079,7 @@ const Sync = {
     function next(i) {
       if (i >= todo.length) return Promise.resolve();
       const it = todo[i];
-      if (!it.event && it.type !== 'pluck') {
+      if (!it.event && !it.sheet && it.type !== 'pluck') {
         // a per-field spray entry from an older version of the app: it cannot be uploaded any more
         self.save(
           self.items().map(function (x) {
@@ -7859,7 +8093,11 @@ const Sync = {
         return next(i + 1);
       }
       return (
-        it.event ? self.send('api_saveSprayEvent', [it.event], it.id) : self.send('api_savePluck', [{ date: it.date, lines: it.lines }], it.id)
+        it.sheet
+          ? self.send('api_saveDroneSheet', [it.sheet], it.id)
+          : it.event
+            ? self.send('api_saveSprayEvent', [it.event], it.id)
+            : self.send('api_savePluck', [{ date: it.date, lines: it.lines }], it.id)
       ).then(
         function (r) {
           count += r.saved;
@@ -8027,7 +8265,7 @@ function openSyncPanel() {
       return;
     }
     items.forEach(function (it) {
-      const src = it.event ? it.event.lines : it.lines;
+      const src = it.sheet ? it.sheet.morning.lines.concat(it.sheet.evening.lines) : it.event ? it.event.lines : it.lines;
       const codes = src.map(function (l) {
         return (it.names && it.names[l.field_id]) || '?';
       });
@@ -8042,7 +8280,7 @@ function openSyncPanel() {
             h(
               'div',
               { class: 'small muted' },
-              (it.event ? it.event.kg + ' kg, ' : '') + src.length + ' field' + (src.length === 1 ? '' : 's') + ': ' + codes.join(', ')
+              (it.sheet ? 'Drone sheet, ' : it.event ? it.event.kg + ' kg, ' : '') + src.length + ' field' + (src.length === 1 ? '' : 's') + ': ' + codes.join(', ')
             ),
             it.failed
               ? h('div', { class: 'small', style: 'color:var(--bad);margin-top:4px' }, it.error)
@@ -8092,6 +8330,15 @@ function openSyncPanel() {
   }
   /** Move a waiting submission back into drafts so it can be changed and submitted again. */
   function editAgain(it) {
+    if (it.sheet) {
+      // the Drone sheet goes back into the unsaved sheet of that day
+      if (it.state) Draft.set('dronesheet', it.date, { cur: it.state });
+      Sync.remove(it.id);
+      if (panel) panel.close();
+      toast('Moved back to your unsaved sheet.');
+      if (S.go && S.tab) S.go(S.tab);
+      return;
+    }
     if (it.event) {
       // a spray event goes back into the "unfinished event" slot of that day
       const cur = Draft.get('sprayevent', it.date).cur;
@@ -8189,7 +8436,7 @@ const Offline = {
     'api_listAudit'
   ],
   /** Calls that wait in the outbox when there is no signal (see JsSync.html). */
-  QUEUED: ['api_savePluck', 'api_saveSprayEvent'],
+  QUEUED: ['api_savePluck', 'api_saveSprayEvent', 'api_saveDroneSheet'],
   MAX_KEYS: 500,
 
   canCache: function (name, args) {
@@ -8425,7 +8672,7 @@ const Offline = {
       today = Local.today(),
       list = [['api_homeSummary', []]];
     if (S.me.is_admin) list.push(['api_setupStatus', []]);
-    if (has('foliar.report')) list.push(['api_sprayDay', [today]]);
+    if (has('foliar.drone') || has('foliar.manual')) list.push(['api_sprayDay', [today]]);
     if (has('division.home')) list.push(['api_divisionDay', [today]]);
     if (has('pluck.entry')) list.push(['api_entryFields', ['pluck', today]], ['api_dayRecords', ['pluck', today]]);
     if (has('estate.manage') || has('users.manage')) list.push(['api_getEstate', []]);
@@ -12219,7 +12466,8 @@ VIEWS['records.manage'] = function (root) {
 //  - Under it, as many ENTRIES as the person wants: one per crew (men, start and end time, fields and hectares covered) or per drone team. Each opens the same four-step window
 //    (the crew, the fields, the hectares with a small dashboard of the division over the sliders, the mix); the planned fields come first for a drone entry.
 //  - A strip over the boxes gives the totals of the day: all, by drone, by hand, fields, entries.
-VIEWS['foliar.report'] = function (root) {
+/** The Foliar entries screen, now only for the MANUAL spray events (task foliar.manual): one person (the SD) enters every crew of the estate. `only` = the method it shows. */
+function foliarEntriesView(root, only) {
   const dateIn = h('input', { type: 'date', value: S.today, max: S.today, 'aria-label': 'Date' });
   let loadSeq = 0,
     data = { fields: [], events: [], due: [] },
@@ -12264,8 +12512,8 @@ VIEWS['foliar.report'] = function (root) {
   }
   root.appendChild(
     pageHead(
-      'Foliar entries',
-      'The foliar spraying of the day. Add one entry for each crew or drone team: the men or drones, the times, the fields and the hectares covered.'
+      'Manual spray events',
+      'The manual spraying of the day for the whole estate. Create one event for each crew: the men, the time taken, the fields and the hectares of each, and the compounds used.'
     )
   );
   root.appendChild(
@@ -12501,6 +12749,7 @@ VIEWS['foliar.report'] = function (root) {
     return out;
   };
   const curDiv = function () {
+    if (only) return ''; // the whole estate, not one division
     const names = divNames();
     if (!names.length) return '';
     if (names.indexOf(S.rpDiv) < 0) S.rpDiv = names[0];
@@ -12542,6 +12791,7 @@ VIEWS['foliar.report'] = function (root) {
   };
   function renderDivisions() {
     clear(divBox);
+    if (only) return;
     const names = divNames();
     if (names.length < 2) return;
     names.forEach(function (n) {
@@ -12692,7 +12942,7 @@ VIEWS['foliar.report'] = function (root) {
         'div',
         { class: 'rp-strip', 'data-role': 'day-total' },
         stat('all', r2(sumMap(sd) + sumMap(sm)).toFixed(2), 'ha sprayed in all'),
-        stat('drone', r2(sumMap(sd)).toFixed(2), 'ha by drone'),
+        only ? null : stat('drone', r2(sumMap(sd)).toFixed(2), 'ha by drone'),
         stat('manual', r2(sumMap(sm)).toFixed(2), 'ha by hand'),
         stat('', String(Object.keys(ids).length), Object.keys(ids).length === 1 ? 'field' : 'fields'),
         stat('', String(rd.length + rm.length), rd.length + rm.length === 1 ? 'entry' : 'entries')
@@ -12706,7 +12956,7 @@ VIEWS['foliar.report'] = function (root) {
       cards.appendChild(emptyState('You have no fields yet. Ask the office to give your fields or division to your account.', 'droplet'));
       return;
     }
-    const allowed = data.methods && data.methods.length ? data.methods : ['Manual', 'Drone'];
+    const allowed = only ? [only] : data.methods && data.methods.length ? data.methods : ['Manual', 'Drone'];
     ['Manual', 'Drone'].forEach(function (m) {
       if (allowed.indexOf(m) >= 0) cards.appendChild(methodCard(m));
     });
@@ -13224,10 +13474,10 @@ VIEWS['foliar.report'] = function (root) {
       },
       icon(draft ? 'edit' : 'plus'),
       draft
-        ? 'Continue the unfinished ' + key + ' entry (' + n + (n === 1 ? ' field' : ' fields') + ')'
+        ? 'Continue the unfinished ' + key + ' event (' + n + (n === 1 ? ' field' : ' fields') + ')'
         : reps.length
-          ? 'Add another ' + key + ' entry'
-          : 'Add ' + key + ' entry'
+          ? 'Create another event'
+          : 'Create event'
     );
   }
 
@@ -13447,6 +13697,896 @@ VIEWS['foliar.report'] = function (root) {
                 .then(function () {
                   mm.close();
                   toast('Entry deleted');
+                  loadAll();
+                })
+                .catch(function (e) {
+                  mm.close();
+                  toast(e.message, true);
+                  loadAll();
+                });
+            });
+          }
+        }
+      ]
+    );
+  }
+}
+VIEWS['foliar.manual'] = function (root) {
+  foliarEntriesView(root, 'Manual');
+};
+
+// ----------------------------------------------------------------------------------------------
+// The DRONE SPRAY SHEET (task foliar.drone): ONE sheet a day for the whole estate, entered by one person (the drone pilot).
+//   1  The day: drones used, our helpers (mixing), kilometres driven. Asked once for the day, so a team that sprays several divisions is not counted several times.
+//   2  Morning block and Evening block: start and end time, "Add fields" (a window with the DRONE fields in division cards), and the chosen fields as cards. A tap on a card opens a small window with
+//      the hectare bar. In the Evening block a field that the Morning block sprayed shows the morning part locked in its bar: only the Morning block can change it; the evening adds more.
+//   3  The foliar material of the whole day (the four compounds): worked out from the foliar plan and the hectares above, and the person may change any number.
+// Saved as up to two drone events on the server (api_saveDroneSheet), through the same outbox as the other entries, so it also works without signal.
+const SHEET_BLOCKS = ['Morning', 'Evening'];
+function newSheetState(date) {
+  return {
+    date: date,
+    drones: 1,
+    helpers: '1',
+    km: '',
+    blocks: { Morning: { start: '', end: '', pct: {} }, Evening: { start: '', end: '', pct: {} } },
+    mix: newMix()
+  };
+}
+/** The unfinished sheet of a day kept on this phone, made safe to use. */
+function sheetDraft(date) {
+  const cur = Draft.get('dronesheet', date).cur;
+  if (!cur || typeof cur !== 'object' || !cur.blocks) return null;
+  SHEET_BLOCKS.forEach(function (b) {
+    if (!cur.blocks[b] || typeof cur.blocks[b] !== 'object') cur.blocks[b] = { start: '', end: '', pct: {} };
+    if (!cur.blocks[b].pct) cur.blocks[b].pct = {};
+  });
+  cur.mix = Object.assign(newMix(), cur.mix || {});
+  if (!cur.mix.touched) cur.mix.touched = {};
+  return cur;
+}
+/** The sheet as the server holds it (its Morning and Evening events of the day), or null when there is none. */
+function sheetFromServer(date, events) {
+  const ev = (events || [])
+    .filter(function (e) {
+      return e.method === 'Drone' && e.block;
+    })
+    .sort(function (a, b) {
+      return SHEET_BLOCKS.indexOf(a.block) - SHEET_BLOCKS.indexOf(b.block);
+    });
+  if (!ev.length) return null;
+  const st = newSheetState(date);
+  ev.forEach(function (e) {
+    const b = st.blocks[e.block];
+    if (!b) return;
+    b.start = e.start_time;
+    b.end = e.end_time;
+    e.lines.forEach(function (l) {
+      if (!l.hidden) b.pct[l.field_id] = l.pct_method !== undefined ? l.pct_method : l.pct_total;
+    });
+  });
+  const first = ev[0];
+  st.drones = first.drones || 1;
+  st.helpers = first.helpers === '' || first.helpers === undefined ? '' : String(first.helpers);
+  st.km = first.km === '' || first.km === undefined ? '' : String(first.km);
+  const tot = [0, 0, 0, 0];
+  let name = '',
+    any = false;
+  ev.forEach(function (e) {
+    if (!e.mix) return;
+    any = true;
+    e.mix.forEach(function (m, i) {
+      tot[i] += Number(m.kg) || 0;
+      if (i === 3 && !name) name = m.name;
+    });
+  });
+  if (any) {
+    const s3 = function (v) {
+      return String(Math.round(v * 1000) / 1000);
+    };
+    st.mix = { zinc: s3(tot[0]), epsom: s3(tot[1]), wuxal: s3(tot[2]), fourth: s3(tot[3]), fourth_name: name, touched: { zinc: true, epsom: true, wuxal: true, fourth: true } };
+  }
+  return st;
+}
+/** What goes to the server from a sheet state. A blank number stays blank so the server asks for it. */
+function sheetPayload(st) {
+  const n = function (v) {
+    return v === '' || v === undefined || v === null ? '' : Number(v);
+  };
+  const blk = function (b) {
+    const x = st.blocks[b];
+    return {
+      start_time: x.start,
+      end_time: x.end,
+      lines: Object.keys(x.pct).map(function (id) {
+        return { field_id: id, pct: x.pct[id] };
+      })
+    };
+  };
+  return {
+    date: st.date,
+    drones: parseInt(st.drones, 10),
+    helpers: st.helpers === '' ? '' : parseInt(st.helpers, 10),
+    km: n(st.km),
+    morning: blk('Morning'),
+    evening: blk('Evening'),
+    mix: { zinc_kg: n(st.mix.zinc), epsom_kg: n(st.mix.epsom), wuxal_kg: n(st.mix.wuxal), fourth_name: st.mix.fourth_name || '', fourth_kg: n(st.mix.fourth) }
+  };
+}
+
+VIEWS['foliar.drone'] = function (root) {
+  const dateIn = h('input', { type: 'date', value: S.today, max: S.today, 'aria-label': 'Date' });
+  let loadSeq = 0,
+    data = { fields: [], events: [], plans: [] },
+    offlineInfo = '',
+    st = null,
+    hadQueue = false;
+  const banner = h('div'),
+    sheetBox = h('div', { class: 'dsh' }),
+    errBox = h('div');
+  const dayOf = function () {
+    return dateIn.value;
+  };
+  const editable = function () {
+    return dayOf() === S.today; // the sheet is made and changed on the day only
+  };
+  const save = function () {
+    if (editable() && st) Draft.set('dronesheet', st.date, { cur: st });
+  };
+  const byId = function () {
+    const m = {};
+    data.fields.forEach(function (f) {
+      m[f.field_id] = f;
+    });
+    return m;
+  };
+  const droneFields = function () {
+    return data.fields.filter(function (f) {
+      return sprayPart(f, 'Drone').ha > 0;
+    });
+  };
+  const serverEvents = function () {
+    return (data.events || [])
+      .filter(function (e) {
+        return e.method === 'Drone' && e.block;
+      })
+      .sort(function (a, b) {
+        return SHEET_BLOCKS.indexOf(a.block) - SHEET_BLOCKS.indexOf(b.block);
+      });
+  };
+  /** How much of a field's drone part was done before TODAY'S sheet (the first saved line of the field on the sheet knows it). */
+  function base(f) {
+    let v = null;
+    serverEvents().forEach(function (e) {
+      e.lines.forEach(function (l) {
+        if (v === null && l.field_id === f.field_id && !l.hidden) v = l.before_pct;
+      });
+    });
+    return v === null ? sprayPart(f, 'Drone').done_pct : v;
+  }
+  const before = function (b, f) {
+    const m = st.blocks.Morning.pct[f.field_id];
+    return b === 'Evening' && m !== undefined ? m : base(f);
+  };
+  /** The highest % the Morning block may give a field: what the Evening block adds on top of it must still fit. */
+  const maxOf = function (b, f) {
+    const e = st.blocks.Evening.pct[f.field_id],
+      m = st.blocks.Morning.pct[f.field_id];
+    return b === 'Morning' && e !== undefined && m !== undefined ? Math.max(m, 100 - (e - m)) : 100;
+  };
+  const haOf = function (b, f) {
+    const p = st.blocks[b].pct[f.field_id];
+    return p === undefined ? 0 : Math.max(0, (sprayPart(f, 'Drone').ha * (p - before(b, f))) / 100);
+  };
+  const blockHa = function (b) {
+    const m = byId();
+    return Object.keys(st.blocks[b].pct).reduce(function (t, id) {
+      return t + (m[id] ? haOf(b, m[id]) : 0);
+    }, 0);
+  };
+  const dayHa = function () {
+    return blockHa('Morning') + blockHa('Evening');
+  };
+
+  root.appendChild(
+    pageHead(
+      'Drone spray sheet',
+      'One sheet for the whole estate each day: the drones, helpers and kilometres once, then the Morning and the Evening spraying, and the foliar material of the day.'
+    )
+  );
+  const goDay = function (v) {
+    if (v > S.today) return;
+    dateIn.value = v;
+    S.rpDate = v;
+    loadAll();
+  };
+  root.appendChild(
+    h(
+      'div',
+      { class: 'entry-bar' },
+      h(
+        'div',
+        { class: 'datepick' },
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Previous day', onclick: function () { goDay(addDays(dateIn.value, -1)); } }, icon('left')),
+        dateIn,
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Next day', onclick: function () { goDay(addDays(dateIn.value, 1)); } }, icon('right')),
+        h('button', { type: 'button', class: 'btn today', onclick: function () { goDay(S.today); } }, 'Today')
+      )
+    )
+  );
+  root.appendChild(banner);
+  root.appendChild(sheetBox);
+  dateIn.addEventListener('change', function () {
+    goDay(validDay(dateIn.value, S.today));
+  });
+  Sync.onChange(function () {
+    if (!root.isConnected) return false;
+    const waiting = !!Sync.waitingSheet(dayOf());
+    if (hadQueue && !waiting) {
+      hadQueue = false;
+      loadAll();
+    } else if (waiting) hadQueue = true;
+  });
+  loadAll();
+
+  function loadAll() {
+    const date = dayOf(),
+      mine = ++loadSeq;
+    if (!sheetBox.firstChild) sheetBox.appendChild(skeleton(3));
+    return api('api_sprayDay', date)
+      .then(function (d) {
+        if (mine !== loadSeq) return;
+        data = d;
+        offlineInfo = '';
+        Cache.set('spray:day:' + date, d);
+        Cache.set('spray:fields', { fields: d.fields, methods: d.methods, plans: d.plans || [], fourth: d.fourth_options, tolerance: d.tolerance_pct, saved: new Date().toISOString() });
+        start();
+      })
+      .catch(function (e) {
+        if (mine !== loadSeq) return;
+        if (!e.network) {
+          clear(sheetBox).appendChild(msgBox('err', e.message));
+          return;
+        }
+        const cd = Cache.get('spray:day:' + date),
+          cf = Cache.get('spray:fields');
+        if (!cf) {
+          clear(sheetBox).appendChild(msgBox('warn', 'No signal, and this phone has not loaded the fields yet. Open this page once with signal, then it works offline.'));
+          return;
+        }
+        data = { fields: cf.fields, methods: cf.methods, events: cd ? cd.events : [], plans: cf.plans || [], fourth_options: cf.fourth, tolerance_pct: cf.tolerance };
+        offlineInfo = 'No signal. Showing what this phone saved on ' + String(cf.saved).replace('T', ' ').slice(0, 16) + '. The sheet you save is kept on this phone and uploads when you have signal.';
+        start();
+      });
+  }
+  /** Take the sheet to show: the unsaved one on this phone, the one waiting to upload, the one on the server, or a new one. */
+  function start() {
+    const date = dayOf(),
+      queued = Sync.waitingSheet(date);
+    hadQueue = !!queued;
+    st = (editable() && sheetDraft(date)) || (queued && queued.state) || sheetFromServer(date, data.events) || newSheetState(date);
+    SHEET_BLOCKS.forEach(function (b) {
+      if (!st.blocks[b].pct) st.blocks[b].pct = {};
+    });
+    const plan = planFor(data.plans);
+    if (!st.mix.fourth_name && plan) st.mix.fourth_name = plan.fourth_name;
+    render();
+  }
+
+  // ---------------------------------------------------------------- the page
+  function sec(n, title, tip) {
+    return h('div', { class: 'dsec-h' }, h('span', { class: 'n' }, String(n)), title, tip ? help(tip) : null);
+  }
+  function render() {
+    clear(banner);
+    clear(errBox);
+    if (offlineInfo) banner.appendChild(msgBox('warn', offlineInfo));
+    if (!editable())
+      banner.appendChild(h('div', { class: 'msg warn' }, icon('lock'), h('div', null, 'Viewing ' + shortDate(dayOf()) + '. Past days are view only: the sheet can only be made or changed for today.')));
+    if (Sync.waitingSheet(dayOf())) banner.appendChild(h('div', { class: 'msg warn' }, icon('upload'), h('div', null, 'This sheet is waiting to upload. It goes as soon as there is signal.')));
+    const failed = Sync.items().filter(function (i) {
+      return i.failed && i.sheet;
+    });
+    if (failed.length)
+      banner.appendChild(
+        h('div', { class: 'msg err' }, icon('alert'), h('div', { style: 'flex:1' }, 'The sheet was rejected: ' + failed[0].error), h('button', { type: 'button', class: 'btn small', onclick: openSyncPanel }, 'Review'))
+      );
+    clear(sheetBox);
+    if (!droneFields().length) {
+      sheetBox.appendChild(emptyState('No field has a drone part yet. Ask the Admin to set the drone hectares of the fields.', 'wind'));
+      return;
+    }
+    const on = editable();
+    // 1 the day
+    const dronesS = stepper(st.drones, 50),
+      helpersIn = numInput(st.helpers, { step: '1', min: '0', placeholder: '1', 'aria-label': 'Our helpers', 'data-role': 'helpers' }),
+      kmIn = numInput(st.km, { step: '0.1', min: '0', placeholder: '0', 'aria-label': 'Distance driven in km', 'data-role': 'km' });
+    dronesS.node.addEventListener('input', function () {
+      st.drones = dronesS.get();
+      save();
+    });
+    helpersIn.addEventListener('input', function () {
+      st.helpers = helpersIn.value;
+      save();
+    });
+    kmIn.addEventListener('input', function () {
+      st.km = kmIn.value;
+      save();
+    });
+    if (!on) {
+      dronesS.node.querySelectorAll('button,input').forEach(function (x) {
+        x.disabled = true;
+      });
+      helpersIn.disabled = true;
+      kmIn.disabled = true;
+    }
+    sheetBox.appendChild(
+      h(
+        'div',
+        { class: 'dsec', 'data-role': 'sec-day' },
+        sec(1, 'The day', 'Asked once for the whole day, whichever divisions the drones sprayed. Our helpers are the estate workers who mix and help the drone. The pilot is hired with the drone and is not counted.'),
+        h('div', { class: 'dsh-day' }, field('Drones used', dronesS.node), field('Our helpers (mixing)', helpersIn), field('Distance driven (km)', kmIn))
+      )
+    );
+    // the drone plan of the day (read only), with a button to put its fields into the Morning or Evening block
+    const pc = planCard(on);
+    if (pc) sheetBox.appendChild(pc);
+    // 2 the blocks
+    sheetBox.appendChild(h('div', { class: 'dsec-h dsec-sep' }, h('span', { class: 'n' }, '2'), 'Morning and Evening spraying'));
+    SHEET_BLOCKS.forEach(function (b) {
+      sheetBox.appendChild(blockCard(b, on));
+    });
+    // 3 the material
+    sheetBox.appendChild(materialSection(on));
+    sheetBox.appendChild(errBox);
+    sheetBox.appendChild(footer(on));
+    syncMix();
+    renderTotals();
+  }
+
+  // ---------------------------------------------------------------- the plan of the day
+  /** What the foliar plan says for the day: Morning and Evening blocks of fields; "Add" puts the fields not sprayed yet into the block of the sheet at the planned hectares. */
+  function planCard(on) {
+    const date = dayOf(),
+      m = byId(),
+      due = (data.due || []).filter(function (s) {
+        return m[s.field_id] && sprayPart(m[s.field_id], 'Drone').ha > 0;
+      });
+    if (!due.length) return null;
+    const today = S.today,
+      mine = due.filter(function (s) {
+        return s.date === date;
+      }),
+      late = date === today ? due.filter(function (s) {
+        return s.date < today && s.state === 'overdue';
+      }) : [];
+    if (!mine.length && !late.length) return null;
+    const tag = function (s) {
+      const f = m[s.field_id],
+        left = Math.max(0, s.ha - (s.done_ha || 0));
+      return h(
+        'span',
+        { class: 'dsh-tag ' + (s.state === 'done' ? 'done' : s.state === 'overdue' ? 'late' : 'due'), 'data-field': f.code },
+        h('b', null, fieldFull(f)),
+        h('span', null, s.state === 'done' ? 'done' : r2(left).toFixed(2) + ' ha')
+      );
+    };
+    const col = function (half, b) {
+      const list = mine.filter(function (s) {
+          return s.half === half;
+        }),
+        open = list.filter(function (s) {
+          return s.state !== 'done';
+        });
+      return h(
+        'div',
+        { class: 'dsh-pcol', 'data-half': half },
+        h('div', { class: 'dsh-ph' }, b),
+        list.length ? h('div', { class: 'dsh-tags' }, list.map(tag)) : h('div', { class: 'muted small' }, 'Nothing planned.'),
+        on && open.length
+          ? h('button', { type: 'button', class: 'btn small', 'data-role': 'plan-add-' + b.toLowerCase(), onclick: function () { addPlanned(b, open); } }, icon('plus'), 'Add planned fields')
+          : null
+      );
+    };
+    return h(
+      'div',
+      { class: 'dsec', 'data-role': 'plan-card' },
+      h('div', { class: 'dsec-h' }, icon('calendar'), 'Drone plan of ' + (date === today ? 'today' : shortDate(date)), help('The foliar plan for the day. Add planned fields puts the fields that are not sprayed yet into the Morning or Evening block at the planned hectares; change them below if the day went differently.')),
+      h('div', { class: 'dsh-plan' }, col('AM', 'Morning'), col('PM', 'Evening')),
+      late.length ? h('div', { class: 'dsh-late' }, h('div', { class: 'dsh-ph' }, 'Delayed from earlier'), h('div', { class: 'dsh-tags' }, late.map(tag))) : null
+    );
+  }
+  function addPlanned(b, open) {
+    const m = byId(),
+      bl = st.blocks[b];
+    let n = 0;
+    open.forEach(function (s) {
+      const f = m[s.field_id];
+      if (!f || bl.pct[f.field_id] !== undefined) return;
+      if (b === 'Evening' && st.blocks.Morning.pct[f.field_id] !== undefined && st.blocks.Morning.pct[f.field_id] >= 99.95) return;
+      if (b === 'Morning' && st.blocks.Evening.pct[f.field_id] !== undefined) return;
+      const part = sprayPart(f, 'Drone'),
+        from = before(b, f),
+        left = Math.max(0, s.ha - (s.done_ha || 0));
+      bl.pct[f.field_id] = Math.min(100, Math.round((from + (left / part.ha) * 100) * 100) / 100);
+      n++;
+    });
+    save();
+    syncMix();
+    render();
+    toast(n ? n + (n === 1 ? ' field' : ' fields') + ' added to the ' + b.toLowerCase() + ' block' : 'Those fields are already in the sheet');
+  }
+
+  // ---------------------------------------------------------------- one block
+  function blockCard(b, on) {
+    const bl = st.blocks[b],
+      m = byId(),
+      ids = Object.keys(bl.pct)
+        .filter(function (id) {
+          return m[id];
+        })
+        .sort(function (x, y) {
+          const a = m[x],
+            c = m[y];
+          return a.division === c.division ? (a.seq || 0) - (c.seq || 0) || String(a.code).localeCompare(String(c.code)) : String(a.division).localeCompare(String(c.division));
+        });
+    const startIn = h('input', { type: 'time', value: bl.start || '', 'aria-label': b + ' start time', 'data-role': b.toLowerCase() + '-start' }),
+      endIn = h('input', { type: 'time', value: bl.end || '', 'aria-label': b + ' end time', 'data-role': b.toLowerCase() + '-end' });
+    startIn.addEventListener('input', function () {
+      bl.start = startIn.value;
+      save();
+    });
+    endIn.addEventListener('input', function () {
+      bl.end = endIn.value;
+      save();
+    });
+    if (!on) {
+      startIn.disabled = true;
+      endIn.disabled = true;
+    }
+    const grid = h('div', { class: 'dsh-cards' });
+    ids.forEach(function (id) {
+      const f = m[id],
+        part = sprayPart(f, 'Drone'),
+        bf = before(b, f),
+        p = bl.pct[id];
+      grid.appendChild(
+        h(
+          'button',
+          { type: 'button', class: 'dsh-fc', 'data-code': f.code, 'data-block': b, onclick: function () { openPct(b, f, on); } },
+          h('b', null, fieldFull(f)),
+          h('span', { class: 'dsh-ha' }, r2(haOf(b, f)).toFixed(2) + ' ha'),
+          h('span', { class: 'dsh-pc' }, Math.round(p) + '% of ' + r2(part.ha) + ' ha'),
+          h('span', { class: 'dsh-bar' }, h('i', { class: 'lock', style: 'width:' + Math.min(100, bf) + '%' }), h('i', { class: 'fill', style: 'left:' + Math.min(100, bf) + '%;width:' + Math.max(0, Math.min(100, p) - Math.min(100, bf)) + '%' }))
+        )
+      );
+    });
+    return h(
+      'div',
+      { class: 'dsec dsh-block', 'data-block': b },
+      h('div', { class: 'dsh-bhead' }, h('span', { class: 'dsh-bt' }, icon('wind'), b), h('span', { class: 'muted small', 'data-role': 'block-ha' }, r2(blockHa(b)).toFixed(2) + ' ha')),
+      h('div', { class: 'pair' }, field('Start time', startIn), field('End time', endIn)),
+      ids.length ? grid : h('div', { class: 'muted small dsh-none' }, 'No fields added yet.'),
+      on
+        ? h('button', { type: 'button', class: 'btn' + (ids.length ? '' : ' primary'), 'data-role': 'add-fields-' + b.toLowerCase(), onclick: function () { openPicker(b); } }, icon('plus'), 'Add fields')
+        : null
+    );
+  }
+
+  /** The window with the drone fields in division cards: tap to add or remove, close when done. */
+  function openPicker(b) {
+    const bl = st.blocks[b],
+      other = b === 'Morning' ? 'Evening' : 'Morning',
+      body = h('div', { class: 'dsh-pick' }),
+      inSheet = {};
+    serverEvents().forEach(function (e) {
+      e.lines.forEach(function (l) {
+        inSheet[l.field_id] = true;
+      });
+    });
+    const list = droneFields();
+    let q = '';
+    const finder = list.length > 12 ? h('input', { type: 'search', placeholder: 'Find a field', 'aria-label': 'Find a field' }) : null;
+    if (finder)
+      finder.addEventListener('input', function () {
+        q = finder.value;
+        paint();
+      });
+    const host = h('div', { class: 'pick-grids' });
+    body.appendChild(h('div', { class: 'muted small' }, 'Tap a field to add it. Tap it again to remove it. These are the fields that have a drone part.'));
+    if (finder) body.appendChild(finder);
+    body.appendChild(host);
+    function paint() {
+      clear(host);
+      const t = q.trim().toLowerCase(),
+        shown = list.filter(function (f) {
+          return !t || (f.code + ' ' + f.name + ' ' + f.division).toLowerCase().indexOf(t) >= 0;
+        });
+      if (!shown.length) host.appendChild(h('div', { class: 'muted small' }, 'No field matches.'));
+      groupBy(shown, function (f) {
+        return f.division || '';
+      }).forEach(function (g) {
+        const picked = g.items.filter(function (f) {
+          return bl.pct[f.field_id] !== undefined;
+        }).length;
+        host.appendChild(h('div', { class: 'divhead fdiv' }, h('span', null, g.key), h('span', null, picked ? picked + ' selected' : '')));
+        const grid = h('div', { class: 'picks' });
+        g.items.forEach(function (f) {
+          const id = f.field_id,
+            sel = bl.pct[id] !== undefined,
+            part = sprayPart(f, 'Drone'),
+            mixed = f.method === 'Mixed',
+            bf = before(b, f);
+          let why = '';
+          if (!sel) {
+            if (b === 'Evening' && st.blocks.Morning.pct[id] !== undefined && st.blocks.Morning.pct[id] >= 99.95) why = 'Finished in the morning';
+            else if (b === 'Morning' && st.blocks.Evening.pct[id] !== undefined) why = 'In the evening block';
+            else if (part.done && !inSheet[id]) why = 'Done today';
+          }
+          grid.appendChild(
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'pick drone' + (mixed ? ' mixed' : '') + (sel ? ' on' : '') + (why ? ' dis' : ''),
+                'data-code': f.code,
+                'data-state': why ? 'done' : sel ? 'on' : 'off',
+                disabled: !!why,
+                'aria-pressed': sel ? 'true' : 'false',
+                onclick: function () {
+                  toggle(b, f);
+                  paint();
+                }
+              },
+              h('span', { class: 'pk-mark' }, icon('check')),
+              h('span', { class: 'pk-code' }, fieldFull(f)),
+              h('span', { class: 'pk-ha' }, mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'),
+              h('span', { class: 'pk-state' }, why || (bf > 0 ? Math.round(bf) + '% done earlier' : 'Not sprayed')),
+              bf > 0 && !why ? h('span', { class: 't-bar' }, h('i', { style: 'width:' + Math.min(100, bf) + '%' })) : null
+            )
+          );
+        });
+        host.appendChild(grid);
+      });
+    }
+    paint();
+    modal('Add fields: ' + b, body, [{ label: 'Done', kind: 'primary', onclick: function (m) { m.close(); } }], {
+      wide: true,
+      onClose: function () {
+        syncMix();
+        render();
+      }
+    });
+    void other;
+  }
+  function toggle(b, f) {
+    const id = f.field_id,
+      bl = st.blocks[b];
+    if (bl.pct[id] !== undefined) {
+      if (b === 'Morning' && st.blocks.Evening.pct[id] !== undefined) {
+        // the evening keeps the hectares it added: they are now on top of what was there before the day
+        const e = st.blocks.Evening.pct[id],
+          m = bl.pct[id];
+        st.blocks.Evening.pct[id] = Math.min(100, base(f) + Math.max(0, e - m));
+      }
+      delete bl.pct[id];
+    } else bl.pct[id] = 100;
+    save();
+  }
+
+  /** The small window of one field: its hectare bar (the part done before is locked), and Remove. */
+  function openPct(b, f, on) {
+    const id = f.field_id,
+      part = sprayPart(f, 'Drone'),
+      mixed = f.method === 'Mixed',
+      om = otherMethod('Drone'),
+      op = sprayPart(f, om);
+    const body = h('div', { class: 'stack' });
+    if (!on) {
+      body.appendChild(h('div', { class: 'muted' }, r2(haOf(b, f)).toFixed(2) + ' ha sprayed in the ' + b.toLowerCase() + ' block.'));
+    } else {
+      const ctx = mixed ? { method: 'Drone', fieldHa: f.area_ha, partHa: part.ha, other: { method: om, ha: op.ha, done_pct: op.done_pct } } : null;
+      if (b === 'Evening' && st.blocks.Morning.pct[id] !== undefined)
+        body.appendChild(h('div', { class: 'muted small' }, icon('lock'), ' The morning block sprayed ' + r2((part.ha * (st.blocks.Morning.pct[id] - base(f))) / 100).toFixed(2) + ' ha of this field. Only the morning block can change that part; the evening adds more.'));
+      const sl = haSlider(
+        part.ha,
+        before(b, f),
+        st.blocks[b].pct[id],
+        function (v) {
+          const old = st.blocks[b].pct[id];
+          st.blocks[b].pct[id] = v;
+          if (b === 'Morning' && st.blocks.Evening.pct[id] !== undefined && old !== undefined)
+            st.blocks.Evening.pct[id] = Math.min(100, Math.max(v, st.blocks.Evening.pct[id] + (v - old))); // the evening keeps the hectares it added
+          save();
+          syncMix();
+        },
+        ctx,
+        maxOf(b, f)
+      );
+      body.appendChild(sl.node);
+    }
+    modal(
+      popTitle(f),
+      body,
+      (on
+        ? [
+            {
+              label: 'Remove from ' + b.toLowerCase(),
+              kind: 'danger',
+              left: true,
+              onclick: function (m) {
+                toggle(b, f);
+                m.close();
+              }
+            }
+          ]
+        : []
+      ).concat([{ label: 'Done', kind: 'primary', onclick: function (m) { m.close(); } }]),
+      {
+        onClose: function () {
+          syncMix();
+          render();
+        }
+      }
+    );
+  }
+
+  // ---------------------------------------------------------------- the material of the day
+  const mixIn = {},
+    mixHint = {};
+  const plan = function () {
+    return planFor(data.plans);
+  };
+  const nameOf = function (k) {
+    return k === 'fourth' ? st.mix.fourth_name || 'Urea or T65' : MIX_NAMES[k];
+  };
+  const planPerHa = function (k) {
+    const p = plan();
+    if (!p) return null;
+    if (k === 'fourth') return st.mix.fourth_name === p.fourth_name ? p.fourth : null;
+    return p[k];
+  };
+  function materialSection(on) {
+    const p = plan(),
+      box = h('div', { class: 'dsec', 'data-role': 'sec-material' });
+    box.appendChild(sec(3, 'Foliar material of the day', 'The kg of each compound used by the drones in the whole day. It is worked out from the foliar plan (kg per hectare) multiplied by the hectares above; change any number to what was really used.'));
+    box.appendChild(
+      p
+        ? h('div', { class: 'plannote' }, icon('check'), h('div', null, 'Active foliar ratio: Zinc ' + r2(p.zinc) + ', Epsom salt ' + r2(p.epsom) + ', Wuxal ' + r2(p.wuxal) + ', ' + p.fourth_name + ' ' + r2(p.fourth) + ' kg per ha.'))
+        : msgBox('warn', 'No foliar plan is set. Enter the kg of each compound yourself and choose Urea or T65.')
+    );
+    const grid = h('div', { class: 'mixgrid' }),
+      hints = h('div', { class: 'mixhints' });
+    MIX_KEYS.forEach(function (k) {
+      mixIn[k] = numInput(st.mix[k], { step: '0.01', class: 'mixnum', 'data-mix': k, placeholder: '0' });
+      mixIn[k].disabled = !on;
+      mixHint[k] = h('div', { class: 'mixhint small', 'data-key': k });
+      mixIn[k].addEventListener('input', function () {
+        st.mix[k] = mixIn[k].value;
+        st.mix.touched[k] = true;
+        save();
+        syncMix();
+        renderTotals();
+      });
+      grid.appendChild(h('div', { class: 'mixrow', 'data-key': k }, h('label', { class: 'f' }, h('span', null, nameOf(k) + ' (kg)'), mixIn[k])));
+      hints.appendChild(mixHint[k]);
+    });
+    const seg = h('div', { class: 'seg mixseg', role: 'group', 'aria-label': 'Fourth compound' });
+    ((data.fourth_options && data.fourth_options.length ? data.fourth_options : MIX_FOURTH) || MIX_FOURTH).forEach(function (n) {
+      seg.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: n === st.mix.fourth_name ? 'on' : '',
+            'data-fourth': n,
+            disabled: !on,
+            onclick: function () {
+              if (st.mix.fourth_name === n) return;
+              st.mix.fourth_name = n;
+              save();
+              render();
+            }
+          },
+          n
+        )
+      );
+    });
+    box.appendChild(grid);
+    box.appendChild(h('div', { class: 'mixfourth' }, h('span', { class: 'muted small' }, 'Fourth compound'), seg));
+    box.appendChild(hints);
+    return box;
+  }
+  /** Fill the numbers the person has not typed from the plan, and say next to each what the plan says. */
+  function syncMix() {
+    const ha = dayHa(),
+      p = plan();
+    MIX_KEYS.forEach(function (k) {
+      if (!mixIn[k]) return;
+      const per = planPerHa(k),
+        want = per !== null && ha > 0 ? r2(per * ha) : null;
+      if (!st.mix.touched[k]) {
+        const v = want === null ? '' : String(want);
+        if (st.mix[k] !== v) {
+          st.mix[k] = v;
+          mixIn[k].value = v;
+        }
+      }
+      const hint = mixHint[k];
+      clear(hint);
+      hint.setAttribute('data-name', nameOf(k));
+      if (!p) return;
+      if (per === null) {
+        hint.textContent = 'The plan has ' + p.fourth_name + ' this month, not ' + (st.mix.fourth_name || 'this compound') + '.';
+        return;
+      }
+      if (!(ha > 0)) {
+        hint.textContent = 'Plan: ' + r2(per) + ' kg per ha. Add the fields first.';
+        return;
+      }
+      hint.appendChild(document.createTextNode('Plan: ' + r2(per) + ' kg/ha x ' + r2(ha) + ' ha = ' + want + ' kg'));
+      if (st.mix.touched[k] && String(want) !== st.mix[k])
+        hint.appendChild(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn small usebtn',
+              onclick: function () {
+                delete st.mix.touched[k];
+                save();
+                syncMix();
+                renderTotals();
+              }
+            },
+            'Use plan'
+          )
+        );
+    });
+  }
+
+  // ---------------------------------------------------------------- the totals, the checks and the button
+  const totalsBox = h('div', { class: 'dsh-total', 'data-role': 'sheet-total' });
+  function renderTotals() {
+    clear(totalsBox);
+    const stat = function (big, small) {
+      return h('div', { class: 'evsum-s' }, h('b', null, big), h('span', null, small));
+    };
+    const kg = mixTotal(st.mix),
+      ha = dayHa(),
+      n = {};
+    SHEET_BLOCKS.forEach(function (b) {
+      Object.keys(st.blocks[b].pct).forEach(function (id) {
+        n[id] = true;
+      });
+      const el = sheetBox.querySelector('[data-block="' + b + '"] [data-role="block-ha"]');
+      if (el) el.textContent = r2(blockHa(b)).toFixed(2) + ' ha';
+    });
+    add(totalsBox, [
+      stat(r2(ha).toFixed(2), 'ha covered'),
+      stat(kg ? String(r2(kg)) : '-', 'kg of foliar'),
+      stat(ha > 0 && kg > 0 ? r2(kg / ha).toFixed(2) : '-', 'kg per ha'),
+      stat(String(Object.keys(n).length), Object.keys(n).length === 1 ? 'field' : 'fields')
+    ]);
+  }
+  function errors() {
+    const errs = [],
+      m = byId();
+    if (!(parseInt(st.drones, 10) >= 1)) errs.push('Enter how many drones were used.');
+    if (st.helpers === '' || !(parseInt(st.helpers, 10) >= 0)) errs.push('Enter how many of our helpers mixed for the drone (0 if none).');
+    if (st.km === '' || !(Number(st.km) >= 0)) errs.push('Enter the kilometres our vehicle drove (0 if it did not go).');
+    const used = SHEET_BLOCKS.filter(function (b) {
+      return Object.keys(st.blocks[b].pct).length > 0;
+    });
+    if (!used.length) errs.push('Add the fields that were sprayed in the Morning or the Evening block.');
+    used.forEach(function (b) {
+      const bl = st.blocks[b];
+      if (!bl.start || !bl.end) errs.push(b + ': enter the start and end time.');
+      else if (hoursBetween(bl.start, bl.end) === null) errs.push(b + ': the end time must be after the start time.');
+      Object.keys(bl.pct).forEach(function (id) {
+        const f = m[id];
+        if (f && bl.pct[id] <= before(b, f) + 1e-9) errs.push(b + ' ' + f.code + ': move the bar above what was already sprayed.');
+      });
+    });
+    if (used.length === 2 && st.blocks.Morning.end && st.blocks.Evening.start && st.blocks.Evening.start < st.blocks.Morning.end) errs.push('The Evening block must start after the Morning block ends.');
+    MIX_KEYS.forEach(function (k) {
+      const v = st.mix[k];
+      if (v === '' || v === undefined || !(Number(v) >= 0)) errs.push('Enter the kg of ' + nameOf(k) + ' (0 if it was not used).');
+    });
+    if (!st.mix.fourth_name) errs.push('Choose the fourth compound: Urea or T65.');
+    else if (!errs.length && !(mixTotal(st.mix) > 0)) errs.push('Enter how many kg of foliar were applied.');
+    return errs;
+  }
+  function footer(on) {
+    const box = h('div', { class: 'dsh-foot' }, totalsBox);
+    if (!on) return box;
+    const m = byId(),
+      names = {};
+    box.appendChild(
+      h(
+        'div',
+        { class: 'dsh-acts' },
+        serverEvents().length || Sync.waitingSheet(dayOf())
+          ? h('button', { type: 'button', class: 'btn danger', 'data-role': 'delete-sheet', onclick: askDelete }, icon('trash'), 'Delete the sheet')
+          : null,
+        sheetDraft(dayOf())
+          ? h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn',
+                'data-role': 'discard-sheet',
+                onclick: function () {
+                  Draft.set('dronesheet', dayOf(), {});
+                  start();
+                }
+              },
+              'Discard changes'
+            )
+          : null,
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn primary',
+            'data-role': 'save-sheet',
+            onclick: function (ev) {
+              clear(errBox);
+              const errs = errors();
+              if (errs.length) {
+                errBox.appendChild(msgBox('err', errs[0] + (errs.length > 1 ? ' (and ' + (errs.length - 1) + ' more to fix)' : '')));
+                return;
+              }
+              SHEET_BLOCKS.forEach(function (b) {
+                Object.keys(st.blocks[b].pct).forEach(function (id) {
+                  if (m[id]) names[id] = fieldFull(m[id]);
+                });
+              });
+              Draft.set('dronesheet', st.date, {});
+              toast(navigator.onLine === false || Sync.offline ? 'Saved on this phone. It uploads when you have signal.' : 'Saving...');
+              Sync.queueSheet(sheetPayload(st), names, st);
+              hadQueue = true;
+              render();
+            }
+          },
+          icon('check'),
+          'Save the sheet'
+        )
+      )
+    );
+    return box;
+  }
+  function askDelete() {
+    modal(
+      'Delete the sheet of ' + shortDate(dayOf()) + '?',
+      h('div', { class: 'stack' }, h('div', null, 'The Morning and the Evening spraying and the material of this day will be removed.'), help('It no longer counts in any total. A record of the deletion is kept.')),
+      [
+        { label: 'Keep it', onclick: function (mm) { mm.close(); } },
+        {
+          label: 'Delete the sheet',
+          kind: 'danger',
+          onclick: function (mm, btn) {
+            const item = Sync.items().filter(function (i) {
+              return i.sheet && i.date === dayOf();
+            })[0];
+            if (item) Sync.remove(item.id);
+            Draft.set('dronesheet', dayOf(), {});
+            if (!serverEvents().length) {
+              mm.close();
+              toast('Sheet removed');
+              loadAll();
+              return;
+            }
+            if (navigator.onLine === false) {
+              toast('Deleting the sheet needs a signal. Try again when you are online.', true);
+              mm.close();
+              return;
+            }
+            run(btn, function () {
+              return api('api_saveDroneSheet', { date: dayOf(), morning: { lines: [] }, evening: { lines: [] } })
+                .then(function () {
+                  mm.close();
+                  toast('Sheet deleted');
                   loadAll();
                 })
                 .catch(function (e) {

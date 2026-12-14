@@ -370,15 +370,16 @@ function ctxOfUser_(uid, token) {
   const assignable = TASKS.map(function (t) {
     return t.id;
   });
+  const held = String(role.tasks || '')
+    .split(',')
+    .map(function (s) {
+      return s.trim();
+    });
+  // the old Foliar entries (division field officers) ended on 2026-12-14: a drone-scope role that held it now holds the Drone spray sheet, every other role loses it
+  if (held.indexOf('foliar.report') >= 0 && (role.field_scope || '') === 'drone' && held.indexOf('foliar.drone') < 0) held.push('foliar.drone');
   const tasks = role.is_admin
     ? assignable
-    : expandTasks_(
-        String(role.tasks || '')
-          .split(',')
-          .map(function (s) {
-            return s.trim();
-          })
-      ).filter(function (t) {
+    : expandTasks_(held).filter(function (t) {
         return assignable.indexOf(t) >= 0;
       });
   if (!role.is_admin && (role.field_scope || 'assigned') !== 'all')
@@ -387,7 +388,7 @@ function ctxOfUser_(uid, token) {
       if (i >= 0) tasks.splice(i, 1);
     }); // a limited role never sees the whole-estate screens
   if (!role.is_admin && tasks.indexOf('monitor.daily') >= 0 && tasks.indexOf('monitor.day') < 0) tasks.push('monitor.day'); // the Daily results screen goes with the Dashboard
-  if (!role.is_admin && tasks.indexOf('history.view') < 0 && (tasks.indexOf('foliar.report') >= 0 || tasks.indexOf('pluck.entry') >= 0))
+  if (!role.is_admin && tasks.indexOf('history.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
     tasks.push('history.view'); // whoever enters data can look back at it
   return { user: user, role: role, tasks: tasks, isAdmin: !!role.is_admin, token: token };
 }
@@ -628,8 +629,9 @@ const SCHEMA = {
     'fourth_kg',
     'plan_id',
     'helpers',
-    'km'
-  ], // helpers + km: a Drone event only (EPP helpers who went with the drone, km driven by our vehicle); kg_applied = the sum of the four compounds; blank compounds = an older event that recorded one total kg
+    'km',
+    'block'
+  ], // block: Morning or Evening for an event of the Drone sheet (blank for a Manual event and for an older Drone event); helpers + km: a Drone event only (EPP helpers who went with the drone, km driven by our vehicle); kg_applied = the sum of the four compounds; blank compounds = an older event that recorded one total kg
   // the foliar plan: what is mixed for ONE hectare, from an effective date on (Zinc, Epsom salt, Wuxal and Urea or T65)
   // the monthly drone spray schedule (the plan file): one row per planned block of one field's drone part: which weekday (1 = Monday), which week of the month (1st, 2nd ... occurrence of that weekday), morning or evening, how many ha
   FoliarTemplate: ['slot_id', 'field_id', 'part', 'weekday', 'week_no', 'half', 'ha', 'status'],
@@ -784,10 +786,16 @@ const TASKS = [
     desc: 'On the Foliar entries, move a delayed or planned drone spray block to today or to a later day (the same weekday of a coming week), by drag and drop or by tapping. The change shows on the foliar calendar too. Without it a person sees the delayed blocks but cannot move them. Included with Foliar scheduling.'
   },
   {
-    id: 'foliar.report',
+    id: 'foliar.drone',
     group: 'Data entry',
-    label: 'Foliar entries',
-    desc: "The foliar spray page: the day's drone plan (delayed blocks in red, today's blocks grey until sprayed and green once sprayed) and the fields sprayed by hand, with the totals. A person adds as many entries as there were crews or drone teams (men or drones, start and end time, fields and hectares covered, the compounds used) and can change them during the day. Includes seeing the foliar plan."
+    label: 'Drone spray sheet',
+    desc: "Enter the day's drone spraying for the WHOLE estate on one sheet: the drones used, the kilometres driven and our helpers once for the day, then a Morning and an Evening block (start and end time, the drone fields sprayed and the hectares of each), and the foliar material of the day at the bottom. Give it to ONE person (the drone pilot). Includes seeing the foliar plan."
+  },
+  {
+    id: 'foliar.manual',
+    group: 'Data entry',
+    label: 'Manual spray events',
+    desc: "Enter the day's manual spraying for the WHOLE estate: one event for each crew (men, time taken, the fields and the hectares of each, the compounds used). Give it to ONE person (the SD). Includes seeing the foliar plan."
   },
   {
     id: 'division.home',
@@ -856,7 +864,8 @@ const LEGACY_TASKS = {
   'dashboard.view': ['monitor.daily'],
   'monitor.experiment': ['monitor.daily'],
   'monitor.operation': [],
-  'spray.entry': ['foliar.report'],
+  'spray.entry': [],
+  'foliar.report': [], // the Foliar entries of the division field officers were replaced on 2026-12-14 by the Drone spray sheet and the Manual spray events (one person each); a drone-scope role is given the sheet at read time (Auth.gs)
   'cost.dronedays': []
 };
 /** A list of task ids with every old id replaced by the tasks it became, no duplicates, order kept. */
@@ -1224,18 +1233,19 @@ const PARAMS = [
 const SEED_ROLES = [
   {
     name: 'Assistant Field Officer',
-    description: 'Reports foliar spraying and enters plucking for the fields assigned to them.',
-    tasks: ['foliar.report', 'pluck.entry'],
+    description: 'Enters plucking for the fields assigned to them.',
+    tasks: ['pluck.entry'],
     scope: 'assigned'
   },
   {
     name: 'Field Officer',
     description:
-      "Reports the division's foliar spraying (manual and drone) and sees the foliar plan and the division home dashboard. Plucking is entered by the AFOs.",
-    tasks: ['foliar.report', 'foliar.calendar', 'division.home'],
+      "Sees the division's foliar calendar and the division home dashboard and supervises the AFOs, who enter the plucking. Foliar spraying is entered by the SD (manual) and the pilot (drone).",
+    tasks: ['foliar.calendar', 'division.home'],
     scope: 'assigned'
   },
-  { name: 'Drone Pilot', description: 'Enters foliar spray details for drone fields.', tasks: ['foliar.report'], scope: 'drone' },
+  { name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate.", tasks: ['foliar.drone'], scope: 'drone' },
+  { name: 'SD', description: 'Division in charge. Enters the manual spray events for the whole estate.', tasks: ['foliar.manual', 'foliar.calendar', 'division.home'], scope: 'all' },
   { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
 
@@ -1827,6 +1837,100 @@ function checkMaterial() {
   });
 }
 
+/** OWNER ONLY. Deletes for good every VOIDED plucking record, spray line and spray event from the sheet (the Active rows stay). The audit log keeps its history and gets one DELETE_VOIDED line.
+ *  Run it once the test entries are voided and you want them gone from the sheet. It cannot be undone. */
+function deleteVoidedRecords() {
+  requireOwner_();
+  const out = [];
+  [SHEETS.LEAF, SHEETS.SPRAY, SHEETS.SPRAY_EVENTS].forEach(function (name) {
+    const all = dbAll_(name),
+      keep = all.filter(function (r) {
+        return r.status !== 'Voided';
+      });
+    if (keep.length === all.length) {
+      out.push(name + ': no voided rows, kept ' + keep.length);
+      return;
+    }
+    clearRows_(name);
+    for (let i = 0; i < keep.length; i += 500) dbAppend_(name, keep.slice(i, i + 500));
+    out.push(name + ': deleted ' + (all.length - keep.length) + ', kept ' + keep.length);
+  });
+  bumpEpoch_();
+  audit_('owner', 'DELETE_VOIDED', 'records', '', out.join('; '));
+  const t = 'VOIDED ROWS DELETED. ' + out.join('. ');
+  Logger.log(t);
+  console.log(t);
+  return t;
+}
+
+/** OWNER ONLY, read-only. The estate in numbers for the methodology document: fields by type, areas, and how many mixed fields have both parts at or above 0.5, 1 and 1.5 ha. */
+function estateFacts() {
+  requireOwner_();
+  const idx = fieldIndex_(),
+    fl = Object.keys(idx)
+      .map(function (k) {
+        return idx[k];
+      })
+      .filter(function (f) {
+        return f.active;
+      });
+  const T = {
+      Manual: { n: 0, ha: 0, d: 0, m: 0 },
+      Drone: { n: 0, ha: 0, d: 0, m: 0 },
+      Mixed: { n: 0, ha: 0, d: 0, m: 0 }
+    },
+    P = { 0.5: [0, 0, 0], 1: [0, 0, 0], 1.5: [0, 0, 0] },
+    D = {};
+  fl.forEach(function (f) {
+    const a = Number(f.area_ha) || 0,
+      d = Number(f.drone_ha) || 0,
+      m = a - d,
+      k = d <= 0 ? 'Manual' : m <= 0.0005 ? 'Drone' : 'Mixed';
+    T[k].n++;
+    T[k].ha += a;
+    T[k].d += d;
+    T[k].m += m;
+    D[f.division] = D[f.division] || { n: 0, ha: 0 };
+    D[f.division].n++;
+    D[f.division].ha += a;
+    if (k === 'Mixed')
+      Object.keys(P).forEach(function (t) {
+        if (d >= Number(t) - 1e-9 && m >= Number(t) - 1e-9) {
+          P[t][0]++;
+          P[t][1] += d;
+          P[t][2] += m;
+        }
+      });
+  });
+  const r = function (v) {
+    return Math.round(v * 100) / 100;
+  };
+  const out = [
+    'ESTATE FACTS. Active fields: ' +
+      fl.length +
+      ', total ' +
+      r(
+        fl.reduce(function (t, f) {
+          return t + (Number(f.area_ha) || 0);
+        }, 0)
+      ) +
+      ' ha'
+  ];
+  Object.keys(T).forEach(function (k) {
+    out.push(k + ': ' + T[k].n + ' fields, ' + r(T[k].ha) + ' ha (drone part ' + r(T[k].d) + ', manual part ' + r(T[k].m) + ')');
+  });
+  Object.keys(P).forEach(function (t) {
+    out.push('Pairs with both parts >= ' + t + ' ha: ' + P[t][0] + ' (drone part ' + r(P[t][1]) + ' ha, manual part ' + r(P[t][2]) + ' ha)');
+  });
+  Object.keys(D).forEach(function (k) {
+    out.push('Division ' + k + ': ' + D[k].n + ' fields, ' + r(D[k].ha) + ' ha');
+  });
+  out.forEach(function (l) {
+    console.log(l);
+  });
+  return out.join(String.fromCharCode(10));
+}
+
 // ---- DayCosts.gs
 /** The DAILY COST MODEL: what one day of foliar spraying cost, in three scenarios, and how many workers and how much green leaf it freed.
  *
@@ -2026,28 +2130,13 @@ function droneDayOf_(date, p) {
  *  are added up over the day's drone events (one vehicle and one helper team per division). An older drone event says nothing: the old Drone days record of that date (no longer editable; the screen was removed) or the usual values
  *  then stands for those events, once. `dd` is the office / usual value of the day. */
 function droneDayFromEvents_(dayEvents, dd) {
-  const drone = dayEvents.filter(function (e) {
-    return e.method === 'Drone';
-  });
-  const told = function (v) {
-    return v !== '' && v !== null && v !== undefined && isFinite(Number(v));
-  };
-  let km = 0,
-    helpers = 0,
-    kmAny = false,
-    helpAny = false,
-    kmMissing = false,
-    helpMissing = false;
-  drone.forEach(function (e) {
-    if (told(e.km)) {
-      km += Number(e.km);
-      kmAny = true;
-    } else kmMissing = true;
-    if (told(e.helpers)) {
-      helpers += Number(e.helpers);
-      helpAny = true;
-    } else helpMissing = true;
-  });
+  const f = droneDayFigures_(dayEvents); // the Drone sheet's figures count once for the day, older division events add
+  const km = f.km,
+    helpers = f.helpers,
+    kmAny = f.kmTold,
+    helpAny = f.helpersTold,
+    kmMissing = f.kmMissing,
+    helpMissing = f.helpersMissing;
   if (!kmAny && !helpAny) return dd; // nothing was reported with the events
   const useKm = km + (kmMissing ? dd.km : 0),
     useHelpers = helpers + (helpMissing ? dd.workers : 0);
@@ -2863,24 +2952,16 @@ function divShapeBlock_(blk) {
     .sort(function (a, b) {
       return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
     });
-  let men = 0,
-    drones = 0,
-    helpers = 0,
-    km = 0,
-    helpersTold = false,
-    kmTold = false;
+  let men = 0;
   blk.events.forEach(function (e) {
     men += Number(e.men) || 0;
-    drones += Number(e.drones) || 0;
-    if (e.helpers !== '' && e.helpers !== undefined && e.helpers !== null) {
-      helpers += Number(e.helpers) || 0;
-      helpersTold = true;
-    }
-    if (e.km !== '' && e.km !== undefined && e.km !== null) {
-      km += Number(e.km) || 0;
-      kmTold = true;
-    }
   });
+  const fig = droneDayFigures_(blk.events), // (a Manual block has no Drone event: all zero)
+    drones = fig.drones,
+    helpers = fig.helpers,
+    km = fig.km,
+    helpersTold = fig.helpersTold,
+    kmTold = fig.kmTold;
   const hours = blk.events.reduce(function (t, e) {
     return t + (Number(e.hours) || 0);
   }, 0);
@@ -4275,7 +4356,7 @@ function loadFoliarPlanFile() {
 function historyKinds_(c) {
   const k = [];
   const watches = hasTask_(c, 'monitor.daily');
-  if (c.isAdmin || hasTask_(c, 'foliar.report') || watches || hasTask_(c, 'records.manage')) k.push('spray');
+  if (c.isAdmin || hasTask_(c, 'foliar.drone') || hasTask_(c, 'foliar.manual') || watches || hasTask_(c, 'records.manage')) k.push('spray');
   if (c.isAdmin || hasTask_(c, 'pluck.entry') || watches || hasTask_(c, 'records.manage')) k.push('pluck');
   return k;
 }
@@ -5205,7 +5286,7 @@ function recSheet_(type) {
   return type === 'spray' ? SHEETS.SPRAY : type === 'pluck' ? SHEETS.LEAF : '';
 }
 function entryTask_(type) {
-  return type === 'spray' ? 'foliar.report' : 'pluck.entry';
+  return type === 'spray' ? 'foliar.manual' : 'pluck.entry'; // (a spray record belongs to an event: only the Records screen of the Admin reaches it)
 }
 function typeOrFail_(type) {
   if (!recSheet_(type)) fail_('Invalid record type.', 'VALIDATION');
@@ -5238,7 +5319,9 @@ function buildRounds_(recs, fieldHa, resetDays) {
       ? -1
       : a.date > b.date
         ? 1
-        : a.entered_at < b.entered_at
+        : (a._rank || 0) !== (b._rank || 0)
+          ? (a._rank || 0) - (b._rank || 0)
+          : a.entered_at < b.entered_at
           ? -1
           : a.entered_at > b.entered_at
             ? 1
@@ -5873,19 +5956,26 @@ function api_editRecord(token, type, id, patch) {
 
 const MIN_LINE_HA = 0.005;
 /** The task that records spray events: the Foliar entries (the old Foliar spray screen, spray.entry, was merged into it on 2026-12-06). */
-const SPRAY_ENTRY_TASKS = ['foliar.report'];
-function ordKey_(date, row) {
-  return date + '#' + ('0000000' + row).slice(-7);
+const SPRAY_ENTRY_TASKS = ['foliar.drone', 'foliar.manual'];
+/** The blocks of the Drone sheet, in the order of the day. An event of a block sorts after the older events of its day (rank 0) and Morning before Evening, whatever the order they were saved in. */
+const BLOCKS = ['Morning', 'Evening'];
+function blockRank_(b) {
+  return BLOCKS.indexOf(b) + 1;
+}
+function ordKey_(date, row, rank) {
+  return date + '#' + (rank || 0) + '#' + ('0000000' + row).slice(-7);
 }
 function evKey_(e) {
-  return ordKey_(e.date, e._row);
+  return ordKey_(e.date, e._row, blockRank_(e.block));
 }
 
 /** Active spray lines, each tagged with the creation order of its event. Lines from before events existed come first on their day. */
 function sprayLinesWithOrder_(events) {
-  const rowOf = {};
+  const rowOf = {},
+    rankOf = {};
   events.forEach(function (e) {
     rowOf[e.event_id] = e._row;
+    rankOf[e.event_id] = blockRank_(e.block);
   });
   return dbAll_(SHEETS.SPRAY)
     .filter(function (r) {
@@ -5893,7 +5983,8 @@ function sprayLinesWithOrder_(events) {
     })
     .map(function (r) {
       r._ord = r.event_id ? rowOf[r.event_id] || 0 : 0;
-      r._key = ordKey_(r.date, r._ord);
+      r._rank = r.event_id ? rankOf[r.event_id] || 0 : 0;
+      r._key = ordKey_(r.date, r._ord, r._rank);
       return r;
     });
 }
@@ -5966,9 +6057,12 @@ function partsOf_(f, prog) {
   });
   return parts;
 }
-/** The methods this person may record: a pilot role records Drone events only. */
+/** The methods this person may record: Drone with the Drone spray sheet task (the pilot), Manual with the Manual spray events task (the SD); the Admin both. */
 function allowedMethods_(c) {
-  return !c.isAdmin && c.role.field_scope === 'drone' ? ['Drone'] : METHODS.slice();
+  if (c.isAdmin) return METHODS.slice();
+  return METHODS.filter(function (m) {
+    return hasTask_(c, m === 'Drone' ? 'foliar.drone' : 'foliar.manual');
+  });
 }
 
 function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
@@ -6055,7 +6149,7 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
   let reason = '';
   if (!dateOk) reason = 'Past days are view only.';
   else if (!inScopeAll) reason = 'It includes fields that are not yours.';
-  else if (allowedMethods_(c).indexOf(e.method) < 0) reason = 'Your job role records Drone spray events only.';
+  else if (allowedMethods_(c).indexOf(e.method) < 0) reason = 'Your job role does not record this kind of spray event.';
   return {
     event_id: e.event_id,
     date: e.date,
@@ -6066,6 +6160,7 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
     drones: e.drones,
     helpers: e.helpers === undefined ? '' : e.helpers,
     km: e.km === undefined ? '' : e.km,
+    block: e.block || '',
     start_time: e.start_time,
     end_time: e.end_time,
     hours: e.hours,
@@ -6177,6 +6272,7 @@ function api_sprayDay(token, date) {
 
 function api_saveSprayEvent(token, ev) {
   return wrap_(function () {
+    // The Drone spray sheet (api_saveDroneSheet) is how the pilot enters drone spraying. This door still takes ONE event of either method (the SD's manual events, and an event made the old way), each for the method the account's tasks allow.
     const c = authz_(token, SPRAY_ENTRY_TASKS);
     return withLock_(function () {
       return saveEvent_(c, ev || {});
@@ -6239,7 +6335,7 @@ function eventMethod_(c, ev, fl) {
     if (kinds.Drone && kinds.Manual) fail_('One spray event can only include fields of one method (all Drone or all Manual).', 'VALIDATION');
   }
   if (METHODS.indexOf(method) < 0) fail_('Choose how the foliar was sprayed: Drone or Manual.', 'VALIDATION');
-  if (allowedMethods_(c).indexOf(method) < 0) fail_('Your job role records Drone spray events only.', 'FORBIDDEN');
+  if (allowedMethods_(c).indexOf(method) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
   return method;
 }
 
@@ -6267,7 +6363,7 @@ function existingEvent_(c, ev, id, events) {
   if (!existing) return null;
   if (existing.status !== 'Active') fail_('This spray event was deleted.', 'VALIDATION');
   if (existing.date !== ev.date) fail_('The date of a spray event cannot be changed.', 'VALIDATION');
-  if (allowedMethods_(c).indexOf(existing.method) < 0) fail_('Your job role records Drone spray events only.', 'FORBIDDEN');
+  if (allowedMethods_(c).indexOf(existing.method) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
   return existing;
 }
 
@@ -6360,7 +6456,8 @@ function persistEvent_(c, s) {
     fourth_kg: none(round_(mix.fourth, 3)),
     plan_id: s.plan ? s.plan.plan_id : '',
     helpers: s.crew.helpers,
-    km: s.crew.km
+    km: s.crew.km,
+    block: s.block || ''
   };
   if (existing) dbUpdate_(SHEETS.SPRAY_EVENTS, existing._row, Object.assign({}, evVals, { edited_by: by, edited_at: now }));
   else dbAppend_(SHEETS.SPRAY_EVENTS, [Object.assign({ event_id: s.id, date: ev.date, status: 'Active', entered_by: by, entered_at: now }, evVals)]);
@@ -6433,8 +6530,11 @@ function persistEvent_(c, s) {
   });
 }
 
-/** Save a spray event (new, or the same event again edited). Everything is checked before anything is written. */
-function saveEvent_(c, ev) {
+/** Check one spray event and work out what it would change. NOTHING is written.
+ *  opts (used by the Drone sheet, which saves its Morning and Evening events together): others = the lines the event has to fit with instead of every other event of the sheet
+ *  (the sheet's own events are left out and replaced by the ones already planned), row = the sheet row a new event will get. */
+function planEvent_(c, ev, opts) {
+  opts = opts || {};
   const params = getParams_(todayStr_());
   entryDateCheck_(ev.date, params);
   const id = String(ev.event_id || '');
@@ -6442,8 +6542,7 @@ function saveEvent_(c, ev) {
   const idx = fieldIndex_(),
     fl = eventFields_(c, ev, idx),
     method = eventMethod_(c, ev, fl);
-  const mix = parseMix_(ev),
-    crew = eventCrew_(ev, method); // the four compounds (or, from an older phone, one total kg), the crew and the time
+  const crew = eventCrew_(ev, method); // the crew and the time
 
   const events = dbAll_(SHEETS.SPRAY_EVENTS),
     existing = existingEvent_(c, ev, id, events);
@@ -6451,7 +6550,12 @@ function saveEvent_(c, ev) {
     oldLines = all.filter(function (l) {
       return l.event_id === id;
     }),
-    byField = groupBy_(all, function (l) {
+    others = opts.others
+      ? opts.others
+      : all.filter(function (l) {
+          return l.event_id !== id;
+        }),
+    byField = groupBy_(others, function (l) {
       return l.field_id;
     });
   if (
@@ -6461,8 +6565,10 @@ function saveEvent_(c, ev) {
     })
   )
     fail_('This event includes fields that are not yours.', 'FORBIDDEN');
-  const myRow = existing ? existing._row : sheet_(SHEETS.SPRAY_EVENTS).getLastRow() + 1,
-    myKey = ordKey_(ev.date, myRow);
+  const block = BLOCKS.indexOf(ev.block) >= 0 ? ev.block : '',
+    myRow = existing ? existing._row : opts.row || sheet_(SHEETS.SPRAY_EVENTS).getLastRow() + 1,
+    myRank = blockRank_(block),
+    myKey = ordKey_(ev.date, myRow, myRank);
 
   const lines = fl.map(function (x) {
     const f = x.f,
@@ -6470,8 +6576,8 @@ function saveEvent_(c, ev) {
       ext = partHa_(f, method);
     if (ext < MIN_LINE_HA) fail_(label + ': no part of this field is sprayed by ' + method.toLowerCase() + '.', 'VALIDATION');
     const before = (byField[f.field_id] || []).filter(function (l) {
-      return l.event_id !== id && l._key < myKey;
-    }); // what the field had before this event, on the day and in the order of the sheet
+      return l._key < myKey;
+    }); // what the field had before this event, on the day and in the order of the day (the Morning block before the Evening block)
     const pp = partProgress_(f, method, progressAt_(before, f, ev.date, params.spray_round_reset_days));
     const a = lineArea_(label, method, f.method === 'Mixed', ext, pp, x.pct);
     return {
@@ -6493,19 +6599,19 @@ function saveEvent_(c, ev) {
   });
   const enteredAt = existing ? existing.entered_at : nowIso_();
   const mine = lines.map(function (l) {
-    return { field_id: l.f.field_id, date: ev.date, method: method, area_ha: l.area, entered_at: enteredAt, _ord: myRow, event_id: id };
+    return {
+      field_id: l.f.field_id,
+      date: ev.date,
+      method: method,
+      area_ha: l.area,
+      entered_at: enteredAt,
+      _ord: myRow,
+      _rank: myRank,
+      _key: myKey,
+      event_id: id
+    };
   });
-  checkReplay_(
-    'spray',
-    all,
-    all
-      .filter(function (l) {
-        return l.event_id !== id;
-      })
-      .concat(mine),
-    idx,
-    Object.keys(touched)
-  );
+  checkReplay_('spray', all, others.concat(mine), idx, Object.keys(touched));
 
   const total = round_(
     lines.reduce(function (t, l) {
@@ -6513,30 +6619,271 @@ function saveEvent_(c, ev) {
     }, 0),
     3
   );
-  const unusual = eventFlags_(params, method, total, crew.hours, events, id, mix, ev.date);
-  persistEvent_(c, {
+  return {
     ev: ev,
     id: id,
     method: method,
-    mix: mix,
+    block: block,
     crew: crew,
     existing: existing,
     oldLines: oldLines,
     lines: lines,
     total: total,
+    idx: idx,
+    touched: touched,
+    mine: mine,
+    events: events,
+    params: params
+  };
+}
+
+/** Write a planned event with its compounds: the flags first (an event far from the plan is flagged, never refused), then the rows. Returns the result for the phone. */
+function finishEvent_(c, p, mix) {
+  const unusual = eventFlags_(p.params, p.method, p.total, p.crew.hours, p.events, p.id, mix, p.ev.date);
+  persistEvent_(c, {
+    ev: p.ev,
+    id: p.id,
+    method: p.method,
+    block: p.block,
+    mix: mix,
+    crew: p.crew,
+    existing: p.existing,
+    oldLines: p.oldLines,
+    lines: p.lines,
+    total: p.total,
     flags: unusual.flags,
     plan: unusual.plan,
-    idx: idx,
-    touched: touched
+    idx: p.idx,
+    touched: p.touched
   });
   return {
     saved: 1,
-    replaced: existing ? 1 : 0,
-    event_id: id,
-    fields: lines.length,
-    total_ha: total,
+    replaced: p.existing ? 1 : 0,
+    event_id: p.id,
+    fields: p.lines.length,
+    total_ha: p.total,
     warnings: unusual.flags.length ? [unusual.flags.join('; ')] : []
   };
+}
+
+/** Save a spray event (new, or the same event again edited). Everything is checked before anything is written. */
+function saveEvent_(c, ev) {
+  const mix = parseMix_(ev); // the four compounds (or, from an older phone, one total kg)
+  return finishEvent_(c, planEvent_(c, ev), mix);
+}
+
+// ---------------------------------------------------------------- the Drone sheet
+/** The Drone sheet is ONE sheet for a day for the whole estate: the drones, our helpers and the kilometres once for the day, a Morning block and an Evening block (each with its start and end time and the
+ *  fields sprayed with the % of the drone part each reached), and the foliar material of the day. It is saved as up to two ordinary Drone events (block = Morning / Evening, ids DSH-<date>-M / -E):
+ *  so the rounds, the running % of a field, the replay checks, the cost and every report keep working on events. The drones, helpers and km are written the same on both events and counted ONCE for the day
+ *  (droneDayFigures_). The day's material is shared between the two events, and between their fields, by hectares. A block with no fields is not an event: saving the sheet without it deletes it. */
+function sheetEventId_(date, block) {
+  return 'DSH-' + date + (block === 'Morning' ? '-M' : '-E');
+}
+/** The live event of a block of the day's sheet (null when the block has none). */
+function sheetEventOf_(events, date, block) {
+  return (
+    events.filter(function (e) {
+      return e.date === date && e.block === block && e.status === 'Active' && String(e.event_id).indexOf('DSH-') === 0;
+    })[0] || null
+  );
+}
+/** The id for a block's event: the live one's, else a new one (a block that was deleted and added again gets a new id, so the deleted event stays in the audit trail). */
+function sheetNewId_(events, date, block) {
+  const base = sheetEventId_(date, block);
+  const used = events.filter(function (e) {
+    return String(e.event_id).indexOf(base) === 0;
+  }).length;
+  return used ? base + '-' + (used + 1) : base;
+}
+const SHEET_MIX_KEYS = ['zinc_kg', 'epsom_kg', 'wuxal_kg', 'fourth_kg', 'fourth_name'];
+
+function saveDroneSheet_(c, sh) {
+  if (allowedMethods_(c).indexOf('Drone') < 0) fail_('Your job role does not record drone spraying.', 'FORBIDDEN');
+  const params = getParams_(todayStr_());
+  entryDateCheck_(sh.date, params);
+  const blockIn = { Morning: sh.morning || null, Evening: sh.evening || null };
+  const used = BLOCKS.filter(function (b) {
+    return blockIn[b] && Array.isArray(blockIn[b].lines) && blockIn[b].lines.length > 0;
+  });
+  if (!used.length) {
+    // nothing left on the sheet: the day's sheet is deleted
+    let n = 0;
+    BLOCKS.forEach(function (b) {
+      const e = sheetEventOf_(dbAll_(SHEETS.SPRAY_EVENTS), sh.date, b);
+      if (e) {
+        deleteEvent_(c, e.event_id, 'Sheet emptied by ' + c.user.username, false);
+        n++;
+      }
+    });
+    if (!n) fail_('Add at least one field to the Morning or the Evening block.', 'VALIDATION');
+    return { saved: 0, deleted: n, total_ha: 0, warnings: [] };
+  }
+  const drones = cleanNum_(sh.drones, 'Number of drones', { required: true, min: 1, max: 50, int: true }),
+    helpers = cleanNum_(sh.helpers, 'Our helpers', { required: true, min: 0, max: 20, int: true }),
+    km = cleanNum_(sh.km, 'Distance driven (km)', { required: true, min: 0, max: 2000 });
+  const events = dbAll_(SHEETS.SPRAY_EVENTS);
+  const existingBy = {};
+  BLOCKS.forEach(function (b) {
+    existingBy[b] = sheetEventOf_(events, sh.date, b);
+  });
+  if (used.length === 2) {
+    const m = blockIn.Morning,
+      e = blockIn.Evening;
+    if (isTime_(m.end_time) && isTime_(e.start_time) && minutes_(e.start_time) < minutes_(m.end_time))
+      fail_('The Evening block must start after the Morning block ends.', 'VALIDATION');
+  }
+  // the day's material: the four compounds of the whole day (kg), all four given, the total above 0
+  const mix = parseMix_(Object.assign({}, sh.mix || {}, { legacy: undefined }));
+  if (mix.legacy) fail_('Enter the kg of each of the four compounds used on the day.', 'VALIDATION');
+
+  // plan every block together: the sheet's own events leave the picture, and each planned block is added back for the next one
+  const ownIds = BLOCKS.filter(function (b) {
+    return existingBy[b];
+  }).map(function (b) {
+    return existingBy[b].event_id;
+  });
+  const all = sprayLinesWithOrder_(events);
+  let others = all.filter(function (l) {
+    return ownIds.indexOf(l.event_id) < 0;
+  });
+  let row = sheet_(SHEETS.SPRAY_EVENTS).getLastRow();
+  const planned = [],
+    toDelete = [];
+  BLOCKS.forEach(function (b) {
+    if (used.indexOf(b) < 0) {
+      if (existingBy[b]) toDelete.push(b);
+      return;
+    }
+    const bl = blockIn[b];
+    const ev = {
+      event_id: existingBy[b] ? existingBy[b].event_id : sheetNewId_(events, sh.date, b),
+      date: sh.date,
+      method: 'Drone',
+      block: b,
+      drones: drones,
+      helpers: helpers,
+      km: km,
+      start_time: bl.start_time,
+      end_time: bl.end_time,
+      lines: bl.lines
+    };
+    if (!existingBy[b]) row++;
+    const p = planEvent_(c, ev, { others: others, row: existingBy[b] ? undefined : row });
+    others = others.concat(p.mine);
+    planned.push(p);
+  });
+  // an empty block that was saved before is deleted: the others must still make sense without it
+  toDelete.forEach(function (b) {
+    const gone = all.filter(function (l) {
+      return l.event_id === existingBy[b].event_id;
+    });
+    const touched = {};
+    gone.forEach(function (l) {
+      touched[l.field_id] = true;
+    });
+    checkReplay_('spray', all, others, fieldIndex_(), Object.keys(touched));
+  });
+
+  // share the day's material by hectares: first between the blocks, then (by persistEvent_) between the fields of a block
+  const dayHa = planned.reduce(function (t, p) {
+    return t + p.total;
+  }, 0);
+  const keys = ['zinc', 'epsom', 'wuxal', 'fourth'],
+    share = {};
+  keys.forEach(function (k) {
+    share[k] = shareOut_(
+      mix[k],
+      planned.map(function (p) {
+        return p.total;
+      })
+    );
+  });
+  toDelete.forEach(function (b) {
+    deleteEvent_(c, existingBy[b].event_id, 'Block left out of the sheet by ' + c.user.username, false);
+  });
+  const results = planned.map(function (p, i) {
+    const m = { legacy: false, fourth_name: mix.fourth_name };
+    keys.forEach(function (k) {
+      m[k] = share[k][i];
+    });
+    m.total = round_(m.zinc + m.epsom + m.wuxal + m.fourth, 3);
+    // the plan check looks at the whole day (the compounds are the day's, not one block's)
+    return finishEvent_(c, p, m);
+  });
+  audit_(c.user.username, 'DRONE_SHEET_SAVE', 'drone_sheet', sh.date, {
+    date: sh.date,
+    drones: drones,
+    helpers: helpers,
+    km: km,
+    blocks: used,
+    ha: round_(dayHa, 3),
+    mix: [mix.zinc, mix.epsom, mix.wuxal, mix.fourth_name + ' ' + mix.fourth]
+  });
+  return {
+    saved: planned.length,
+    replaced: planned.filter(function (p) {
+      return p.existing;
+    }).length,
+    event_ids: planned.map(function (p) {
+      return p.id;
+    }),
+    total_ha: round_(dayHa, 3),
+    warnings: results.reduce(function (w, r) {
+      return w.concat(r.warnings);
+    }, [])
+  };
+}
+/** The day figures of a list of Drone events: drones, EPP helpers and km. An event of the Drone sheet (block set) carries the figures of the WHOLE day, the same on both blocks, so they count once;
+ *  an older event (no block) is one division's own team and adds. told = whether any event said it (a blank is "not told": the usual value then stands). */
+function droneDayFigures_(events) {
+  const told = function (v) {
+    return v !== '' && v !== null && v !== undefined && isFinite(Number(v));
+  };
+  const out = { drones: 0, helpers: 0, km: 0, helpersTold: false, kmTold: false, helpersMissing: false, kmMissing: false };
+  let sd = 0,
+    sh = 0,
+    sk = 0,
+    sheet = false;
+  events.forEach(function (e) {
+    if (e.method !== 'Drone') return;
+    if (e.block) {
+      sheet = true;
+      sd = Math.max(sd, Number(e.drones) || 0);
+      if (told(e.helpers)) {
+        sh = Math.max(sh, Number(e.helpers));
+        out.helpersTold = true;
+      }
+      if (told(e.km)) {
+        sk = Math.max(sk, Number(e.km));
+        out.kmTold = true;
+      }
+      return;
+    }
+    out.drones += Number(e.drones) || 0;
+    if (told(e.helpers)) {
+      out.helpers += Number(e.helpers);
+      out.helpersTold = true;
+    } else out.helpersMissing = true;
+    if (told(e.km)) {
+      out.km += Number(e.km);
+      out.kmTold = true;
+    } else out.kmMissing = true;
+  });
+  if (sheet) {
+    out.drones += sd;
+    out.helpers += sh;
+    out.km += sk;
+  }
+  return out;
+}
+function api_saveDroneSheet(token, sh) {
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.drone']);
+    return withLock_(function () {
+      return saveDroneSheet_(c, sh || {});
+    });
+  });
 }
 
 function api_deleteSprayEvent(token, eventId) {
@@ -6571,7 +6918,7 @@ function deleteEvent_(c, id, reason, adminMode) {
     })
   )
     fail_('This event includes fields that are not yours.', 'FORBIDDEN');
-  if (!adminMode && allowedMethods_(c).indexOf(e.method) < 0) fail_('Your job role records Drone spray events only.', 'FORBIDDEN');
+  if (!adminMode && allowedMethods_(c).indexOf(e.method) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
   const touched = {};
   mine.forEach(function (l) {
     touched[l.field_id] = true;
@@ -6636,7 +6983,7 @@ const SYNC_MAX_CHANGED = 3000; // more changed rows than this in one pull: the p
 const SYNC_KEEP_CHANGES = 20000; // the Changes sheet keeps about this many rows
 const DEVICE_DAYS = 60; // a phone's key lasts this long after its last use
 const DEVICE_TOUCH_MS = 12 * 3600000; // the last-use time is written at most this often
-const OPS_QUEUEABLE = ['api_saveSprayEvent', 'api_deleteSprayEvent', 'api_savePluck', 'api_voidRecord', 'api_editRecord', 'api_moveFoliarStamp'];
+const OPS_QUEUEABLE = ['api_saveSprayEvent', 'api_saveDroneSheet', 'api_deleteSprayEvent', 'api_savePluck', 'api_voidRecord', 'api_editRecord', 'api_moveFoliarStamp'];
 const OPS_FINAL_CODES = ['VALIDATION', 'FORBIDDEN', 'ERROR']; // an operation the server REFUSED for good is remembered as done; a busy or unexpected answer is not (the phone tries again)
 let DEVICE_AUTH_ = false; // true only while a sync door runs: then a phone's key is accepted in place of a session token
 
