@@ -2224,6 +2224,7 @@ function dayCosts_(date, events, mdays) {
     matDrone = 0,
     matManual = 0,
     droneEv = 0,
+    sheetDay = false,
     manEv = 0;
   day.forEach(function (e) {
     const ha = Number(e.total_ha) || 0,
@@ -2231,7 +2232,8 @@ function dayCosts_(date, events, mdays) {
     if (e.method === 'Drone') {
       droneHa += ha;
       matDrone += mat;
-      droneEv++;
+      if (!e.block) droneEv++; // an entry of the Drone sheet is ONE entry for the day, however many blocks it has (counted once below)
+      else sheetDay = true;
     } else if (e.method === 'Manual') {
       manHa += ha;
       manMen += Number(e.men) || 0;
@@ -2239,6 +2241,7 @@ function dayCosts_(date, events, mdays) {
       manEv++;
     }
   });
+  if (sheetDay) droneEv++;
   const totalHa = droneHa + manHa,
     ref = menPerHa_(date, mdays, p),
     ddBase = droneDayOf_(date, p),
