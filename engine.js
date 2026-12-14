@@ -6677,20 +6677,23 @@ function saveEvent_(c, ev) {
  *  fields sprayed with the % of the drone part each reached), and the foliar material of the day. It is saved as up to two ordinary Drone events (block = Morning / Evening, ids DSH-<date>-M / -E):
  *  so the rounds, the running % of a field, the replay checks, the cost and every report keep working on events. The drones, helpers and km are written the same on both events and counted ONCE for the day
  *  (droneDayFigures_). The day's material is shared between the two events, and between their fields, by hectares. A block with no fields is not an event: saving the sheet without it deletes it. */
-function sheetEventId_(date, block) {
-  return 'DSH-' + date + (block === 'Morning' ? '-M' : '-E');
+function sheetPrefix_(method) {
+  return method === 'Manual' ? 'MSH-' : 'DSH-'; // the Manual sheet (the SD's) is built the same way as the Drone sheet: ids MSH-<date>-M / -E
+}
+function sheetEventId_(date, block, method) {
+  return sheetPrefix_(method) + date + (block === 'Morning' ? '-M' : '-E');
 }
 /** The live event of a block of the day's sheet (null when the block has none). */
-function sheetEventOf_(events, date, block) {
+function sheetEventOf_(events, date, block, method) {
   return (
     events.filter(function (e) {
-      return e.date === date && e.block === block && e.status === 'Active' && String(e.event_id).indexOf('DSH-') === 0;
+      return e.date === date && e.block === block && e.status === 'Active' && String(e.event_id).indexOf(sheetPrefix_(method)) === 0;
     })[0] || null
   );
 }
 /** The id for a block's event: the live one's, else a new one (a block that was deleted and added again gets a new id, so the deleted event stays in the audit trail). */
-function sheetNewId_(events, date, block) {
-  const base = sheetEventId_(date, block);
+function sheetNewId_(events, date, block, method) {
+  const base = sheetEventId_(date, block, method);
   const used = events.filter(function (e) {
     return String(e.event_id).indexOf(base) === 0;
   }).length;
@@ -6698,8 +6701,10 @@ function sheetNewId_(events, date, block) {
 }
 const SHEET_MIX_KEYS = ['zinc_kg', 'epsom_kg', 'wuxal_kg', 'fourth_kg', 'fourth_name'];
 
-function saveDroneSheet_(c, sh) {
-  if (allowedMethods_(c).indexOf('Drone') < 0) fail_('Your job role does not record drone spraying.', 'FORBIDDEN');
+/** The sheet of a day for one method. Drone: drones, helpers and km once for the day. Manual: the workers of each block (a block is a crew: workers, start and end time, fields). `method` is 'Drone' or 'Manual'. */
+function saveDroneSheet_(c, sh, method) {
+  method = method === 'Manual' ? 'Manual' : 'Drone';
+  if (allowedMethods_(c).indexOf(method) < 0) fail_('Your job role does not record ' + (method === 'Drone' ? 'drone' : 'manual') + ' spraying.', 'FORBIDDEN');
   const params = getParams_(todayStr_());
   entryDateCheck_(sh.date, params);
   const blockIn = { Morning: sh.morning || null, Evening: sh.evening || null };
@@ -6710,7 +6715,7 @@ function saveDroneSheet_(c, sh) {
     // nothing left on the sheet: the day's sheet is deleted
     let n = 0;
     BLOCKS.forEach(function (b) {
-      const e = sheetEventOf_(dbAll_(SHEETS.SPRAY_EVENTS), sh.date, b);
+      const e = sheetEventOf_(dbAll_(SHEETS.SPRAY_EVENTS), sh.date, b, method);
       if (e) {
         deleteEvent_(c, e.event_id, 'Sheet emptied by ' + c.user.username, false);
         n++;
@@ -6719,13 +6724,14 @@ function saveDroneSheet_(c, sh) {
     if (!n) fail_('Add at least one field to the Morning or the Evening block.', 'VALIDATION');
     return { saved: 0, deleted: n, total_ha: 0, warnings: [] };
   }
-  const drones = cleanNum_(sh.drones, 'Number of drones', { required: true, min: 1, max: 50, int: true }),
-    helpers = cleanNum_(sh.helpers, 'Our helpers', { required: true, min: 0, max: 20, int: true }),
-    km = cleanNum_(sh.km, 'Distance driven (km)', { required: true, min: 0, max: 2000 });
+  const drone = method === 'Drone',
+    drones = drone ? cleanNum_(sh.drones, 'Number of drones', { required: true, min: 1, max: 50, int: true }) : 0,
+    helpers = drone ? cleanNum_(sh.helpers, 'Our helpers', { required: true, min: 0, max: 20, int: true }) : '',
+    km = drone ? cleanNum_(sh.km, 'Distance driven (km)', { required: true, min: 0, max: 2000 }) : '';
   const events = dbAll_(SHEETS.SPRAY_EVENTS);
   const existingBy = {};
   BLOCKS.forEach(function (b) {
-    existingBy[b] = sheetEventOf_(events, sh.date, b);
+    existingBy[b] = sheetEventOf_(events, sh.date, b, method);
   });
   if (used.length === 2) {
     const m = blockIn.Morning,
@@ -6757,11 +6763,12 @@ function saveDroneSheet_(c, sh) {
     }
     const bl = blockIn[b];
     const ev = {
-      event_id: existingBy[b] ? existingBy[b].event_id : sheetNewId_(events, sh.date, b),
+      event_id: existingBy[b] ? existingBy[b].event_id : sheetNewId_(events, sh.date, b, method),
       date: sh.date,
-      method: 'Drone',
+      method: method,
       block: b,
       drones: drones,
+      men: drone ? undefined : bl.men,
       helpers: helpers,
       km: km,
       start_time: bl.start_time,
@@ -6811,7 +6818,7 @@ function saveDroneSheet_(c, sh) {
     // the plan check looks at the whole day (the compounds are the day's, not one block's)
     return finishEvent_(c, p, m);
   });
-  audit_(c.user.username, 'DRONE_SHEET_SAVE', 'drone_sheet', sh.date, {
+  audit_(c.user.username, drone ? 'DRONE_SHEET_SAVE' : 'MANUAL_SHEET_SAVE', drone ? 'drone_sheet' : 'manual_sheet', sh.date, {
     date: sh.date,
     drones: drones,
     helpers: helpers,
@@ -6881,7 +6888,16 @@ function api_saveDroneSheet(token, sh) {
   return wrap_(function () {
     const c = authz_(token, ['foliar.drone']);
     return withLock_(function () {
-      return saveDroneSheet_(c, sh || {});
+      return saveDroneSheet_(c, sh || {}, 'Drone');
+    });
+  });
+}
+
+function api_saveManualSheet(token, sh) {
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.manual']);
+    return withLock_(function () {
+      return saveDroneSheet_(c, sh || {}, 'Manual');
     });
   });
 }
@@ -6983,7 +6999,7 @@ const SYNC_MAX_CHANGED = 3000; // more changed rows than this in one pull: the p
 const SYNC_KEEP_CHANGES = 20000; // the Changes sheet keeps about this many rows
 const DEVICE_DAYS = 60; // a phone's key lasts this long after its last use
 const DEVICE_TOUCH_MS = 12 * 3600000; // the last-use time is written at most this often
-const OPS_QUEUEABLE = ['api_saveSprayEvent', 'api_saveDroneSheet', 'api_deleteSprayEvent', 'api_savePluck', 'api_voidRecord', 'api_editRecord', 'api_moveFoliarStamp'];
+const OPS_QUEUEABLE = ['api_saveSprayEvent', 'api_saveDroneSheet', 'api_saveManualSheet', 'api_deleteSprayEvent', 'api_savePluck', 'api_voidRecord', 'api_editRecord', 'api_moveFoliarStamp'];
 const OPS_FINAL_CODES = ['VALIDATION', 'FORBIDDEN', 'ERROR']; // an operation the server REFUSED for good is remembered as done; a busy or unexpected answer is not (the phone tries again)
 let DEVICE_AUTH_ = false; // true only while a sync door runs: then a phone's key is accepted in place of a session token
 
@@ -7654,7 +7670,17 @@ function api_saveUser(token, u) {
         if (curRole.is_admin && (!role.is_admin || !active) && activeAdminCount_(users, roles, cur.user_id) < 1)
           fail_('There must be at least one active Admin.', 'VALIDATION');
         const divIds = assigned ? cleanDivisionIds_(u.division_ids) : '';
+        // the Admin may also change the username (the old one stays on the account, so earlier entries still belong to it)
+        const newName = u.username === undefined ? cur.username : String(u.username).trim().toLowerCase();
+        if (newName !== cur.username) {
+          if (!USERNAME_RE.test(newName)) fail_('Username must be 3-30 characters: lowercase letters, digits, dot, dash, underscore.', 'VALIDATION');
+          if (usernameTaken_(users, newName, cur.user_id)) fail_('That username is taken.', 'VALIDATION');
+        }
         assignFields_(cur.user_id, assigned ? u.field_ids : []);
+        if (newName !== cur.username) {
+          renameUser_(cur, newName);
+          audit_(c.user.username, 'USERNAME_CHANGE', 'user', cur.user_id, { from: cur.username, to: newName });
+        }
         dbUpdate_(SHEETS.USERS, cur._row, {
           display_name: display,
           role_id: role.role_id,
@@ -7706,6 +7732,33 @@ function api_saveUser(token, u) {
         fields: assigned ? (u.field_ids || []).length : 0
       });
       return { user_id: id, username: uname, temp_password: temp };
+    });
+  });
+}
+
+/** Admin: delete an account for good. The entries it made keep the username they were made under. Not your own account, and never the last active Admin. Its fields become unassigned and its phones are signed out. */
+function api_deleteUser(token, userId) {
+  return wrap_(function () {
+    const c = authz_(token, ['users.manage']);
+    return withLock_(function () {
+      const users = dbAll_(SHEETS.USERS),
+        roles = dbAll_(SHEETS.ROLES),
+        cur = users.filter(function (x) {
+          return x.user_id === userId;
+        })[0];
+      if (!cur) fail_('User not found.', 'VALIDATION');
+      if (cur.user_id === c.user.user_id) fail_('You cannot delete your own account.', 'VALIDATION');
+      const role =
+        roles.filter(function (r) {
+          return r.role_id === cur.role_id;
+        })[0] || {};
+      if (role.is_admin && !c.isAdmin) fail_('Only an Admin can delete an Admin user.', 'FORBIDDEN');
+      if (role.is_admin && activeAdminCount_(users, roles, cur.user_id) < 1) fail_('There must be at least one active Admin.', 'VALIDATION');
+      assignFields_(cur.user_id, []);
+      revokeDevices_(cur.user_id);
+      dbDeleteRow_(SHEETS.USERS, cur._row);
+      audit_(c.user.username, 'USER_DELETE', 'user', cur.user_id, { username: cur.username, role: role.role_name || '' });
+      return { deleted: cur.username };
     });
   });
 }

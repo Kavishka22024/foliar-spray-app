@@ -8436,7 +8436,7 @@ const Offline = {
     'api_listAudit'
   ],
   /** Calls that wait in the outbox when there is no signal (see JsSync.html). */
-  QUEUED: ['api_savePluck', 'api_saveSprayEvent', 'api_saveDroneSheet'],
+  QUEUED: ['api_savePluck', 'api_saveSprayEvent', 'api_saveDroneSheet', 'api_saveManualSheet'],
   MAX_KEYS: 500,
 
   canCache: function (name, args) {
@@ -15659,6 +15659,8 @@ VIEWS['users.manage'] = function (root) {
                     )
                   : null,
                 u.renamed ? ' ' : null,
+                h('button', { class: 'btn small danger', onclick: function () { askDelete(u); } }, 'Delete'),
+                ' ',
                 u.locked
                   ? h(
                       'button',
@@ -15722,7 +15724,6 @@ VIEWS['users.manage'] = function (root) {
       type: 'text',
       value: u ? u.username : '',
       maxlength: '30',
-      disabled: !isNew,
       autocapitalize: 'none',
       spellcheck: 'false'
     });
@@ -15948,8 +15949,8 @@ VIEWS['users.manage'] = function (root) {
                 return pickedDiv[k];
               })
             };
-            if (isNew) p.username = uname.value;
-            else {
+            p.username = uname.value;
+            if (!isNew) {
               p.user_id = u.user_id;
               p.active = act.value === 'true';
             }
@@ -15963,6 +15964,43 @@ VIEWS['users.manage'] = function (root) {
                 })
                 .catch(function (e) {
                   clear(err).appendChild(msgBox('err', e.message));
+                });
+            });
+          }
+        }
+      ]
+    );
+  }
+  function askDelete(u) {
+    modal(
+      'Delete the account of ' + u.display_name + '?',
+      h(
+        'div',
+        { class: 'stack' },
+        h('div', null, 'The account ', h('b', null, u.username), ' is removed for good and cannot be undone. Its phones are signed out and its fields become unassigned.'),
+        h('div', { class: 'muted small' }, 'The entries it made stay, under the username they were made with. To stop someone logging in but keep the account, set it to Inactive instead.')
+      ),
+      [
+        {
+          label: 'Cancel',
+          onclick: function (m) {
+            m.close();
+          }
+        },
+        {
+          label: 'Delete account',
+          kind: 'danger',
+          onclick: function (m, btn) {
+            run(btn, function () {
+              return api('api_deleteUser', u.user_id)
+                .then(function () {
+                  m.close();
+                  refresh();
+                  toast('Account deleted');
+                })
+                .catch(function (e) {
+                  m.close();
+                  toast(e.message, true);
                 });
             });
           }
