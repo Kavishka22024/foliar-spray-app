@@ -6558,6 +6558,163 @@ nav.tabs button.sub.on::after {
     bottom: 64px; /* above the bottom bar of the phone */
   }
 }
+
+/* ===== The drone pilot's Home: big tiles, no side menu ===== */
+body.pilot-mode nav.tabs {
+  display: none;
+}
+.ph-hero {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 18px;
+}
+.ph-hero h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  max-width: 980px;
+}
+.ph-tile {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  text-align: left;
+  min-height: 150px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+.ph-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--drone-solid);
+}
+.ph-tile:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.ph-ic {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--drone-soft);
+  color: var(--drone);
+}
+.ph-ic svg {
+  width: 28px;
+  height: 28px;
+}
+.ph-entry {
+  grid-column: 1 / -1;
+  min-height: 130px;
+  border-color: var(--drone-solid);
+  background: var(--drone-soft);
+}
+.ph-entry .ph-ic {
+  background: var(--drone-solid);
+  color: #fff;
+}
+.ph-t {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.ph-s {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ph-back {
+  margin-right: 10px;
+}
+.pf {
+  display: grid;
+  gap: 14px;
+  max-width: 980px;
+}
+.pf-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pf-s {
+  display: grid;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  min-width: 110px;
+}
+.pf-s b {
+  font-size: 1.4rem;
+}
+.pf-s span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.pf-s.drone {
+  border-color: var(--drone-solid);
+}
+.pf-s.manual {
+  border-color: var(--manual-solid);
+}
+.pf-div {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.pf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.pf-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 8px;
+}
+.pf-f {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+}
+.pf-f.drone {
+  border-color: var(--drone-solid);
+  background: var(--drone-soft);
+}
+.pf-f.manual {
+  border-color: var(--manual-solid);
+}
+.pf-f.mixed {
+  border-color: var(--drone-solid);
+  border-style: dashed;
+}
+.pf-m {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.pf-ha {
+  font-size: 0.85rem;
+}
 </style>
 
 </head>
@@ -7405,11 +7562,14 @@ function openShell() {
 function renderShell() {
   const me = S.me;
   document.body.classList.remove('nav-open');
-  const labels = { home: 'Home' };
+  const labels = { home: 'Home', 'pilot.fields': 'Field breakdown' };
   me.tasks.forEach(function (t) {
     labels[t.id] = t.label;
   });
+  const pilotMode = typeof isPilotUser === 'function' && isPilotUser(); // the drone pilot has a Home of tiles and no side menu
+  document.body.classList.toggle('pilot-mode', pilotMode);
   const tabs = TAB_ORDER.filter(function (id) {
+    if (pilotMode) return false; // the pilot has tiles on Home instead of a side menu
     if (id === 'foliar.calendar' && labels['foliar.plan']) return false; // the planning screen already shows the calendar
     if (id === 'foliar.schedule' && (labels['foliar.plan'] || labels['foliar.calendar'])) return false; // the calendar screen already lets this person edit
     return id === 'home' || (labels[id] && VIEWS[id]);
@@ -7438,6 +7598,11 @@ function renderShell() {
     });
     clear(title);
     add(title, [h('span', { class: 'estate' }, me.estate || 'Foliar spray'), labels[id]]);
+    if (pilotMode && id !== 'home')
+      title.insertBefore(
+        h('button', { type: 'button', class: 'btn small ph-back', 'data-role': 'pilot-back', onclick: function () { go('home'); } }, icon('left'), 'Home'),
+        title.firstChild
+      );
     closeNav();
     clear(main);
     Offline.resetStale();
@@ -8424,6 +8589,7 @@ const Offline = {
     'api_dayRecords',
     'api_sprayDay',
     'api_divisionDay',
+    'api_fieldBreakdown',
     'api_listRecords',
     'api_historyFields',
     'api_fieldHistory',
@@ -9025,7 +9191,8 @@ const Phone = {
     'api_dayRecords',
     'api_listRecords',
     'api_sprayDay',
-    'api_divisionDay'
+    'api_divisionDay',
+    'api_fieldBreakdown'
   ],
   WRITES: ['api_moveFoliarStamp'],
   worker: null,
@@ -16232,7 +16399,7 @@ VIEWS['roles.manage'] = function (root) {
               ' ',
               t.sensitive ? badge('Admin-level', 'bad') : null,
               ' ',
-              t.whole_estate ? h('span', { class: 'muted small', 'data-role': 'estate-only' }, 'needs "Every field"') : null,
+              t.whole_estate ? h('span', { class: 'muted small', 'data-role': 'estate-only' }, 'not for a role limited to its own fields') : null,
               help(t.desc)
             )
           )
@@ -16242,7 +16409,7 @@ VIEWS['roles.manage'] = function (root) {
     });
     const err = h('div');
     function syncScope() {
-      const limited = scope.value !== 'all';
+      const limited = scope.value === 'assigned';
       wholeEstate.forEach(function (cb) {
         if (limited) cb.checked = false;
         cb.disabled = limited;
@@ -18089,7 +18256,107 @@ function hmCard(kind, ic, label, big, unit, sub, visual, onOpen) {
   hmCardOpen(c, onOpen);
   return c;
 }
+// ---------------------------------------------------------------- the DRONE PILOT's Home: five big tiles, nothing else
+/** A person who records the drone sheet and nothing else (no manual events, no plucking, not an Admin) has the pilot Home and no side menu. */
+function isPilotUser() {
+  const me = S.me;
+  if (!me || me.is_admin) return false;
+  const has = function (id) {
+    return (me.tasks || []).some(function (t) {
+      return t.id === id;
+    });
+  };
+  return has('foliar.drone') && !has('foliar.manual') && !has('pluck.entry');
+}
+function pilotHome(root) {
+  const has = function (id) {
+    return hasTask(id);
+  };
+  const tiles = [
+    { id: 'foliar.drone', ic: 'wind', title: 'Drone spray entry', sub: "Enter today's drone spraying", show: has('foliar.drone'), key: 'entry' },
+    { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
+    { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Today's results", show: has('monitor.day'), key: 'today' },
+    { id: 'monitor.daily', ic: 'scale', title: 'Pilot progress', sub: 'The dashboard', show: has('monitor.daily'), key: 'progress' },
+    { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: true, key: 'fields' }
+  ];
+  const day = new Date(S.today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(S.today);
+  root.appendChild(
+    h('div', { class: 'ph-hero' }, h('div', { class: 'hm-kicker' }, S.me.estate || 'Foliar spray'), h('h1', null, hmGreeting() + ', ' + S.me.display_name), h('div', { class: 'muted' }, day))
+  );
+  const grid = h('div', { class: 'ph-grid', 'data-role': 'pilot-tiles' });
+  tiles.forEach(function (t) {
+    if (!t.show) return;
+    grid.appendChild(
+      h(
+        'button',
+        { type: 'button', class: 'ph-tile ph-' + t.key, 'data-tile': t.key, onclick: function () { S.go(t.id); } },
+        h('span', { class: 'ph-ic' }, icon(t.ic)),
+        h('span', { class: 'ph-t' }, t.title),
+        h('span', { class: 'ph-s' }, t.sub)
+      )
+    );
+  });
+  root.appendChild(grid);
+}
+/** The Field breakdown: every field of the estate by division, with its drone / manual class and hectares. */
+VIEWS['pilot.fields'] = function (root) {
+  root.appendChild(pageHead('Field breakdown', 'Every field of the estate by division. Drone = the whole field is sprayed by drone, Manual = by hand, Mixed = part drone and part by hand.'));
+  const box = h('div', { class: 'pf' });
+  root.appendChild(box);
+  box.appendChild(skeleton(4));
+  const draw = function (d) {
+    clear(box);
+    const t = d.totals;
+    box.appendChild(
+      h(
+        'div',
+        { class: 'pf-sum', 'data-role': 'fb-total' },
+        h('div', { class: 'pf-s drone' }, h('b', null, String(t.Drone)), h('span', null, 'Drone fields')),
+        h('div', { class: 'pf-s mixed' }, h('b', null, String(t.Mixed)), h('span', null, 'Mixed fields')),
+        h('div', { class: 'pf-s manual' }, h('b', null, String(t.Manual)), h('span', null, 'Manual fields')),
+        h('div', { class: 'pf-s' }, h('b', null, r2(t.ha).toFixed(1)), h('span', null, 'ha in all')),
+        h('div', { class: 'pf-s' }, h('b', null, r2(t.drone_ha).toFixed(1)), h('span', null, 'ha by drone'))
+      )
+    );
+    if (!d.divisions.length) box.appendChild(emptyState('No fields have been set up yet.', 'map'));
+    d.divisions.forEach(function (dv) {
+      const list = h('div', { class: 'pf-fields' });
+      dv.fields.forEach(function (f) {
+        const cls = String(f.method || '').toLowerCase();
+        list.appendChild(
+          h(
+            'div',
+            { class: 'pf-f ' + cls, 'data-code': f.code, 'data-method': f.method },
+            h('b', null, f.code),
+            h('span', { class: 'pf-m' }, f.method === 'Mixed' ? 'Mixed' : f.method),
+            h('span', { class: 'pf-ha' }, f.method === 'Mixed' ? r2(f.drone_ha) + ' drone + ' + r2(f.manual_ha) + ' manual ha' : r2(f.area_ha) + ' ha')
+          )
+        );
+      });
+      box.appendChild(
+        h(
+          'section',
+          { class: 'pf-div', 'data-division': dv.division },
+          h(
+            'div',
+            { class: 'pf-head' },
+            h('b', null, dv.division),
+            h('span', { class: 'muted small' }, dv.fields.length + ' fields, ' + r2(dv.ha).toFixed(1) + ' ha: ' + dv.Drone + ' drone, ' + dv.Mixed + ' mixed, ' + dv.Manual + ' manual')
+          ),
+          list
+        )
+      );
+    });
+  };
+  api('api_fieldBreakdown')
+    .then(draw)
+    .catch(function (e) {
+      clear(box).appendChild(msgBox('err', e.message));
+    });
+};
+
 VIEWS['home'] = function (root) {
+  if (isPilotUser()) return pilotHome(root);
   if (typeof hasTask === 'function' && hasTask('division.home') && !S.me.is_admin) return VIEWS['division.home'](root); // the field officer's home: the division's day
   const hero = h('div', { class: 'hm-hero' }),
     box = h('div'),

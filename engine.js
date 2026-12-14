@@ -382,7 +382,7 @@ function ctxOfUser_(uid, token) {
     : expandTasks_(held).filter(function (t) {
         return assignable.indexOf(t) >= 0;
       });
-  if (!role.is_admin && (role.field_scope || 'assigned') !== 'all')
+  if (!role.is_admin && (role.field_scope || 'assigned') === 'assigned') // (the drone scope, the pilot, may hold them: the pilot's Home shows the day's results and the dashboard)
     WHOLE_ESTATE_TASKS.forEach(function (w) {
       const i = tasks.indexOf(w);
       if (i >= 0) tasks.splice(i, 1);
@@ -1244,7 +1244,7 @@ const SEED_ROLES = [
     tasks: ['foliar.calendar', 'division.home'],
     scope: 'assigned'
   },
-  { name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate.", tasks: ['foliar.drone'], scope: 'drone' },
+  { name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
   { name: 'SD', description: 'Division in charge. Enters the manual spray events for the whole estate.', tasks: ['foliar.manual', 'foliar.calendar', 'division.home'], scope: 'all' },
   { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
@@ -3197,6 +3197,62 @@ function fieldIndex_() {
     byId[f.field_id] = f;
   });
   return byId;
+}
+
+/** Every active field of the estate by division with its drone / manual split: Drone (all drone), Manual (all by hand) or Mixed. Read only; for the screens that show the estate's layout (the pilot's Field breakdown). */
+function api_fieldBreakdown(token) {
+  return wrap_(function () {
+    authz_(token, ['foliar.drone', 'foliar.manual', 'monitor.day', 'monitor.daily', 'estate.manage']);
+    const idx = fieldIndex_();
+    const fields = Object.keys(idx)
+      .map(function (k) {
+        return idx[k];
+      })
+      .filter(function (f) {
+        return f.active;
+      })
+      .sort(function (a, b) {
+        return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
+      });
+    const by = {},
+      order = [],
+      sum = { Drone: 0, Manual: 0, Mixed: 0, fields: 0, ha: 0, drone_ha: 0, manual_ha: 0 };
+    fields.forEach(function (f) {
+      const key = f.division_id || '';
+      if (!by[key]) {
+        by[key] = { division: f.division || 'No division', fields: [], Drone: 0, Manual: 0, Mixed: 0, ha: 0, drone_ha: 0, manual_ha: 0 };
+        order.push(key);
+      }
+      const d = by[key],
+        cls = f.method || 'Unknown',
+        area = Number(f.area_ha) || 0,
+        dr = Number(f.drone_ha) || 0,
+        ma = Number(f.manual_ha) || 0;
+      d.fields.push({ field_id: f.field_id, code: f.code, name: f.name || '', area_ha: area, drone_ha: dr, manual_ha: ma, method: cls });
+      if (d[cls] !== undefined) d[cls]++;
+      d.ha += area;
+      d.drone_ha += dr;
+      d.manual_ha += ma;
+      if (sum[cls] !== undefined) sum[cls]++;
+      sum.fields++;
+      sum.ha += area;
+      sum.drone_ha += dr;
+      sum.manual_ha += ma;
+    });
+    ['ha', 'drone_ha', 'manual_ha'].forEach(function (k) {
+      sum[k] = round_(sum[k], 2);
+    });
+    return {
+      divisions: order.map(function (k) {
+        const d = by[k];
+        ['ha', 'drone_ha', 'manual_ha'].forEach(function (x) {
+          d[x] = round_(d[x], 2);
+        });
+        return d;
+      }),
+      totals: sum
+    };
+  });
 }
 
 function api_getEstate(token) {
@@ -7461,7 +7517,7 @@ function api_listRoles(token) {
                 .split(',')
                 .filter(Boolean)
             ).filter(function (t) {
-              return (r.field_scope || 'assigned') === 'all' || WHOLE_ESTATE_TASKS.indexOf(t) < 0;
+              return (r.field_scope || 'assigned') !== 'assigned' || WHOLE_ESTATE_TASKS.indexOf(t) < 0;
             }),
         user_count: users.filter(function (u) {
           return u.role_id === r.role_id && u.active;
@@ -7486,10 +7542,10 @@ function api_saveRole(token, r) {
     const tasks = expandTasks_(Array.isArray(r.tasks) ? r.tasks : []); // an old phone app may still send 'dashboard.view': it means both parts of Monitoring
     tasks.forEach(function (t) {
       if (!valid[t]) fail_('Unknown task: ' + String(t).slice(0, 40), 'VALIDATION');
-      if (scope !== 'all' && WHOLE_ESTATE_TASKS.indexOf(t) >= 0)
+      if (scope === 'assigned' && WHOLE_ESTATE_TASKS.indexOf(t) >= 0)
         fail_(
           valid[t].label +
-            ' compares the whole estate, so it needs a job role that can see every field. Choose "Every field" for this role or untick it.',
+            ' compares the whole estate, so it needs a job role that is not limited to its own fields. Choose "Every field" or "Drone fields" for this role or untick it.',
           'VALIDATION'
         );
       if (valid[t].sensitive && !c.isAdmin) fail_('Only an Admin can grant "' + valid[t].label + '".', 'FORBIDDEN');
