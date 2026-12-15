@@ -20232,6 +20232,10 @@ VIEWS['monitor.daily'] = function (root) {
 <script>
 /** Daily results (task monitor.day): one day of the operation, drone beside manual. Plucking and spraying by division and field, then the day's cost, man-hours and material per hectare.
  *  Every number comes from api_dayView (DayView.gs): a total over a total for the one day. No graphs; the date bar opens any past day. */
+/** What the top tile of a method's card covers: the whole estate, or only the divisions of a Field Officer (whose figures are limited to them by the server). */
+function dvScopeName() {
+  return S.me && !S.me.is_admin && S.me.field_scope === 'assigned' ? 'My divisions' : 'Entire estate';
+}
 VIEWS['monitor.day'] = function (root) {
   let date = S.dvDate || S.today;
   const body = h('div', { class: 'dv' });
@@ -20298,7 +20302,7 @@ VIEWS['monitor.day'] = function (root) {
     const tile = h(
       'div',
       { class: 'dv-estate' },
-      h('div', { class: 'dv-estate-name' }, icon('map'), 'Entire estate'),
+      h('div', { class: 'dv-estate-name' }, icon('map'), dvScopeName()),
       h(
         'div',
         { class: 'dv-stats' },
@@ -20538,7 +20542,7 @@ VIEWS['monitor.day'] = function (root) {
         const tileH = withKg ? 150 : 110;
         if (draw) {
           box(cx + PAD, y, INNER, tileH, 14, '#f3f6f4');
-          text('Entire estate', cx + PAD + 16, y + 24, 20, 700, MUTE, 'left');
+          text(dvScopeName(), cx + PAD + 16, y + 24, 20, 700, MUTE, 'left');
           text(String(g.field_count), cx + PAD + 16, y + 66, 44, 800, INK, 'left');
           text(g.field_count === 1 ? 'field' : 'fields', cx + PAD + 16, y + (withKg ? 98 : 96), 18, 600, MUTE, 'left');
           text(f1(g.ha, 2), cx + PAD + INNER * 0.32, y + 66, 44, 800, INK, 'left');
