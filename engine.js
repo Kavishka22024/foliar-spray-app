@@ -1246,7 +1246,6 @@ const SEED_ROLES = [
   },
   { name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
   { name: 'SD', description: 'Division in charge. Sees the foliar planning calendar and can edit it, the Daily results, the experiment Dashboard and the Field breakdown.', tasks: ['foliar.schedule', 'monitor.daily'], scope: 'all' },
-  { name: 'Deputy Manager', description: 'Like the SD, for the whole estate: plans the foliar calendar and sees the dashboards and the daily operation details of every division.', tasks: ['foliar.plan', 'foliar.calendar', 'foliar.schedule', 'foliar.move', 'foliar.future', 'division.home', 'monitor.daily'], scope: 'all' },
   { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
 
