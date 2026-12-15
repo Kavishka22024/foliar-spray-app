@@ -18491,6 +18491,7 @@ function isAfoUser() {
 function isSdUser() {
   const me = S.me;
   if (!me || me.is_admin) return false;
+  if (String(me.role_name || '').trim().toLowerCase() === 'sd') return true; // the role called SD always gets this Home, whatever tasks it still holds (the tiles follow its tasks)
   const ids = (me.tasks || []).map(function (t) {
     return t.id;
   });
@@ -18507,7 +18508,7 @@ function pilotHome(root) {
   const tiles = [
     { id: 'foliar.drone', ic: 'wind', title: 'Drone spray entry', sub: "Enter today's drone spraying", show: has('foliar.drone'), key: 'entry' },
     sd
-      ? { id: has('foliar.schedule') ? 'foliar.schedule' : 'foliar.calendar', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: true, key: 'plan' }
+      ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
       : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
     { id: 'monitor.day', ic: 'clock', title: sd ? 'Daily results' : 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
     { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
