@@ -5693,69 +5693,93 @@ nav.tabs button.sub.on::after {
   color: var(--ink-2);
 }
 .dv-div {
+  --dv-px: 12px;
+  --dv-cols: minmax(0, 1.3fr) repeat(var(--n, 1), minmax(0, 1fr));
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
 }
-.dv-div summary {
-  display: flex;
-  flex-wrap: wrap;
+.dv-div.ha {
+  --n: 1;
+}
+.dv-div.kg {
+  --n: 3;
+}
+/* one grid for the division's row, the header and every field row: same columns, numbers right-aligned in tabular figures */
+.dv-row-g {
+  display: grid;
+  grid-template-columns: var(--dv-cols);
+  column-gap: 8px;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-  padding: 9px 12px;
+  padding-left: var(--dv-px);
+  padding-right: var(--dv-px);
+}
+.dv-row-g .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dv-div summary.dv-sum {
+  padding-top: 9px;
+  padding-bottom: 9px;
   cursor: pointer;
-  list-style-position: inside;
+  list-style: none;
+}
+.dv-div summary.dv-sum::-webkit-details-marker {
+  display: none;
+}
+.dv-div summary.dv-sum .n {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.dv-div summary.dv-sum .n.k {
+  color: var(--dv-c);
+}
+.dv-dhead {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.dv-dhead small {
+  color: var(--muted);
+  font-size: 12px;
 }
 .dv-dname {
   font-weight: 700;
-}
-.dv-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.dv-chips em {
-  font-style: normal;
-  font-size: 12.5px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--ink-2);
-}
-.dv-chips em.strong {
-  background: var(--dv-c);
-  color: #fff;
-  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .dv-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 8px;
-  padding: 4px 12px 12px;
+  padding: 0 0 8px;
+}
+.dv-fhead {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
 }
 .dv-field {
-  display: grid;
-  gap: 1px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--dv-c);
-  border-radius: var(--r-md);
-  font-size: 12.5px;
-  color: var(--muted);
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 13px;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
 }
-.dv-field > * {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.dv-field:last-child {
+  border-bottom: 0;
 }
 .dv-field b {
-  color: var(--ink-2);
   font-size: 13.5px;
+  overflow-wrap: anywhere;
 }
-.dv-field .y {
+.dv-field .n.y {
   color: var(--dv-c);
   font-weight: 700;
-  font-size: 14px;
 }
 .dv-hero {
   display: flex;
@@ -5805,9 +5829,10 @@ nav.tabs button.sub.on::after {
 }
 .dv-row,
 .dv-comp > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
   padding: 5px 0;
   border-bottom: 1px dashed var(--line);
   font-size: 13px;
@@ -5819,10 +5844,20 @@ nav.tabs button.sub.on::after {
 .dv-comp {
   margin: 4px 0 0 10px;
 }
+.dv-comp > div {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.dv-row b,
+.dv-comp b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .dv-comp em {
   font-style: normal;
   color: var(--muted);
-  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
 }
 .dv-note {
   font-size: 12.5px;
@@ -5874,39 +5909,33 @@ nav.tabs button.sub.on::after {
     font-size: 11.5px;
     font-weight: 700;
   }
-  .dv-div summary {
-    padding: 6px 8px;
-    gap: 4px 6px;
+  .dv-div {
+    --dv-px: 6px;
+  }
+  .dv-row-g {
+    column-gap: 4px;
+  }
+  .dv-div summary.dv-sum {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 11px;
   }
   .dv-dname {
-    font-size: 12.5px;
-    flex-basis: 100%;
-  }
-  .dv-chips {
-    gap: 3px;
-  }
-  .dv-chips em {
-    font-size: 10.5px;
-    padding: 1px 6px;
-  }
-  .dv-fields {
-    /* one field per line: two cards across a half-width method card were about 60 px wide, and "169.5 kg/ha" ran out of them over the next card */
-    grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    padding: 2px 6px 8px;
-  }
-  .dv-field {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 1px 8px;
-    padding: 5px 6px;
-    font-size: 10.5px;
-  }
-  .dv-field b {
     font-size: 12px;
   }
-  .dv-field .y {
+  .dv-dhead small {
+    font-size: 10px;
+  }
+  .dv-fhead {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+  .dv-field {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 11px;
+  }
+  .dv-field b {
     font-size: 11.5px;
   }
   .dv-hero b {
@@ -5942,8 +5971,7 @@ nav.tabs button.sub.on::after {
   .dv-row,
   .dv-comp > div {
     font-size: 10.5px;
-    gap: 6px;
-    flex-wrap: wrap;
+    column-gap: 6px;
   }
   .dv-comp {
     margin-left: 4px;
@@ -20323,33 +20351,29 @@ VIEWS['monitor.day'] = function (root) {
     );
     if (withKg) tile.appendChild(h('div', { class: 'dv-total' }, num(g.kg, 0) + ' kg green leaf'));
     card.appendChild(tile);
+    // every division is a small table: the division's own row and each field's row use the SAME columns (field | ha | kg per ha | kg), so the numbers stand in straight lines
     g.divisions.forEach(function (d) {
+      const n = function (v, dec, cls) {
+        return h('span', { class: 'n ' + (cls || '') }, v === null || v === undefined ? '-' : num(v, dec));
+      };
+      const cells = function (x, cls) {
+        return [n(x.ha, 2)].concat(withKg ? [n(x.yield_kg, 1, 'y'), n(x.kg, 0, 'k')] : []);
+      };
       const sum = h(
         'summary',
-        null,
-        h('span', { class: 'dv-dname' }, d.name),
-        h(
-          'span',
-          { class: 'dv-chips' },
-          h('em', null, d.field_count + (d.field_count === 1 ? ' field' : ' fields')),
-          h('em', null, num(d.ha, 2) + ' ha'),
-          withKg ? h('em', { class: 'strong' }, num(d.kg, 0) + ' kg') : null
-        )
+        { class: 'dv-row-g dv-sum' },
+        h('span', { class: 'dv-dhead' }, h('span', { class: 'dv-dname' }, d.name), h('small', null, d.field_count + (d.field_count === 1 ? ' field' : ' fields'))),
+        cells(d)
       );
-      const grid = h('div', { class: 'dv-fields' });
+      const grid = h(
+        'div',
+        { class: 'dv-fields' },
+        h('div', { class: 'dv-row-g dv-fhead' }, h('span', null, 'Field'), h('span', { class: 'n' }, 'ha'), withKg ? h('span', { class: 'n' }, 'kg/ha') : null, withKg ? h('span', { class: 'n' }, 'kg') : null)
+      );
       d.fields.forEach(function (f) {
-        grid.appendChild(
-          h(
-            'div',
-            { class: 'dv-field' },
-            h('b', null, f.code || f.label),
-            h('span', null, num(f.ha, 2) + ' ha'),
-            withKg ? h('span', { class: 'y' }, num(f.yield_kg, 1) + ' kg/ha') : null,
-            withKg ? h('span', { class: 'k' }, num(f.kg, 0) + ' kg') : null
-          )
-        );
+        grid.appendChild(h('div', { class: 'dv-row-g dv-field' }, h('b', null, f.code || f.label), cells(f)));
       });
-      card.appendChild(h('details', { class: 'dv-div' }, sum, grid));
+      card.appendChild(h('details', { class: 'dv-div ' + (withKg ? 'kg' : 'ha') }, sum, grid));
     });
     return card;
   };
