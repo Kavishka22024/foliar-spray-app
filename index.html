@@ -10561,11 +10561,22 @@ function popTitle(f) {
     h('span', { class: 'sub' }, (f.name ? f.name + '  |  ' : '') + r2(f.area_ha) + ' ha')
   );
 }
+/** "12 Dec, 3 days ago" - when something was done, so a part-finished entry is never shown without its day. */
+function agoText(d) {
+  if (!d) return '';
+  const n = Math.round((Date.parse(S.today + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
+  return shortDate(d) + (n <= 0 ? ' (today)' : n === 1 ? ' (yesterday)' : ' (' + n + ' days ago)');
+}
+/** What a part-finished round says about when it was worked on: "last on 12 Dec (3 days ago)". */
+function lastOn(pp) {
+  return pp && pp.last ? 'last on ' + agoText(pp.last) : '';
+}
 function roundNote(p, f, what) {
   return (
     'Round ' +
     p.round +
     (p.started ? ', started ' + shortDate(p.started) + ' (day ' + p.day_no + ')' : ', first day') +
+    (p.last && p.done_ha > 0 ? ', ' + lastOn(p) : '') +
     ': ' +
     p.done_ha +
     ' of ' +
@@ -11258,7 +11269,7 @@ function fieldStrip(ctx) {
  *  you drag the end of THIS event's spraying to the right, in hectares. All the way right = the part is finished. A part that an earlier event left half way starts at that point, so you drag
  *  the rest. maxPct (editing an earlier event) stops the slider where a later event on the same part begins. onChange gets the running % of the part (0-100, not rounded).
  *  ctx (a field with two methods): {method, fieldHa, partHa, other:{method, ha, done_pct}} shows the other method's part beside this one. */
-function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct) {
+function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct, since) {
   const ext = partHa,
     step = 0.05,
     beforeHa = (ext * beforePct) / 100;
@@ -11374,7 +11385,7 @@ function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct) {
             'div',
             { class: 'sl-note' },
             icon('lock'),
-            r2(beforeHa).toFixed(2) + ' ha (' + Math.round(beforePct) + '%) of the ' + what + ' done earlier (locked)'
+            r2(beforeHa).toFixed(2) + ' ha (' + Math.round(beforePct) + '%) of the ' + what + ' done earlier' + (since && since.last ? ' (' + lastOn(since) + ')' : '') + ' (locked)'
           )
         : null,
       hiPct < 100
@@ -11989,7 +12000,7 @@ function openSprayEvent(o) {
               { class: 'pk-ha' },
               planHa ? 'planned ' + r2(planHa) + ' ha' : mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'
             ),
-            h('span', { class: 'pk-state' }, blocked ? why : before > 0 ? Math.round(before) + '% done earlier' : 'Not sprayed'),
+            h('span', { class: 'pk-state' }, blocked ? why : before > 0 ? Math.round(before) + '% done earlier' + (part.last ? ', ' + lastOn(part) : '') : 'Not sprayed'),
             mixed
               ? h(
                   'span',
@@ -12110,7 +12121,8 @@ function openSprayEvent(o) {
         renderSummary();
       },
       ctx,
-      maxOf(id)
+      maxOf(id),
+      part
     );
     card.appendChild(h('div', { class: 'cov-slider' }, sl.node));
     return card;
@@ -12454,7 +12466,7 @@ function plotParts(f) {
   });
 }
 function partIdle(pp) {
-  return pp.done ? 'Done this round' : pp.done_ha > 0 ? r2(pp.done_ha) + ' of ' + r2(pp.ha) + ' ha done' : 'Not started';
+  return pp.done ? 'Done this round' : pp.done_ha > 0 ? r2(pp.done_ha) + ' of ' + r2(pp.ha) + ' ha done' + (pp.last ? ', ' + lastOn(pp) : '') : 'Not started';
 }
 
 /** The popup of a field with two parts. */
@@ -12509,7 +12521,7 @@ function mixedPluckPopup(f, existing, ctl) {
         h(
           'div',
           { class: 'pp-note' },
-          pp.done_ha > 0 ? 'Earlier days of this round: ' + r2(pp.done_ha) + ' of ' + r2(pp.ha) + ' ha' : 'Round ' + pp.round + ': not started'
+          pp.done_ha > 0 ? 'Earlier days of this round: ' + r2(pp.done_ha) + ' of ' + r2(pp.ha) + ' ha' + (pp.last ? ', ' + lastOn(pp) : '') : 'Round ' + pp.round + ': not started'
         ),
         field('Green leaf (kg)', kg),
         field('Area plucked', sl.node),
@@ -12613,7 +12625,7 @@ VIEWS['pluck.entry'] = function (root) {
       'Tap a field card to enter the green leaf weight and how much of the field was plucked. Slide to the right end when the round is finished. A field sprayed partly by drone and partly by hand has two sides: drone on the left, manual on the right.',
     idle: function (f) {
       const p = f.progress;
-      return 'Round ' + p.round + (p.done_ha > 0 ? ', day ' + p.day_no + ': ' + p.done_ha + ' of ' + r2(f.area_ha) + ' ha done' : ': not started');
+      return 'Round ' + p.round + (p.done_ha > 0 ? ', day ' + p.day_no + ': ' + p.done_ha + ' of ' + r2(f.area_ha) + ' ha done' + (p.last ? ', ' + lastOn(p) : '') : ': not started');
     },
     bar: function (f) {
       const p = f.progress;
@@ -14983,7 +14995,7 @@ VIEWS['foliar.drone'] = function (root) {
               h('span', { class: 'pk-mark' }, icon('check')),
               h('span', { class: 'pk-code' }, fieldFull(f)),
               h('span', { class: 'pk-ha' }, mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'),
-              h('span', { class: 'pk-state' }, why || (bf > 0 ? Math.round(bf) + '% done earlier' : 'Not sprayed')),
+              h('span', { class: 'pk-state' }, why || (bf > 0 ? Math.round(bf) + '% done earlier' + (part.last ? ', ' + lastOn(part) : '') : 'Not sprayed')),
               bf > 0 && !why ? h('span', { class: 't-bar' }, h('i', { style: 'width:' + Math.min(100, bf) + '%' })) : null
             )
           );
@@ -15043,7 +15055,8 @@ VIEWS['foliar.drone'] = function (root) {
           syncMix();
         },
         ctx,
-        maxOf(b, f)
+        maxOf(b, f),
+        part
       );
       body.appendChild(sl.node);
     }

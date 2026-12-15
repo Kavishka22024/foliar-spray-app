@@ -5602,6 +5602,7 @@ function partProgressAt_(recs, f, method, date, resetDays) {
     done_pct: ext > 0 ? (done / ext) * 100 : 0,
     round: open ? open.no : rounds.length + 1,
     started: open ? open.start : '',
+    last: open ? open.last : '', // the day of the latest entry of the open round (when the part was last worked on)
     day_no: open ? daysBetween_(open.start, date) + 1 : 1,
     prev_start: prev ? prev.start : '',
     prev_end: prev && prev.complete ? prev.end : '',
@@ -5616,11 +5617,13 @@ function progressAt_(recs, f, date, resetDays) {
     round = 1,
     started = '',
     prevStart = '',
-    prevEnd = '';
+    prevEnd = '',
+    lastDay = '';
   partMethods_(f).forEach(function (m, i) {
     const pp = partProgressAt_(recs, f, m, date, resetDays);
     parts[m] = pp;
     done += pp.done;
+    if (pp.last && pp.last > lastDay) lastDay = pp.last;
     if (pp.round > round) round = pp.round;
     if (pp.started && (!started || pp.started < started)) started = pp.started;
     if (i === 0) {
@@ -5636,6 +5639,7 @@ function progressAt_(recs, f, date, resetDays) {
     remaining_ha: round_(Math.max(f.area_ha - done, 0), 2),
     done_pct: f.area_ha ? round_((done / f.area_ha) * 100, 1) : 0,
     started: started,
+    last: lastDay,
     day_no: started ? daysBetween_(started, date) + 1 : 1,
     prev_start: prevStart,
     prev_end: prevEnd
@@ -6242,6 +6246,7 @@ function partProgress_(f, method, prog) {
     done_pct: 0,
     round: 1,
     started: '',
+    last: '',
     day_no: 1,
     prev_start: '',
     prev_end: '',
@@ -6261,6 +6266,7 @@ function partsOf_(f, prog) {
       done: pp.ext > 0 && !!pp.done_today,
       round: pp.round,
       started: pp.started,
+      last: pp.last || '',
       day_no: pp.day_no
     };
   });
@@ -6444,7 +6450,7 @@ function api_sprayDay(token, date) {
           tea_type: f.tea_type,
           last_date: lastDate,
           done_today: f.method !== 'Mixed' && !!parts[f.method] && parts[f.method].done,
-          progress: { round: p.round, done_ha: p.done_ha, done_pct: p.done_pct, remaining_ha: p.remaining_ha, started: p.started, day_no: p.day_no }
+          progress: { round: p.round, done_ha: p.done_ha, done_pct: p.done_pct, remaining_ha: p.remaining_ha, started: p.started, last: p.last, day_no: p.day_no }
         };
       });
     const day = events
