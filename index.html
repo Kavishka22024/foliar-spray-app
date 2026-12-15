@@ -7769,7 +7769,7 @@ function renderShell() {
   me.tasks.forEach(function (t) {
     labels[t.id] = t.label;
   });
-  const pilotMode = typeof isPilotUser === 'function' && isPilotUser(); // the drone pilot has a Home of tiles and no side menu
+  const pilotMode = typeof isPilotUser === 'function' && (isPilotUser() || (typeof isSdUser === 'function' && isSdUser())); // the drone pilot has a Home of tiles and no side menu
   const afoMode = !pilotMode && typeof isAfoUser === 'function' && isAfoUser(); // the AFO's Home is the plucking entries, with no other tab
   if (afoMode) labels.home = 'Plucking entries';
   document.body.classList.toggle('pilot-mode', pilotMode || afoMode); // no tab bar for either
@@ -18487,15 +18487,30 @@ function isAfoUser() {
     return ids.indexOf(t) >= 0;
   });
 }
+/** The SD: sees the foliar calendar (and may edit it), the Daily results, the Dashboard and the Field breakdown, as four tiles on Home. Holds no entry, planning-of-mix, admin or division-home task. */
+function isSdUser() {
+  const me = S.me;
+  if (!me || me.is_admin) return false;
+  const ids = (me.tasks || []).map(function (t) {
+    return t.id;
+  });
+  if (ids.indexOf('foliar.schedule') < 0 || ids.indexOf('monitor.daily') < 0) return false;
+  return !['foliar.drone', 'foliar.manual', 'pluck.entry', 'foliar.plan', 'division.home', 'records.manage', 'users.manage', 'estate.manage', 'roles.manage'].some(function (t) {
+    return ids.indexOf(t) >= 0;
+  });
+}
 function pilotHome(root) {
   const has = function (id) {
     return hasTask(id);
   };
+  const sd = isSdUser(); // the SD gets four tiles, the pilot five
   const tiles = [
     { id: 'foliar.drone', ic: 'wind', title: 'Drone spray entry', sub: "Enter today's drone spraying", show: has('foliar.drone'), key: 'entry' },
-    { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
-    { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Today's results", show: has('monitor.day'), key: 'today' },
-    { id: 'monitor.daily', ic: 'scale', title: 'Pilot progress', sub: 'The dashboard', show: has('monitor.daily'), key: 'progress' },
+    sd
+      ? { id: has('foliar.schedule') ? 'foliar.schedule' : 'foliar.calendar', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: true, key: 'plan' }
+      : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
+    { id: 'monitor.day', ic: 'clock', title: sd ? 'Daily results' : 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
+    { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
     { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: true, key: 'fields' }
   ];
   const day = new Date(S.today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(S.today);
@@ -18609,7 +18624,7 @@ VIEWS['pilot.fields'] = function (root) {
 };
 
 VIEWS['home'] = function (root) {
-  if (isPilotUser()) return pilotHome(root);
+  if (isPilotUser() || isSdUser()) return pilotHome(root);
   if (isAfoUser()) return VIEWS['pluck.entry'](root); // the AFO's Home is the plucking entries of their own fields
   if (typeof hasTask === 'function' && hasTask('division.home') && !S.me.is_admin) return VIEWS['division.home'](root); // the field officer's home: the division's day
   const hero = h('div', { class: 'hm-hero' }),
