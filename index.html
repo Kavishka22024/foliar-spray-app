@@ -7985,6 +7985,10 @@ function renderShell() {
       staging = null;
     }
     S.today = Local.today();
+    if (S.tab !== id) {
+      S.dvDate = null; // a screen opened from somewhere else starts on today, not on the past day last looked at
+      S.rpDate = null;
+    }
     S.tab = id;
     store('tab', id);
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
@@ -8949,6 +8953,11 @@ function openSyncPanel() {
   function editAgain(it) {
     if (it.sheet) {
       // the Drone sheet goes back into the unsaved sheet of that day
+      const typed = Draft.get('dronesheet', it.date).cur;
+      if (typed && Object.keys(typed).length) {
+        toast('You have an unsaved sheet for this day. Save or discard it first.');
+        return;
+      }
       if (it.state) Draft.set('dronesheet', it.date, { cur: it.state });
       Sync.remove(it.id);
       if (panel) panel.close();
@@ -10125,6 +10134,8 @@ const Phone = {
           if (code === 'BUSY' || code === 'UNEXPECTED') return; // the server could not do it now: try again at the next sync
         }
         const inner = r && r.ok ? r.data : r;
+        const icode = inner && inner.ok === false ? inner.code : '';
+        if (icode === 'BUSY' || icode === 'UNEXPECTED') return; // the operation itself met a busy server (the answer is wrapped one level deeper): it waits, it is not refused
         return self.answered(op, inner).then(next);
       });
     }
@@ -14298,16 +14309,15 @@ function foliarEntriesView(root, only) {
             const item = Sync.items().filter(function (i) {
               return i.event && i.event.event_id === r.event_id;
             })[0];
+            if (r.server && navigator.onLine === false) {
+              toast('Deleting an entry needs a signal. Try again when you are online. (Nothing was changed: your waiting edit is still on this phone.)', true);
+              mm.close();
+              return;
+            }
             if (item) Sync.remove(item.id);
             if (!r.server) {
               mm.close();
               toast('Entry removed');
-              renderAll();
-              return;
-            }
-            if (navigator.onLine === false) {
-              toast('Deleting an entry needs a signal. Try again when you are online.', true);
-              mm.close();
               renderAll();
               return;
             }
@@ -15191,17 +15201,17 @@ VIEWS['foliar.drone'] = function (root) {
             const item = Sync.items().filter(function (i) {
               return i.sheet && i.date === dayOf();
             })[0];
+            if (serverEvents().length && navigator.onLine === false) {
+              toast('Deleting the sheet needs a signal. Try again when you are online. (Nothing was changed: your waiting sheet is still on this phone.)', true);
+              mm.close();
+              return;
+            }
             if (item) Sync.remove(item.id);
             Draft.set('dronesheet', dayOf(), {});
             if (!serverEvents().length) {
               mm.close();
               toast('Sheet removed');
               loadAll();
-              return;
-            }
-            if (navigator.onLine === false) {
-              toast('Deleting the sheet needs a signal. Try again when you are online.', true);
-              mm.close();
               return;
             }
             run(btn, function () {

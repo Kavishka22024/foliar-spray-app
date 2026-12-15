@@ -6581,7 +6581,11 @@ function repeatedEventOf_(c, ev) {
       const pct = Number(x.pct);
       if (!l || !isFinite(pct)) return false;
       const got = Number(l.pct_total);
-      return pct >= ALL_PCT ? got >= ALL_PCT - 0.1 : Math.abs(got - pct) <= 0.2;
+      if (pct >= ALL_PCT) return got >= ALL_PCT - 0.1;
+      // a line within ROUND_TOL ha of the whole part was stored as the whole part (lineArea_): asking for it again is the same thing
+      const ext = partExt_(x.f, method);
+      if (got >= ALL_PCT - 0.1 && ext > 0 && (ext * (100 - pct)) / 100 <= ROUND_TOL + 1e-9) return true;
+      return Math.abs(got - pct) <= 0.2;
     });
   });
   return found.length ? found[found.length - 1] : null; // (the latest, if there were ever two)
@@ -7224,7 +7228,7 @@ const SYNC_KEEP_CHANGES = 20000; // the Changes sheet keeps about this many rows
 const DEVICE_DAYS = 60; // a phone's key lasts this long after its last use
 const DEVICE_TOUCH_MS = 12 * 3600000; // the last-use time is written at most this often
 const OPS_QUEUEABLE = ['api_saveSprayEvent', 'api_saveDroneSheet', 'api_saveManualSheet', 'api_deleteSprayEvent', 'api_savePluck', 'api_voidRecord', 'api_editRecord', 'api_moveFoliarStamp'];
-const OPS_FINAL_CODES = ['VALIDATION', 'FORBIDDEN', 'ERROR']; // an operation the server REFUSED for good is remembered as done; a busy or unexpected answer is not (the phone tries again)
+const OPS_FINAL_CODES = ['VALIDATION', 'FORBIDDEN', 'ERROR', 'LOCKED', 'NOT_FOUND']; // an operation the server REFUSED for good is remembered as done; a busy or unexpected answer is not (the phone tries again)
 let DEVICE_AUTH_ = false; // true only while a sync door runs: then a phone's key is accepted in place of a session token
 
 // ---------- epoch, floor
