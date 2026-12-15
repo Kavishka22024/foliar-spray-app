@@ -8375,7 +8375,11 @@ function dbAll_(name) {
   const sh = sheet_(name);
   const cols = SCHEMA[name];
   const n = sh.getLastRow();
-  if (n < 2) return [];
+  if (n < 2) {
+    // an empty sheet is remembered too: a loop over the days of a year that reads an empty sheet each time (the Drone days sheet) was one spreadsheet call per day (24 s for the dashboard)
+    if (REQ_.depth) REQ_.rows[name] = [];
+    return [];
+  }
   const vals = sh.getRange(2, 1, n - 1, cols.length).getValues();
   const rows = vals.map(function (r, i) {
     const o = { _row: i + 2 };
