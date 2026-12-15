@@ -119,6 +119,7 @@ body {
   font: 15px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums; /* every digit is as wide as the others, so figures in a column line up place by place */
   -webkit-tap-highlight-color: transparent;
 }
 body.nav-open {
@@ -7068,6 +7069,12 @@ function num(v, d) {
   if (v === '' || v === null || v === undefined || isNaN(Number(v))) return '';
   return Number(v).toLocaleString(undefined, { maximumFractionDigits: d === undefined ? 2 : d });
 }
+/** A figure with EXACTLY d decimals (5.50, not 5.5): the figures of a column, or side by side, then have the same number of places, so the units, tens and decimals stand under each other. */
+function numf(v, d) {
+  if (v === '' || v === null || v === undefined || isNaN(Number(v))) return '';
+  d = d === undefined ? 2 : d;
+  return Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+}
 function store(k, v) {
   try {
     if (v === null) sessionStorage.removeItem(k);
@@ -8469,6 +8476,7 @@ const TYPE_LABEL = { spray: 'Foliar spray event', pluck: 'Plucking' };
 const Sync = {
   listeners: [],
   busy: false,
+  sending: '', // the id of the outbox item that is on its way to the server right now (a second tap must not remove it)
   offline: false,
   started: false,
   lastOk: '',
@@ -8506,9 +8514,10 @@ const Sync = {
     lines.forEach(function (l) {
       ids[l.field_id] = true;
     });
+    const self = this;
     let list = this.items();
     list.forEach(function (it) {
-      if (it.type === type && it.date === date && !it.event && !it.sheet)
+      if (it.id !== self.sending && it.type === type && it.date === date && !it.event && !it.sheet)
         it.lines = it.lines.filter(function (l) {
           return !ids[l.field_id];
         });
@@ -8516,6 +8525,13 @@ const Sync = {
     list = list.filter(function (it) {
       return it.event || it.sheet || it.lines.length;
     });
+    const same = JSON.stringify(lines);
+    if (
+      list.some(function (it) {
+        return !it.failed && !it.event && !it.sheet && it.type === type && it.date === date && JSON.stringify(it.lines) === same;
+      })
+    )
+      return this.run(); // the very same entry is already waiting (a second tap): it is not queued twice
     list.push({
       id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
       type: type,
@@ -8531,8 +8547,16 @@ const Sync = {
   },
   /** A foliar spray EVENT waits in the outbox as one item. Sending the same event again (edited) replaces the waiting copy. */
   queueEvent: function (ev, names) {
+    const self = this,
+      same = JSON.stringify(ev);
+    if (
+      this.items().some(function (it) {
+        return !it.failed && it.event && JSON.stringify(it.event) === same;
+      })
+    )
+      return this.run(); // the very same event is already waiting or on its way (a second tap): it is not queued twice
     let list = this.items().filter(function (it) {
-      return !(it.event && it.event.event_id === ev.event_id);
+      return !(it.event && it.event.event_id === ev.event_id && it.id !== self.sending);
     });
     list.push({
       id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
@@ -8550,8 +8574,16 @@ const Sync = {
   },
   /** The Drone sheet of a day waits in the outbox as one item (one sheet a day: a newer one replaces the waiting one). state = the screen's own copy, so it can be opened again. */
   queueSheet: function (sheet, names, state) {
+    const self = this,
+      same = JSON.stringify(sheet);
+    if (
+      this.items().some(function (it) {
+        return !it.failed && it.sheet && JSON.stringify(it.sheet) === same;
+      })
+    )
+      return this.run(); // the very same sheet is already waiting or on its way (a second tap on "Save the sheet"): it is not queued twice
     const list = this.items().filter(function (it) {
-      return !(it.sheet && it.date === sheet.date);
+      return !(it.sheet && it.date === sheet.date && it.id !== self.sending); // (a sheet that is on its way stays until the server has answered)
     });
     list.push({
       id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
@@ -8642,7 +8674,8 @@ const Sync = {
     if (!todo.length) return Promise.resolve();
     self.busy = true;
     self.emit();
-    let count = 0;
+    let count = 0,
+      updated = 0; // entries that took the place of an earlier one (the same thing sent again): not an error
     function next(i) {
       if (i >= todo.length) return Promise.resolve();
       const it = todo[i];
@@ -8659,6 +8692,7 @@ const Sync = {
         );
         return next(i + 1);
       }
+      self.sending = it.id;
       return (
         it.sheet
           ? self.send('api_saveDroneSheet', [it.sheet], it.id)
@@ -8668,15 +8702,22 @@ const Sync = {
       ).then(
         function (r) {
           count += r.saved;
+          if (r.repeated || r.replaced) updated++;
           self.lastOk = new Date().toISOString();
+          self.sending = '';
           self.save(
             self.items().filter(function (x) {
-              return x.id !== it.id;
+              if (x.id === it.id) return false;
+              // an earlier copy of the same thing that was rejected is superseded by this one that went through: its red "rejected" note goes away
+              if (x.failed && it.sheet && x.sheet && x.date === it.date) return false;
+              if (x.failed && it.event && x.event && x.event.event_id === it.event.event_id) return false;
+              return true;
             })
           );
           return next(i + 1);
         },
         function (e) {
+          self.sending = '';
           if (
             e.network ||
             e.code === 'BUSY' ||
@@ -8714,8 +8755,16 @@ const Sync = {
       })
       .then(function () {
         self.busy = false;
+        self.sending = '';
         self.emit();
-        if (count) toast('Uploaded ' + count + ' entr' + (count === 1 ? 'y' : 'ies'));
+        // something was queued while this round was on its way (a second tap): send it now, not at the next signal
+        const late = self.items().filter(function (i) {
+          return !i.failed && todo.every(function (t) {
+            return t.id !== i.id;
+          });
+        });
+        if (late.length) setTimeout(function () { self.run(); }, 0);
+        if (count) toast('Uploaded ' + count + ' entr' + (count === 1 ? 'y' : 'ies') + (updated ? ' (' + updated + ' replaced an earlier entry)' : ''));
         if (count && typeof Phone !== 'undefined' && Phone.ready) Phone.pull().catch(function () {}); // the phone's own copy takes in what the server now holds (and the screen shows it)
       });
   },
@@ -14389,6 +14438,7 @@ VIEWS['foliar.drone'] = function (root) {
     data = { fields: [], events: [], plans: [] },
     offlineInfo = '',
     st = null,
+    lastSheetSave = 0, // when "Save the sheet" was last tapped (a second tap within 2 seconds is ignored)
     hadQueue = false;
   const banner = h('div'),
     sheetBox = h('div', { class: 'dsh' }),
@@ -15100,12 +15150,14 @@ VIEWS['foliar.drone'] = function (root) {
             class: 'btn primary',
             'data-role': 'save-sheet',
             onclick: function (ev) {
+              if (Date.now() - lastSheetSave < 2000) return; // a second tap of the button is the same save, not another one
               clear(errBox);
               const errs = errors();
               if (errs.length) {
                 errBox.appendChild(msgBox('err', errs[0] + (errs.length > 1 ? ' (and ' + (errs.length - 1) + ' more to fix)' : '')));
                 return;
               }
+              lastSheetSave = Date.now();
               SHEET_BLOCKS.forEach(function (b) {
                 Object.keys(st.blocks[b].pct).forEach(function (id) {
                   if (m[id]) names[id] = fieldFull(m[id]);
@@ -18433,7 +18485,7 @@ function hmFieldCard(f, kind, ha, tag, extra) {
     h(
       'div',
       { class: 'r2' },
-      h('span', { class: 'ha' }, num(ha, 1) + ' ha'),
+      h('span', { class: 'ha' }, numf(ha, 1) + ' ha'),
       extra ? h('span', { class: 'of' }, extra) : null,
       f.name ? h('span', { class: 'nm' }, f.name) : null
     )
@@ -18452,8 +18504,8 @@ function hmOpenFields(d, from) {
     h(
       'div',
       { class: 'hm-pop-sum' },
-      h('span', { class: 'hm-pop-big' }, num(st.fields, 0) + ' fields'),
-      h('span', { class: 'muted' }, num(st.ha, 1) + ' ha in ' + d.divisions.length + ' divisions')
+      h('span', { class: 'hm-pop-big' }, numf(st.fields, 0) + ' fields'),
+      h('span', { class: 'muted' }, numf(st.ha, 1) + ' ha in ' + d.divisions.length + ' divisions')
     )
   );
   body.appendChild(
@@ -18474,7 +18526,7 @@ function hmOpenFields(d, from) {
           'div',
           { class: 'hm-divhead' },
           h('b', null, dv.name),
-          h('span', null, dv.fields.length + ' fields | ' + num(hmSum(dv.fields, 'area_ha'), 1) + ' ha')
+          h('span', null, dv.fields.length + ' fields | ' + numf(hmSum(dv.fields, 'area_ha'), 1) + ' ha')
         ),
         dv.fields.length
           ? h(
@@ -18512,7 +18564,7 @@ function hmOpenMethod(d, kind, from) {
     h(
       'div',
       { class: 'hm-pop-sum' },
-      h('span', { class: 'hm-pop-big' }, num(total, 1) + ' ha'),
+      h('span', { class: 'hm-pop-big' }, numf(total, 1) + ' ha'),
       h('span', { class: 'muted' }, 'sprayed by ' + word.toLowerCase() + ' on ' + d.stats[kind] + ' fields in ' + parts.length + ' divisions')
     )
   );
@@ -18520,14 +18572,14 @@ function hmOpenMethod(d, kind, from) {
     body.appendChild(
       hmBar(
         parts.map(function (p, i) {
-          return { pct: sumHa > 0 ? (p.ha / sumHa) * 100 : 0, color: hmTint(kind, i), label: p.dv.name + ' ' + num(p.ha, 1) + ' ha' };
+          return { pct: sumHa > 0 ? (p.ha / sumHa) * 100 : 0, color: hmTint(kind, i), label: p.dv.name + ' ' + numf(p.ha, 1) + ' ha' };
         })
       )
     );
     body.appendChild(
       hmLegend(
         parts.map(function (p, i) {
-          return [kind, p.dv.name + ' ' + num(p.ha, 1) + ' ha (' + hmPct(p.ha, sumHa) + '%)', hmTint(kind, i)];
+          return [kind, p.dv.name + ' ' + numf(p.ha, 1) + ' ha (' + hmPct(p.ha, sumHa) + '%)', hmTint(kind, i)];
         })
       )
     );
@@ -18543,14 +18595,14 @@ function hmOpenMethod(d, kind, from) {
           h('i', { class: 'sw ' + kind, style: 'background:' + hmTint(kind, i) }),
           h('b', null, p.dv.name),
           h('span', { class: 'grow' }, p.fields.length + ' fields'),
-          h('b', { class: 'hm-divha' }, num(p.ha, 1) + ' ha'),
+          h('b', { class: 'hm-divha' }, numf(p.ha, 1) + ' ha'),
           h('span', null, hmPct(p.ha, sumHa) + '%')
         ),
         h(
           'div',
           { class: 'hm-fgrid' },
           p.fields.map(function (f) {
-            return hmFieldCard(f, kind, f[key], f.method === 'Mixed' ? 'Mixed' : '', f.method === 'Mixed' ? 'of ' + num(f.area_ha, 1) : '');
+            return hmFieldCard(f, kind, f[key], f.method === 'Mixed' ? 'Mixed' : '', f.method === 'Mixed' ? 'of ' + numf(f.area_ha, 1) : '');
           })
         )
       )
@@ -18558,7 +18610,7 @@ function hmOpenMethod(d, kind, from) {
   });
   if (!parts.length) body.appendChild(emptyState('No field has a ' + word.toLowerCase() + ' part yet.', 'map'));
   modal(
-    hmTitle(kind === 'drone' ? 'wind' : 'tractor', word + ' spraying', 'Where the ' + num(total, 1) + ' ha comes from, division by division'),
+    hmTitle(kind === 'drone' ? 'wind' : 'tractor', word + ' spraying', 'Where the ' + numf(total, 1) + ' ha comes from, division by division'),
     body,
     hmClose(),
     { from: from, wide: true }
@@ -18612,8 +18664,8 @@ function hmPart(kind, r, mixed) {
     d = donut(r.pct || 0, r.method, 56),
     pluck = kind === 'pluck';
   const sub = pluck
-    ? num(r.ha, 2) + ' ha plucked today' + (r.ha > 0 ? '  |  ' + num(r.kg / r.ha, 0) + ' kg/ha' : '')
-    : num(r.ha, 2) + ' ha sprayed' + (r.start && r.end ? '  |  ' + r.start + ' to ' + r.end : '');
+    ? numf(r.ha, 2) + ' ha plucked today' + (r.ha > 0 ? '  |  ' + numf(r.kg / r.ha, 0) + ' kg/ha' : '')
+    : numf(r.ha, 2) + ' ha sprayed' + (r.start && r.end ? '  |  ' + r.start + ' to ' + r.end : '');
   return h(
     'div',
     { class: 'hm-pt ' + m, 'data-part': r.method },
@@ -18634,7 +18686,7 @@ function hmPart(kind, r, mixed) {
               ? h('span', { class: 'rd' }, 'Round ' + r.round_no + ', day ' + r.round_day)
               : null
         ),
-        h('div', { class: 'hm-pt-big' }, num(r.kg, 1), h('small', null, pluck ? 'kg green leaf' : 'kg foliar used')),
+        h('div', { class: 'hm-pt-big' }, numf(r.kg, 1), h('small', null, pluck ? 'kg green leaf' : 'kg foliar used')),
         h('div', { class: 'hm-pt-sub' }, sub)
       )
     ),
@@ -18645,7 +18697,7 @@ function hmPart(kind, r, mixed) {
       h(
         'span',
         null,
-        Math.round(r.pct || 0) + '% of ' + (mixed ? 'the ' + r.method.toLowerCase() + ' part' : 'the field') + ' (' + num(r.ext, 1) + ' ha)'
+        Math.round(r.pct || 0) + '% of ' + (mixed ? 'the ' + r.method.toLowerCase() + ' part' : 'the field') + ' (' + numf(r.ext, 1) + ' ha)'
       ),
       r.before > 0 ? h('span', null, Math.round(r.before) + '% done earlier') : null
     )
@@ -18688,7 +18740,7 @@ function hmEntryCard(f, items, kind) {
       h('b', null, f.code),
       f.name ? h('span', { class: 'nm' }, f.name) : null,
       h('span', { class: 'tag ' + (HM_KIND[f.method] || '') }, f.method || ''),
-      h('span', { class: 'fha' }, num(f.area_ha, 1) + ' ha')
+      h('span', { class: 'fha' }, numf(f.area_ha, 1) + ' ha')
     ),
     h('div', { class: 'hm-ec-parts' }, rows),
     h(
@@ -18737,7 +18789,7 @@ function hmTodayList(d, recs, kind) {
           { class: 'hm-divhead' },
           h('b', null, dv.name),
           h('span', { class: 'grow' }, rows.length + ' of ' + dv.fields.length + (kind === 'pluck' ? ' fields plucked' : ' fields sprayed')),
-          h('b', { class: 'hm-divha' }, num(kg, 0) + ' kg')
+          h('b', { class: 'hm-divha' }, numf(kg, 0) + ' kg')
         ),
         h(
           'div',
@@ -18758,7 +18810,7 @@ function hmOpenToday(d, from) {
     hmDrop(
       'basket',
       'Plucking entered today',
-      st.plucked_fields ? st.plucked_fields + ' of ' + st.fields + ' fields | ' + num(st.kg_today, 0) + ' kg' : 'nothing yet',
+      st.plucked_fields ? st.plucked_fields + ' of ' + st.fields + ' fields | ' + numf(st.kg_today, 0) + ' kg' : 'nothing yet',
       hmTodayList(d, d.pluck_today, 'pluck'),
       true
     )
@@ -18768,7 +18820,7 @@ function hmOpenToday(d, from) {
       'droplet',
       'Spray events entered today',
       st.spray_events
-        ? st.spray_events + (st.spray_events === 1 ? ' event' : ' events') + ' | ' + st.spray_fields + ' fields | ' + num(st.spray_ha, 1) + ' ha'
+        ? st.spray_events + (st.spray_events === 1 ? ' event' : ' events') + ' | ' + st.spray_fields + ' fields | ' + numf(st.spray_ha, 1) + ' ha'
         : 'nothing yet',
       hmTodayList(d, d.spray_today, 'spray'),
       false
@@ -19002,9 +19054,9 @@ VIEWS['home'] = function (root) {
           'neutral',
           'map',
           'Fields',
-          num(st.fields, 0),
+          numf(st.fields, 0),
           '',
-          num(st.ha, 1) + ' ha in ' + data.divisions.length + ' divisions',
+          numf(st.ha, 1) + ' ha in ' + data.divisions.length + ' divisions',
           h(
             'div',
             { class: 'hm-vis' },
@@ -19029,7 +19081,7 @@ VIEWS['home'] = function (root) {
           'drone',
           'wind',
           'Drone spraying',
-          num(st.drone_ha, 1),
+          numf(st.drone_ha, 1),
           'ha',
           st.drone + ' fields have a drone part',
           h(
@@ -19046,7 +19098,7 @@ VIEWS['home'] = function (root) {
           'manual',
           'tractor',
           'Manual spraying',
-          num(st.manual_ha, 1),
+          numf(st.manual_ha, 1),
           'ha',
           st.manual + ' fields have a manual part' + (st.mixed ? ' (' + st.mixed + ' with both)' : ''),
           h(
@@ -19063,7 +19115,7 @@ VIEWS['home'] = function (root) {
           'today',
           'clock',
           'Entered today',
-          num(st.kg_today, 0),
+          numf(st.kg_today, 0),
           'kg',
           st.plucked_fields + ' of ' + st.fields + ' fields plucked today',
           h(
@@ -19076,7 +19128,7 @@ VIEWS['home'] = function (root) {
               h(
                 'span',
                 null,
-                st.spray_events + (st.spray_events === 1 ? ' spray event' : ' spray events') + ' | ' + num(st.spray_ha, 1) + ' ha sprayed'
+                st.spray_events + (st.spray_events === 1 ? ' spray event' : ' spray events') + ' | ' + numf(st.spray_ha, 1) + ' ha sprayed'
               )
             )
           ),
@@ -19175,7 +19227,7 @@ VIEWS['division.home'] = function (root) {
   const top = h('div', { class: 'dh-top' }),
     body = h('div', { class: 'dh-body' });
   const f1 = function (v, d) {
-    return v === null || v === undefined || v === '' ? '-' : num(v, d === undefined ? 1 : d);
+    return v === null || v === undefined || v === '' ? '-' : numf(v, d === undefined ? 1 : d);
   };
   function shift(n) {
     const v = addDays(dateIn.value, n);
@@ -19460,13 +19512,13 @@ const kdDM = function (iso) {
   return Number(iso.slice(8)) + ' ' + MON3[Number(iso.slice(5, 7)) - 1];
 };
 const kdRs = function (v) {
-  return 'Rs ' + num(v, 0);
+  return 'Rs ' + numf(v, 0);
 };
 const kdHrs = function (v) {
-  return num(v, 2) + ' h';
+  return numf(v, 2) + ' h';
 };
 const kdKg = function (v) {
-  return num(v, 0) + ' kg';
+  return numf(v, 0) + ' kg';
 };
 /** Relative difference of a against b, in percent (null when either is missing or b is 0). */
 const kdPct = function (a, b) {
@@ -19717,13 +19769,13 @@ VIEWS['monitor.daily'] = function (root) {
     ];
   };
   const sprayDetail = function (m) {
-    return num(m.events, 0) + ' events, ' + num(m.spray_ha, 1) + ' ha';
+    return numf(m.events, 0) + ' events, ' + numf(m.spray_ha, 1) + ' ha';
   };
   const yieldDetail = function (m) {
-    return num(m.fields, 0) + ' fields, ' + num(m.pluck_ha, 1) + ' ha';
+    return numf(m.fields, 0) + ' fields, ' + numf(m.pluck_ha, 1) + ' ha';
   };
   const signed = function (v) {
-    return (v > 0 ? '+' : '') + num(v, 1) + '%';
+    return (v > 0 ? '+' : '') + numf(v, 1) + '%';
   };
 
   /** The gap between the two methods in every period as a strip of bars: up or down from the zero line, green where the drone is better, red where it is worse. */
@@ -19800,7 +19852,7 @@ VIEWS['monitor.daily'] = function (root) {
         word = 'about the same';
         arrow = '';
       } else {
-        pct = num(a, a < 10 ? 1 : 0) + '%';
+        pct = numf(a, a < 10 ? 1 : 0) + '%';
         arrow = diff < 0 ? '\u25BC' : '\u25B2';
         word = diff < 0 ? spec.less : spec.more;
         kind = diff < 0 === spec.lowerIsBetter ? 'good' : 'bad';
@@ -19863,20 +19915,20 @@ VIEWS['monitor.daily'] = function (root) {
         cls: 'cost',
         icon: 'banknote',
         unit: 'Rs per ha sprayed',
-        tip: 'Application plus foliar material, per hectare sprayed in a spray round. ' + num(w.drone.events + w.manual.events, 0) + ' spray events.',
+        tip: 'Application plus foliar material, per hectare sprayed in a spray round. ' + numf(w.drone.events + w.manual.events, 0) + ' spray events.',
         get: function (m) {
           return m.cost;
         },
         fmt: kdRs,
         tickfmt: function (v) {
-          return v === 0 ? '0' : num(v / 1000, v % 1000 ? 1 : 0) + 'k';
+          return v === 0 ? '0' : numf(v / 1000, v % 1000 ? 1 : 0) + 'k';
         },
         lowerIsBetter: true,
         less: 'cheaper',
         more: 'dearer',
         detail: sprayDetail,
         gapDetail: function (p) {
-          return num(p.drone.events, 0) + ' + ' + num(p.manual.events, 0) + ' events';
+          return numf(p.drone.events, 0) + ' + ' + numf(p.manual.events, 0) + ' events';
         },
         parts: function (m) {
           return [m.app || 0, m.mat || 0];
@@ -19894,14 +19946,14 @@ VIEWS['monitor.daily'] = function (root) {
         },
         fmt: kdHrs,
         tickfmt: function (v) {
-          return num(v, v % 1 ? 1 : 0);
+          return numf(v, v % 1 ? 1 : 0);
         },
         lowerIsBetter: true,
         less: 'less labour',
         more: 'more labour',
         detail: sprayDetail,
         gapDetail: function (p) {
-          return num(p.drone.events, 0) + ' + ' + num(p.manual.events, 0) + ' events';
+          return numf(p.drone.events, 0) + ' + ' + numf(p.manual.events, 0) + ' events';
         }
       }),
       tile({
@@ -19912,21 +19964,21 @@ VIEWS['monitor.daily'] = function (root) {
         unit: 'kg green leaf per ha plucked',
         tip:
           'Kilograms weighed per hectare plucked in a round. ' +
-          num(data.pairs.length, 0) +
+          numf(data.pairs.length, 0) +
           ' field pairs: the drone part against the manual part of the same field.',
         get: function (m) {
           return m.yield_kg;
         },
         fmt: kdKg,
         tickfmt: function (v) {
-          return num(v, 0);
+          return numf(v, 0);
         },
         lowerIsBetter: false,
         less: 'less leaf',
         more: 'more leaf',
         detail: yieldDetail,
         gapDetail: function (p) {
-          return num(p.drone.fields, 0) + ' + ' + num(p.manual.fields, 0) + ' field parts';
+          return numf(p.drone.fields, 0) + ' + ' + numf(p.manual.fields, 0) + ' field parts';
         }
       })
     );
@@ -20051,7 +20103,7 @@ VIEWS['monitor.daily'] = function (root) {
         txt = '';
       if (d !== null && Math.abs(d) >= 0.05) {
         kind = d < 0 === lowerBetter ? 'good' : 'bad';
-        txt = (d < 0 ? '\u25BC ' : '\u25B2 ') + num(Math.abs(d), 1) + '%';
+        txt = (d < 0 ? '\u25BC ' : '\u25B2 ') + numf(Math.abs(d), 1) + '%';
       } else if (d !== null) txt = '=';
       return h(
         'div',
@@ -20075,7 +20127,7 @@ VIEWS['monitor.daily'] = function (root) {
     const update = function () {
       const now = calc(sim.share),
         zero = calc(0);
-      shareText.textContent = num(sim.share, 0) + '% drone \u00B7 ' + num(now.droneHa, 1) + ' of ' + num(sim.ha, 0) + ' ha';
+      shareText.textContent = numf(sim.share, 0) + '% drone \u00B7 ' + numf(now.droneHa, 1) + ' of ' + numf(sim.ha, 0) + ' ha';
       clear(hero);
       if (sim.share === 0) {
         hero.appendChild(h('div', { class: 'kd-herotxt' }, h('span', { class: 'kd-herosub' }, 'Slide towards the drone')));
@@ -20085,26 +20137,26 @@ VIEWS['monitor.daily'] = function (root) {
             'div',
             {
               class: 'kd-herotxt',
-              title: num(now.saved, 0) + ' man-hours saved; plucking one hectare once takes ' + num(sim.men * sim.hrs, 0) + ' man-hours'
+              title: numf(now.saved, 0) + ' man-hours saved; plucking one hectare once takes ' + numf(sim.men * sim.hrs, 0) + ' man-hours'
             },
             h('span', { class: 'kd-ico big' }, icon('basket')),
             now.saved >= 0
-              ? h('b', { class: 'kd-herobig' }, num(now.pluckHa, 1), h('small', null, ' ha'))
-              : h('b', { class: 'kd-herobig bad' }, '-' + num(-now.saved, 0), h('small', null, ' h')),
+              ? h('b', { class: 'kd-herobig' }, numf(now.pluckHa, 1), h('small', null, ' ha'))
+              : h('b', { class: 'kd-herobig bad' }, '-' + numf(-now.saved, 0), h('small', null, ' h')),
             h(
               'span',
               { class: 'kd-herosub' },
               now.saved >= 0 ? 'more tea plucked on time' : 'more man-hours than by hand',
               h('br'),
-              h('small', null, num(Math.abs(now.saved), 0) + ' man-hours ' + (now.saved >= 0 ? 'saved' : 'extra'))
+              h('small', null, numf(Math.abs(now.saved), 0) + ' man-hours ' + (now.saved >= 0 ? 'saved' : 'extra'))
             )
           )
         );
       }
       clear(figs);
       figs.appendChild(fig('Cost', 'banknote', 'cost', kdRs(now.cost), now.cost, zero.cost, true));
-      figs.appendChild(fig('Labour', 'users', 'labour', num(now.hours, 0) + ' h', now.hours, zero.hours, true));
-      figs.appendChild(fig('Green leaf', 'leaf', 'leaf', num(now.leaf, 0) + ' kg', now.leaf, zero.leaf, false));
+      figs.appendChild(fig('Labour', 'users', 'labour', numf(now.hours, 0) + ' h', now.hours, zero.hours, true));
+      figs.appendChild(fig('Green leaf', 'leaf', 'leaf', numf(now.leaf, 0) + ' kg', now.leaf, zero.leaf, false));
       const idx = function (key) {
         const base = calc(0)[key];
         return base > 0
@@ -20216,7 +20268,7 @@ VIEWS['monitor.daily'] = function (root) {
     });
     ticks.forEach(function (t) {
       svg.appendChild(svgEl('line', { x1: L, x2: W - R, y1: y(t), y2: y(t), class: 'kd-grid' + (t === 100 ? ' zero' : '') }));
-      svg.appendChild(svgEl('text', { x: L - 8, y: y(t) + 4, class: 'kd-ytick', 'text-anchor': 'end' }, num(t, 0) + '%'));
+      svg.appendChild(svgEl('text', { x: L - 8, y: y(t) + 4, class: 'kd-ytick', 'text-anchor': 'end' }, numf(t, 0) + '%'));
     });
     [0, 50, 100].forEach(function (s) {
       svg.appendChild(
@@ -20316,10 +20368,10 @@ VIEWS['monitor.day'] = function (root) {
 
   const dv = {
     rs: function (v) {
-      return v === null || v === undefined ? '-' : 'Rs ' + num(v, 0);
+      return v === null || v === undefined ? '-' : 'Rs ' + numf(v, 0);
     },
     ha: function (v) {
-      return num(v, 2) + ' ha';
+      return numf(v, 2) + ' ha';
     }
   };
   const stat = function (value, label, cls) {
@@ -20344,17 +20396,17 @@ VIEWS['monitor.day'] = function (root) {
       h(
         'div',
         { class: 'dv-stats' },
-        stat(num(g.field_count, 0), g.field_count === 1 ? 'field' : 'fields'),
-        stat(num(g.ha, 2), 'ha'),
-        withKg ? stat(num(g.yield_kg, 1), 'kg per ha', 'big') : null
+        stat(numf(g.field_count, 0), g.field_count === 1 ? 'field' : 'fields'),
+        stat(numf(g.ha, 2), 'ha'),
+        withKg ? stat(numf(g.yield_kg, 1), 'kg per ha', 'big') : null
       )
     );
-    if (withKg) tile.appendChild(h('div', { class: 'dv-total' }, num(g.kg, 0) + ' kg green leaf'));
+    if (withKg) tile.appendChild(h('div', { class: 'dv-total' }, numf(g.kg, 0) + ' kg green leaf'));
     card.appendChild(tile);
     // every division is a small table: the division's own row and each field's row use the SAME columns (field | ha | kg per ha | kg), so the numbers stand in straight lines
     g.divisions.forEach(function (d) {
       const n = function (v, dec, cls) {
-        return h('span', { class: 'n ' + (cls || '') }, v === null || v === undefined ? '-' : num(v, dec));
+        return h('span', { class: 'n ' + (cls || '') }, v === null || v === undefined ? '-' : numf(v, dec));
       };
       const cells = function (x, cls) {
         return [n(x.ha, 2)].concat(withKg ? [n(x.yield_kg, 1, 'y'), n(x.kg, 0, 'k')] : []);
@@ -20395,7 +20447,7 @@ VIEWS['monitor.day'] = function (root) {
           'div',
           null,
           h('span', null, c.name),
-          h('em', null, num(c.kg, 2) + ' kg x ' + (c.price > 0 ? num(c.price, 0) : 'no price')),
+          h('em', null, numf(c.kg, 2) + ' kg x ' + (c.price > 0 ? numf(c.price, 0) : 'no price')),
           h('b', null, dv.rs(c.cost))
         );
       })
@@ -20419,7 +20471,7 @@ VIEWS['monitor.day'] = function (root) {
         'div',
         { class: 'dv-hours' },
         icon('clock'),
-        h('b', null, c.mh_per_ha === null ? '-' : num(c.mh_per_ha, 2) + ' h'),
+        h('b', null, c.mh_per_ha === null ? '-' : numf(c.mh_per_ha, 2) + ' h'),
         h('span', null, 'worker hours per ha')
       )
     );
@@ -20452,7 +20504,7 @@ VIEWS['monitor.day'] = function (root) {
         'div',
         { class: 'dv-hours' },
         icon('clock'),
-        h('b', null, c.mh_per_ha === null ? '-' : num(c.mh_per_ha, 2) + ' h'),
+        h('b', null, c.mh_per_ha === null ? '-' : numf(c.mh_per_ha, 2) + ' h'),
         h('span', null, 'worker hours per ha')
       )
     );
@@ -20463,25 +20515,25 @@ VIEWS['monitor.day'] = function (root) {
       c.crews.forEach(function (k, i) {
         det.appendChild(
           row(
-            'Crew ' + (i + 1) + ': ' + num(k.persons, 0) + ' men on ' + num(k.ha, 2) + ' ha (' + num(k.ha_each, 2) + ' ha each' + (k.extra_ha_each > 0 ? ', ' + num(k.extra_ha_each, 2) + ' beyond the ' + num(k.norm_ha, 2) + ' ha norm' : '') + ')',
+            'Crew ' + (i + 1) + ': ' + numf(k.persons, 0) + ' men on ' + numf(k.ha, 2) + ' ha (' + numf(k.ha_each, 2) + ' ha each' + (k.extra_ha_each > 0 ? ', ' + numf(k.extra_ha_each, 2) + ' beyond the ' + numf(k.norm_ha, 2) + ' ha norm' : '') + ')',
             dv.rs(k.total)
           )
         );
       });
-      det.appendChild(row('All ' + num(c.crews.length, 0) + ' crews = labour', dv.rs(c.labour)));
+      det.appendChild(row('All ' + numf(c.crews.length, 0) + ' crews = labour', dv.rs(c.labour)));
     } else if (w) {
-      det.appendChild(row(num(c.ha, 2) + ' ha / ' + num(c.men, 0) + ' men', num(w.ha_each, 2) + ' ha each'));
+      det.appendChild(row(numf(c.ha, 2) + ' ha / ' + numf(c.men, 0) + ' men', numf(w.ha_each, 2) + ' ha each'));
       det.appendChild(
         w.wage_each < w.wage
           ? row(
-              num(w.ha_each, 2) + ' ha of ' + num(w.norm_ha, 2) + ' ha: ' + dv.rs(w.wage) + ' x ' + num(w.ha_each, 2) + ' / ' + num(w.norm_ha, 2),
+              numf(w.ha_each, 2) + ' ha of ' + numf(w.norm_ha, 2) + ' ha: ' + dv.rs(w.wage) + ' x ' + numf(w.ha_each, 2) + ' / ' + numf(w.norm_ha, 2),
               dv.rs(w.wage_each)
             )
-          : row('First ' + num(w.norm_ha, 2) + ' ha: the day wage', dv.rs(w.wage))
+          : row('First ' + numf(w.norm_ha, 2) + ' ha: the day wage', dv.rs(w.wage))
       );
-      det.appendChild(row(num(w.extra_ha_each, 2) + ' extra ha x ' + dv.rs(w.extra_rate_per_ha), dv.rs(w.extra_ha_each * w.extra_rate_per_ha)));
+      det.appendChild(row(numf(w.extra_ha_each, 2) + ' extra ha x ' + dv.rs(w.extra_rate_per_ha), dv.rs(w.extra_ha_each * w.extra_rate_per_ha)));
       det.appendChild(row('Pay of one man', dv.rs(w.pay_each)));
-      det.appendChild(row('x ' + num(c.men, 0) + ' men = labour', dv.rs(c.labour)));
+      det.appendChild(row('x ' + numf(c.men, 0) + ' men = labour', dv.rs(c.labour)));
     }
     det.appendChild(row('Foliar compounds', dv.rs(c.material)));
     det.appendChild(compBlock(c.components));

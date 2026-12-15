@@ -5758,9 +5758,17 @@ function recKey_(f, r) {
 
 function savePluckLines_(c, p) {
   p = p || {};
-  const lines = Array.isArray(p.lines) ? p.lines : [];
+  let lines = Array.isArray(p.lines) ? p.lines : [];
   if (!lines.length) fail_('Select at least one field.', 'VALIDATION');
   if (lines.length > 100) fail_('Too many fields in one entry.', 'VALIDATION');
+  // a field listed twice (the same tap sent twice) is ONE line: the last one stands
+  const lastOf = {};
+  lines.forEach(function (l, i) {
+    if (l && l.field_id) lastOf[l.field_id] = i;
+  });
+  lines = lines.filter(function (l, i) {
+    return !(l && l.field_id) || lastOf[l.field_id] === i;
+  });
   const sheet = recSheet_('pluck');
   return withLock_(function () {
     const params = getParams_(todayStr_());
@@ -6475,13 +6483,17 @@ function eventFields_(c, ev, idx) {
   const raw = Array.isArray(ev.lines) ? ev.lines : [];
   if (!raw.length) fail_('Select at least one field.', 'VALIDATION');
   if (raw.length > 100) fail_('Too many fields in one event.', 'VALIDATION');
-  const seen = {};
-  return raw.map(function (l) {
+  // a field listed twice (the same tap sent twice, or the line added again) is ONE line: the last one stands
+  const byId = {},
+    order = [];
+  raw.forEach(function (l) {
     l = l || {};
     const f = fieldOrFail_(c, idx, l.field_id);
-    if (seen[f.field_id]) fail_('Field ' + fieldLabel_(f) + ' appears twice.', 'VALIDATION');
-    seen[f.field_id] = true;
-    return { f: f, pct: l.pct };
+    if (!byId[f.field_id]) order.push(f.field_id);
+    byId[f.field_id] = { f: f, pct: l.pct };
+  });
+  return order.map(function (id) {
+    return byId[id];
   });
 }
 
@@ -6527,6 +6539,52 @@ function existingEvent_(c, ev, id, events) {
   if (existing.date !== ev.date) fail_('The date of a spray event cannot be changed.', 'VALIDATION');
   if (allowedMethods_(c).indexOf(existing.method) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
   return existing;
+}
+
+/** The event this one repeats: the same day, the same method and the same fields, each with the coverage this event asks for (the % of the part reached). The same thing sent again (a second tap, a phone
+ *  that sent it again, the same entry made again) is not a new event: it takes the place of the earlier one, so nothing is refused and nothing is counted twice. A later pass over a field with a
+ *  higher coverage is a different event and is left alone. Events of the Drone / Manual sheet are not looked at (the sheet of a day already replaces its own events). Null when there is none. */
+function repeatedEventOf_(c, ev) {
+  if (!isDate_(String(ev.date || ''))) return null;
+  let fl, method;
+  try {
+    fl = eventFields_(c, ev, fieldIndex_());
+    method = eventMethod_(c, ev, fl);
+  } catch (e) {
+    return null; // the usual checks report what is wrong with it
+  }
+  const all = dbAll_(SHEETS.SPRAY_EVENTS);
+  const id = String(ev.event_id || '');
+  if (
+    id &&
+    all.some(function (e) {
+      return e.event_id === id;
+    })
+  )
+    return null; // it names an event: that is an edit of it, as always
+  const cands = all.filter(function (e) {
+    return e.status === 'Active' && e.date === ev.date && e.method === method && !e.block;
+  });
+  if (!cands.length) return null;
+  const lines = dbAll_(SHEETS.SPRAY).filter(function (l) {
+    return l.status === 'Active' && l.event_id;
+  });
+  const found = cands.filter(function (e) {
+    const mine = lines.filter(function (l) {
+      return l.event_id === e.event_id;
+    });
+    if (mine.length !== fl.length) return false;
+    return fl.every(function (x) {
+      const l = mine.filter(function (m) {
+        return m.field_id === x.f.field_id;
+      })[0];
+      const pct = Number(x.pct);
+      if (!l || !isFinite(pct)) return false;
+      const got = Number(l.pct_total);
+      return pct >= ALL_PCT ? got >= ALL_PCT - 0.1 : Math.abs(got - pct) <= 0.2;
+    });
+  });
+  return found.length ? found[found.length - 1] : null; // (the latest, if there were ever two)
 }
 
 /** The ha one field adds in an event, from the coverage asked for. pp = the progress of that part of the field before the event (partProgress_). */
@@ -6831,7 +6889,11 @@ function finishEvent_(c, p, mix) {
 /** Save a spray event (new, or the same event again edited). Everything is checked before anything is written. */
 function saveEvent_(c, ev) {
   const mix = parseMix_(ev); // the four compounds (or, from an older phone, one total kg)
-  return finishEvent_(c, planEvent_(c, ev), mix);
+  const again = repeatedEventOf_(c, ev); // the same event sent again replaces the earlier one (no error, nothing counted twice)
+  if (again) ev = Object.assign({}, ev, { event_id: again.event_id });
+  const out = finishEvent_(c, planEvent_(c, ev), mix);
+  if (again) out.repeated = true;
+  return out;
 }
 
 // ---------------------------------------------------------------- the Drone sheet
@@ -7510,10 +7572,15 @@ function api_submitOp(auth, opId, fn, args) {
         if (before.user_id !== c.user.user_id) fail_('Unknown action.', 'VALIDATION'); // an id that somebody else used is not an answer for this person
         return JSON.parse(before.result);
       }
-      const env = globalThis[name].apply(null, [auth].concat(Array.isArray(args) ? args : []));
+      let env = globalThis[name].apply(null, [auth].concat(Array.isArray(args) ? args : []));
       if (env && (env.ok || OPS_FINAL_CODES.indexOf(env.code) >= 0))
         withLock_(function () {
-          if (done()) return;
+          // the same operation can arrive twice at the same moment (a double tap, the page and the service worker): the FIRST answer is the answer of both, so the second sender is never told "rejected"
+          const first = done();
+          if (first) {
+            if (first.user_id === c.user.user_id) env = JSON.parse(first.result);
+            return;
+          }
           dbAppend_(SHEETS.OPLOG, [{ op_id: id, fn: name, user_id: c.user.user_id, result: JSON.stringify(env), at: nowIso_() }]);
           const sh = sheet_(SHEETS.OPLOG),
             n = sh.getLastRow();
