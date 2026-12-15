@@ -3203,14 +3203,15 @@ function fieldIndex_() {
 /** Every active field of the estate by division with its drone / manual split: Drone (all drone), Manual (all by hand) or Mixed. Read only; for the screens that show the estate's layout (the pilot's Field breakdown). */
 function api_fieldBreakdown(token) {
   return wrap_(function () {
-    authz_(token, ['foliar.drone', 'foliar.manual', 'monitor.day', 'monitor.daily', 'estate.manage']);
+    const c = authz_(token, ['foliar.drone', 'foliar.manual', 'monitor.day', 'monitor.daily', 'estate.manage']);
+    const own = !c.role.is_admin && c.role.field_scope === 'assigned'; // a Field Officer sees the fields of their own division(s) only
     const idx = fieldIndex_();
     const fields = Object.keys(idx)
       .map(function (k) {
         return idx[k];
       })
       .filter(function (f) {
-        return f.active;
+        return f.active && (!own || inScope_(c, f));
       })
       .sort(function (a, b) {
         return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
