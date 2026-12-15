@@ -8791,6 +8791,7 @@ const Sync = {
         if (x.id === id) {
           x.failed = false;
           x.error = '';
+          x.id = 'q' + Date.now() + Math.random().toString(36).slice(2, 6); // the server remembers a refused operation under its id and would answer the same refusal again: a retry is a new operation
         }
         return x;
       })
