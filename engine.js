@@ -2726,7 +2726,7 @@ function api_opDetails(token, q) {
  *  COST OF THE DAY, the same fundamental approach as the KPI dashboard (a total over a total) but for this one day:
  *    DRONE   cost per ha = (drone charge + helper wage + fuel + foliar material of the drone events) / drone ha.
  *    MANUAL  labour: men of the day and hectares of the day give the average ha each man covered; his first norm ha (0.5) earn the daily wage, every ha beyond the norm the extra rate;
- *            that pay x the men = the labour cost; / ha = labour cost per ha. The material is the kg of each compound used (summed over the day's manual events) x its price,
+ *            (each manual event is one CREW: its men share its hectares, and the pay of the crews is added up; the same as the KPI dashboard) that pay x the men = the labour cost; / ha = labour cost per ha. The material is the kg of each compound used (summed over the day's manual events) x its price,
  *            added up and / ha. Man hours per ha = (men x hours of each crew) / ha; for the drone, the helpers' hours / ha (the pilot is hired).
  *  Every price and wage is the one in force on that day (dated parameters, DayCosts.gs costParams_). */
 
@@ -2920,22 +2920,29 @@ function dayView_(date, c) {
       mh_per_ha: droneHa > 0 && a.helper_hours !== null ? perHa(a.helper_hours, droneHa) : null,
       estimated: !!(dc.drone_day && (dc.drone_day.km_estimated || dc.drone_day.workers_estimated))
     };
-    // the manual pay of the pooled crews of the day, as the rule is explained: ha / men = ha each man covered
+    // the manual pay of the day = the pay of each crew (each manual event is one crew: its men share its hectares), added up. This is the SAME figure the KPI dashboard uses
+    // (dayCosts_ 'actual'); the crews of a day do not all cover the same area per man, so pooling them into one crew would give another (wrong) figure.
     const men = f.manual_men,
-      w = workings_(men, manHa, p),
-      pay = manualPay_(men, manHa, p);
+      manualOps = partsOf('Manual').reduce(function (t, x) {
+        return t + x.amount;
+      }, 0),
+      crews = a.crews.filter(function (x) {
+        return x && x.ha > 0 && x.persons > 0;
+      }),
+      w = crews.length === 1 ? crews[0] : workings_(men, manHa, p);
     out.cost.manual = {
       ha: round_(manHa, 3),
       events: f.manual_events,
       men: men,
       workings: w,
-      labour: round_(pay.total, 2),
-      labour_per_ha: perHa(pay.total, manHa),
+      labour: round_(manualOps, 2),
+      labour_per_ha: perHa(manualOps, manHa),
+      crews: crews,
       material: round_(f.material_manual, 2),
       components: compounds('Manual'),
       material_per_ha: perHa(f.material_manual, manHa),
-      total: round_(pay.total + f.material_manual, 2),
-      per_ha: perHa(pay.total + f.material_manual, manHa),
+      total: round_(manualOps + f.material_manual, 2),
+      per_ha: perHa(manualOps + f.material_manual, manHa),
       man_hours: a.manual_hours,
       mh_per_ha: manHa > 0 && a.manual_hours !== null ? perHa(a.manual_hours, manHa) : null
     };

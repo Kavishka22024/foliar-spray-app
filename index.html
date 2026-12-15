@@ -20424,7 +20424,18 @@ VIEWS['monitor.day'] = function (root) {
     );
     const w = c.workings,
       det = h('details', { class: 'dv-how' }, h('summary', null, 'How it adds up'));
-    if (w) {
+    if (c.crews && c.crews.length > 1) {
+      // several crews: each is paid for its own area per man; the labour is the sum
+      c.crews.forEach(function (k, i) {
+        det.appendChild(
+          row(
+            'Crew ' + (i + 1) + ': ' + num(k.persons, 0) + ' men on ' + num(k.ha, 2) + ' ha (' + num(k.ha_each, 2) + ' ha each' + (k.extra_ha_each > 0 ? ', ' + num(k.extra_ha_each, 2) + ' beyond the ' + num(k.norm_ha, 2) + ' ha norm' : '') + ')',
+            dv.rs(k.total)
+          )
+        );
+      });
+      det.appendChild(row('All ' + num(c.crews.length, 0) + ' crews = labour', dv.rs(c.labour)));
+    } else if (w) {
       det.appendChild(row(num(c.ha, 2) + ' ha / ' + num(c.men, 0) + ' men', num(w.ha_each, 2) + ' ha each'));
       det.appendChild(
         w.wage_each < w.wage
