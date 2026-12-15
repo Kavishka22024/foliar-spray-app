@@ -363,10 +363,11 @@ function ctxOfUser_(uid, token) {
     return u.user_id === uid;
   })[0];
   if (!user || !user.active) return null;
-  const role = dbAll_(SHEETS.ROLES).filter(function (r) {
+  let role = dbAll_(SHEETS.ROLES).filter(function (r) {
     return r.role_id === user.role_id;
   })[0];
   if (!role || !role.active) fail_('Your job role is not active. Contact the Admin.', 'FORBIDDEN');
+  role = effectiveRole_(role); // a typed role (pilot, SD, field officer...) takes its tasks and field scope from its type
   const assignable = TASKS.map(function (t) {
     return t.id;
   });
@@ -377,8 +378,6 @@ function ctxOfUser_(uid, token) {
     });
   // the old Foliar entries (division field officers) ended on 2026-12-14: a drone-scope role that held it now holds the Drone spray sheet, every other role loses it
   if (held.indexOf('foliar.report') >= 0 && (role.field_scope || '') === 'drone' && held.indexOf('foliar.drone') < 0) held.push('foliar.drone');
-  // the role called Field Officer always enters the manual spraying of its own division(s) (2026-12-15), whatever an older role sheet still lists
-  if (String(role.role_name || '').trim().toLowerCase() === 'field officer' && (role.field_scope || 'assigned') === 'assigned' && held.indexOf('foliar.manual') < 0) held.push('foliar.manual');
   const tasks = role.is_admin
     ? assignable
     : expandTasks_(held).filter(function (t) {
@@ -422,6 +421,7 @@ function meOf_(c) {
     username: c.user.username,
     display_name: c.user.display_name,
     role_name: c.role.role_name,
+    role_type: c.isAdmin ? 'admin' : c.role.role_type || 'custom', // decides the Home layout (tiles for a pilot, an SD, a field officer; the plucking screen for an AFO)
     is_admin: c.isAdmin,
     must_change: !!c.user.must_change,
     field_scope: c.isAdmin ? 'all' : c.role.field_scope || 'assigned',
@@ -558,7 +558,7 @@ const SCHEMA = {
     'prev_usernames',
     'division_ids'
   ], // division_ids: whole divisions this account is responsible for (comma list)
-  Roles: ['role_id', 'role_name', 'description', 'tasks', 'field_scope', 'is_admin', 'active', 'created_at', 'updated_at'],
+  Roles: ['role_id', 'role_name', 'description', 'tasks', 'field_scope', 'is_admin', 'active', 'created_at', 'updated_at', 'role_type'],
   Estate: ['estate_id', 'name', 'created_at'],
   Divisions: ['division_id', 'name', 'seq', 'active', 'created_at'],
   Fields: [
@@ -1231,24 +1231,107 @@ const PARAMS = [
   }
 ];
 
+/** The TYPES of job role (2026-12-15). A role has a type; the type fixes the tasks, the field scope and the Home layout the person gets, so nothing depends on the role's NAME.
+ *  Only the type 'custom' lets the Admin tick single tasks. `fields`: what a user of this type must be given under Users ('none', 'divisions' or 'fields'). `sees` is the plain-language list shown in Job roles and Users. */
+const ROLE_TYPES = [
+  {
+    id: 'pilot',
+    label: 'Drone pilot',
+    summary: "Enters the day's drone spray sheet for the whole estate.",
+    scope: 'drone',
+    tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'],
+    fields: 'none',
+    sees: ['Drone spray entry (the day sheet)', 'Drone spray plan (the foliar calendar, view only)', 'Today (plucking and spraying of the estate, no cost)', 'Pilot progress (the Dashboard)', 'Field breakdown (drone, manual, mixed)']
+  },
+  {
+    id: 'sd',
+    label: 'SD (division in charge)',
+    summary: 'Plans on the foliar calendar and follows the results of the whole estate.',
+    scope: 'all',
+    tasks: ['foliar.schedule', 'monitor.daily'],
+    fields: 'none',
+    sees: ['Foliar planning calendar (can move the stamps)', 'Today (plucking and spraying of the estate, no cost)', 'Experiment results (the Dashboard)', 'Field breakdown']
+  },
+  {
+    id: 'fo',
+    label: 'Field officer',
+    summary: 'Enters the manual spraying of their own division(s).',
+    scope: 'assigned',
+    tasks: ['foliar.manual', 'foliar.calendar', 'division.home'],
+    fields: 'divisions',
+    sees: ['Manual spray entry (their division only)', 'Foliar calendar (view only)', 'Today (their division, no cost)', 'Field breakdown (their division)']
+  },
+  {
+    id: 'afo',
+    label: 'Assistant field officer',
+    summary: 'Enters the plucking of their own fields. Sees nothing else.',
+    scope: 'assigned',
+    tasks: ['pluck.entry'],
+    fields: 'fields',
+    sees: ['Plucking entries for their own fields (their Home is this one screen)']
+  },
+  {
+    id: 'viewer',
+    label: 'Viewer',
+    summary: 'Looks at the monitoring screens of the whole estate. Enters nothing.',
+    scope: 'all',
+    tasks: ['monitor.daily'],
+    fields: 'none',
+    sees: ['Dashboard', 'Today (no cost)']
+  },
+  {
+    id: 'custom',
+    label: 'Custom',
+    summary: 'You choose the tasks and the fields yourself. Uses the classic menu of tabs.',
+    scope: null,
+    tasks: null,
+    fields: 'depends',
+    sees: []
+  }
+];
+function roleTypeDef_(id) {
+  return (
+    ROLE_TYPES.filter(function (t) {
+      return t.id === id;
+    })[0] || null
+  );
+}
+/** The type of a Roles row. A row saved before types existed has none: the seeded roles are recognised by name (once; setupApp then stores the type), every other role is custom. */
+function roleTypeOf_(r) {
+  if (r.is_admin) return 'admin';
+  if (roleTypeDef_(String(r.role_type || ''))) return String(r.role_type);
+  const byName = { 'assistant field officer': 'afo', 'field officer': 'fo', 'drone pilot': 'pilot', sd: 'sd', viewer: 'viewer' };
+  return byName[String(r.role_name || '').trim().toLowerCase()] || 'custom';
+}
+/** The role as it applies: a typed role takes its tasks and field scope from its type (whatever the row still lists); a custom role keeps its own. */
+function effectiveRole_(r) {
+  if (!r || r.is_admin) return r;
+  const t = roleTypeOf_(r),
+    d = roleTypeDef_(t);
+  if (!d || t === 'custom') return Object.assign({}, r, { role_type: 'custom' });
+  return Object.assign({}, r, { role_type: t, tasks: d.tasks.join(','), field_scope: d.scope });
+}
+
 /** Roles created automatically at setup (the Admin can edit them, or add more). */
 const SEED_ROLES = [
   {
+    type: 'afo',
     name: 'Assistant Field Officer',
     description: 'Enters plucking for the fields assigned to them.',
     tasks: ['pluck.entry'],
     scope: 'assigned'
   },
   {
+    type: 'fo',
     name: 'Field Officer',
     description:
       "Enters the manual foliar spraying of their division, sees the foliar calendar and the division home dashboard and supervises the AFOs, who enter the plucking. Drone spraying is entered by the pilot.",
     tasks: ['foliar.manual', 'foliar.calendar', 'division.home'],
     scope: 'assigned'
   },
-  { name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
-  { name: 'SD', description: 'Division in charge. Sees the foliar planning calendar and can edit it, the Daily results, the experiment Dashboard and the Field breakdown.', tasks: ['foliar.schedule', 'monitor.daily'], scope: 'all' },
-  { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
+  { type: 'pilot', name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
+  { type: 'sd', name: 'SD', description: 'Division in charge. Sees the foliar planning calendar and can edit it, the Daily results, the experiment Dashboard and the Field breakdown.', tasks: ['foliar.schedule', 'monitor.daily'], scope: 'all' },
+  { type: 'viewer', name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
 
 const LOGIN_MAX_FAILS = 5;
@@ -7512,13 +7595,19 @@ function api_listRoles(token) {
   return wrap_(function () {
     authz_(token, ['roles.manage', 'users.manage']);
     const users = dbAll_(SHEETS.USERS);
-    return dbAll_(SHEETS.ROLES).map(function (r) {
+    return dbAll_(SHEETS.ROLES).map(function (raw) {
+      const r = effectiveRole_(raw),
+        def = raw.is_admin ? null : roleTypeDef_(r.role_type);
       return {
         role_id: r.role_id,
         role_name: r.role_name,
         description: r.description,
         is_admin: r.is_admin,
         active: r.active,
+        role_type: raw.is_admin ? 'admin' : r.role_type,
+        type_label: raw.is_admin ? 'Admin' : def ? def.label : 'Custom',
+        sees: def ? def.sees : [],
+        fields_needed: def ? def.fields : 'depends',
         field_scope: r.is_admin ? 'all' : r.field_scope || 'assigned',
         tasks: r.is_admin
           ? TASKS.map(function (t) {
@@ -7539,12 +7628,44 @@ function api_listRoles(token) {
   });
 }
 
+/** The role types with their tasks (named) and what each gives: the choices of the Job roles screen. */
+function api_listRoleTypes(token) {
+  return wrap_(function () {
+    authz_(token, ['roles.manage', 'users.manage']);
+    const label = {};
+    TASKS.forEach(function (t) {
+      label[t.id] = t.label;
+    });
+    return ROLE_TYPES.map(function (t) {
+      return {
+        id: t.id,
+        label: t.label,
+        summary: t.summary,
+        scope: t.scope,
+        fields: t.fields,
+        sees: t.sees,
+        tasks: (t.tasks || []).map(function (id) {
+          return label[id] || id;
+        })
+      };
+    });
+  });
+}
+
 function api_saveRole(token, r) {
   return wrap_(function () {
     const c = authz_(token, ['roles.manage']);
     r = r || {};
     const name = cleanText_(r.role_name, 50, 'Role name', true);
     const desc = cleanText_(r.description, 200, 'Description', false);
+    // the TYPE of the role: a typed role takes its tasks and field scope from the type; only 'custom' (also what an older app sends: no type) uses the ticked tasks
+    const type = r.role_type === undefined || r.role_type === null || r.role_type === '' ? 'custom' : String(r.role_type);
+    const typeDef = roleTypeDef_(type);
+    if (!typeDef) fail_('Choose a role type.', 'VALIDATION');
+    if (type !== 'custom') {
+      r.tasks = typeDef.tasks.slice();
+      r.field_scope = typeDef.scope;
+    }
     const scope = String(r.field_scope || 'assigned');
     if (FIELD_SCOPES.indexOf(scope) < 0) fail_('Choose which fields this role can record on.', 'VALIDATION');
     const valid = {};
@@ -7599,6 +7720,7 @@ function api_saveRole(token, r) {
           description: desc,
           tasks: tasks.join(','),
           field_scope: scope,
+          role_type: type,
           active: active,
           updated_at: nowIso_()
         });
@@ -7613,6 +7735,7 @@ function api_saveRole(token, r) {
           description: desc,
           tasks: tasks.join(','),
           field_scope: scope,
+          role_type: type,
           is_admin: false,
           active: true,
           created_at: nowIso_(),
@@ -7631,7 +7754,7 @@ function api_listUsers(token) {
     authz_(token, ['users.manage']);
     const roles = {};
     dbAll_(SHEETS.ROLES).forEach(function (r) {
-      roles[r.role_id] = r;
+      roles[r.role_id] = effectiveRole_(r);
     });
     const fields = dbAll_(SHEETS.FIELDS);
     const now = nowIso_();
@@ -7720,9 +7843,11 @@ function api_saveUser(token, u) {
     return withLock_(function () {
       const users = dbAll_(SHEETS.USERS),
         roles = dbAll_(SHEETS.ROLES);
-      const role = roles.filter(function (r) {
-        return r.role_id === u.role_id;
-      })[0];
+      const role = effectiveRole_(
+        roles.filter(function (r) {
+          return r.role_id === u.role_id;
+        })[0]
+      );
       if (!role || !role.active) fail_('Choose an active job role.', 'VALIDATION');
       if (role.is_admin && !c.isAdmin) fail_('Only an Admin can assign the Admin role.', 'FORBIDDEN');
       const assigned = !role.is_admin && (role.field_scope || 'assigned') === 'assigned';
@@ -7964,7 +8089,7 @@ function api_setupStatus(token) {
     }).length;
     const roleById = {};
     dbAll_(SHEETS.ROLES).forEach(function (r) {
-      roleById[r.role_id] = r;
+      roleById[r.role_id] = effectiveRole_(r);
     });
     const staff = dbAll_(SHEETS.USERS).filter(function (u) {
       return u.active && roleById[u.role_id] && !roleById[u.role_id].is_admin;

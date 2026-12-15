@@ -6918,6 +6918,50 @@ body.pilot-mode header.top .title:has(.ph-back) {
 .pf-ha {
   font-size: 0.85rem;
 }
+/* ===== Job roles: role types ===== */
+.rt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.rt-card {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.rt-card span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.rt-card.on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+.rt-info {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.rt-sees {
+  margin: 4px 0 6px;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 0.9rem;
+}
+td .rt-sees {
+  margin: 0;
+  font-size: 0.82rem;
+}
 </style>
 
 </head>
@@ -16217,7 +16261,7 @@ VIEWS['users.manage'] = function (root) {
     const roleSel = select(
       [{ value: '', label: 'Choose a job role...' }].concat(
         roles.map(function (r) {
-          return { value: r.role_id, label: r.role_name };
+          return { value: r.role_id, label: r.role_name + (r.is_admin ? '' : ' (' + r.type_label + ')') };
         })
       ),
       u ? u.role_id : ''
@@ -16239,7 +16283,9 @@ VIEWS['users.manage'] = function (root) {
     (u && u.division_ids ? u.division_ids : []).forEach(function (id) {
       pickedDiv[id] = true;
     });
-    const countLbl = h('span', { class: 'muted' });
+    const countLbl = h('span', { class: 'muted' }),
+      needNote = h('div', { class: 'msg warn', 'data-role': 'need-fields', style: 'display:none' }),
+      roleInfo = h('div', { class: 'rt-info', 'data-role': 'role-info' });
     const roleOf = function () {
       return roles.filter(function (r) {
         return r.role_id === roleSel.value;
@@ -16247,10 +16293,39 @@ VIEWS['users.manage'] = function (root) {
     };
 
     function updCount() {
-      countLbl.textContent =
-        Object.keys(picked).filter(function (k) {
+      const n = Object.keys(picked).filter(function (k) {
           return picked[k];
-        }).length + ' fields selected';
+        }).length,
+        nd = Object.keys(pickedDiv).filter(function (k) {
+          return pickedDiv[k];
+        }).length;
+      countLbl.textContent = n + ' fields selected';
+      const r = roleOf();
+      needNote.style.display = r && !r.is_admin && r.field_scope === 'assigned' && n + nd === 0 ? '' : 'none';
+      needNote.textContent = r && r.fields_needed === 'divisions' ? 'Choose at least one division: a field officer sees and enters only the fields of the divisions given here.' : 'Choose the fields (or whole divisions) this person works on: without any they see nothing.';
+    }
+    /** What the chosen job role gives, in words, under the role box. */
+    function showRole() {
+      clear(roleInfo);
+      const r = roleOf();
+      if (!r) {
+        roleInfo.style.display = 'none';
+        return;
+      }
+      roleInfo.style.display = '';
+      roleInfo.appendChild(h('div', null, badge(r.type_label, r.is_admin ? 'warn' : r.role_type === 'custom' ? '' : 'good'), ' ', h('strong', null, r.role_name)));
+      if (r.is_admin) roleInfo.appendChild(h('div', { class: 'muted small' }, 'Sees and can do everything.'));
+      else if (r.sees && r.sees.length)
+        roleInfo.appendChild(
+          h(
+            'ul',
+            { class: 'rt-sees' },
+            r.sees.map(function (s) {
+              return h('li', null, s);
+            })
+          )
+        );
+      else roleInfo.appendChild(h('div', { class: 'muted small' }, 'Custom role: ' + (r.tasks.length ? r.tasks.length + ' tasks, the classic menu of tabs.' : 'no tasks.')));
     }
     function renderFields() {
       clear(fieldsBox);
@@ -16305,6 +16380,7 @@ VIEWS['users.manage'] = function (root) {
           )
         );
       }
+      fieldsBox.appendChild(needNote);
       fieldsBox.appendChild(
         h(
           'div',
@@ -16393,7 +16469,11 @@ VIEWS['users.manage'] = function (root) {
       });
       updCount();
     }
-    roleSel.addEventListener('change', renderFields);
+    roleSel.addEventListener('change', function () {
+      showRole();
+      renderFields();
+    });
+    showRole();
     renderFields();
     modal(
       isNew ? 'New user' : 'Edit ' + u.username,
@@ -16407,6 +16487,7 @@ VIEWS['users.manage'] = function (root) {
           isNew ? 'Lowercase letters, digits, dot, dash, underscore. The person can change it later; you can always put this one back.' : ''
         ),
         field('Job role', roleSel),
+        roleInfo,
         isNew ? null : field('Status', act),
         fieldsBox,
         err
@@ -16579,18 +16660,20 @@ VIEWS['roles.manage'] = function (root) {
     {
       class: 'btn primary',
       disabled: true,
+      'data-role': 'new-role',
       onclick: function () {
-        edit(null, tasksCache);
+        edit(null);
       }
     },
     icon('plus'),
     'New job role'
   );
-  let tasksCache = null;
+  let tasksCache = null,
+    typesCache = null;
   root.appendChild(
     pageHead(
       'Job roles',
-      "A job role is a set of tasks plus the fields it can record on. Every user has one role and sees only the tabs for that role's tasks. Changes apply immediately, even to people already logged in.",
+      'A job role has a TYPE. The type decides what the person sees on their Home, which tasks they have and which fields they can work on, so you only choose the type, a name and (for a Custom role) the tasks. Changes apply at once, even to people already logged in.',
       newRoleBtn
     )
   );
@@ -16598,16 +16681,16 @@ VIEWS['roles.manage'] = function (root) {
   refresh();
 
   function refresh() {
-    Promise.all([api('api_listRoles'), api('api_listTasks')])
+    Promise.all([api('api_listRoles'), api('api_listTasks'), api('api_listRoleTypes')])
       .then(function (res) {
         const roles = res[0],
-          tasks = res[1];
-        const label = {};
-        tasks.forEach(function (t) {
+          label = {};
+        tasksCache = res[1];
+        typesCache = res[2];
+        tasksCache.forEach(function (t) {
           label[t.id] = t.label;
         });
         clear(out);
-        tasksCache = tasks;
         newRoleBtn.disabled = false;
         out.appendChild(
           h(
@@ -16622,19 +16705,32 @@ VIEWS['roles.manage'] = function (root) {
                   }
                 },
                 {
-                  label: 'Tasks (tabs)',
+                  label: 'Type',
                   render: function (r) {
-                    return r.is_admin
-                      ? badge('Everything', 'warn')
-                      : r.tasks.length
-                        ? r.tasks.map(function (t) {
-                            return [badge(label[t] || t), ' '];
-                          })
-                        : h('span', { class: 'muted' }, 'None');
+                    return badge(r.type_label, r.is_admin ? 'warn' : r.role_type === 'custom' ? '' : 'good');
                   }
                 },
                 {
-                  label: 'Can record on',
+                  label: 'What the person sees',
+                  render: function (r) {
+                    if (r.is_admin) return badge('Everything', 'warn');
+                    if (r.role_type !== 'custom')
+                      return h(
+                        'ul',
+                        { class: 'rt-sees' },
+                        r.sees.map(function (s) {
+                          return h('li', null, s);
+                        })
+                      );
+                    return r.tasks.length
+                      ? r.tasks.map(function (t) {
+                          return [badge(label[t] || t), ' '];
+                        })
+                      : h('span', { class: 'muted' }, 'No tasks');
+                  }
+                },
+                {
+                  label: 'Fields',
                   cls: 'hide-sm',
                   render: function (r) {
                     return SCOPE_TEXT[r.field_scope];
@@ -16657,7 +16753,7 @@ VIEWS['roles.manage'] = function (root) {
                           {
                             class: 'btn small',
                             onclick: function () {
-                              edit(r, tasks);
+                              edit(r);
                             }
                           },
                           'Edit'
@@ -16678,10 +16774,27 @@ VIEWS['roles.manage'] = function (root) {
       });
   }
 
-  function edit(r, tasks) {
+  /** The fields a person of this type is given under Users, in words. */
+  const needText = function (t) {
+    return t.fields === 'divisions'
+      ? 'Under Users, give each person the division(s) they work in. Without one they see no fields.'
+      : t.fields === 'fields'
+        ? 'Under Users, give each person their own fields (or whole divisions). Without any they see no fields.'
+        : t.fields === 'none'
+          ? 'No fields need to be given: the role covers ' + (t.scope === 'drone' ? 'every field that has a drone part.' : 'the whole estate.')
+          : 'Depends on the field choice below.';
+  };
+
+  function edit(r) {
     const isNew = !r;
-    r = r || { tasks: [], active: true, field_scope: 'assigned' };
-    const name = h('input', { type: 'text', value: r.role_name || '', maxlength: '50', placeholder: 'e.g. Assistant Field Officer' });
+    r = r || { tasks: [], active: true, field_scope: 'assigned', role_type: '' };
+    let type = r.role_type || '';
+    const typeOf = function (id) {
+      return typesCache.filter(function (t) {
+        return t.id === id;
+      })[0];
+    };
+    const name = h('input', { type: 'text', value: r.role_name || '', maxlength: '50', placeholder: 'e.g. Field Officer - Upper division' });
     const desc = h('input', { type: 'text', value: r.description || '', maxlength: '200' });
     const scope = select(
       ['assigned', 'drone', 'all'].map(function (k) {
@@ -16699,12 +16812,12 @@ VIEWS['roles.manage'] = function (root) {
     const boxes = {},
       groups = h('div'),
       wholeEstate = [];
-    groupBy(tasks, function (t) {
+    groupBy(tasksCache, function (t) {
       return t.group;
     }).forEach(function (g) {
       const gd = h('div', { class: 'taskgroup' }, h('div', { class: 'divhead', style: 'margin-top:4px' }, g.key));
       g.items.forEach(function (t) {
-        const cb = h('input', { type: 'checkbox', id: 'tk-' + t.id, checked: r.tasks.indexOf(t.id) >= 0 });
+        const cb = h('input', { type: 'checkbox', id: 'tk-' + t.id, checked: (r.tasks || []).indexOf(t.id) >= 0 });
         boxes[t.id] = cb;
         if (t.whole_estate) wholeEstate.push(cb);
         gd.appendChild(
@@ -16727,7 +16840,16 @@ VIEWS['roles.manage'] = function (root) {
       });
       groups.appendChild(gd);
     });
-    const err = h('div');
+    const err = h('div'),
+      cardsBox = h('div', { class: 'rt-cards', role: 'radiogroup', 'aria-label': 'Role type' }),
+      info = h('div', { class: 'rt-info', 'data-role': 'type-info' }),
+      customBox = h(
+        'div',
+        { class: 'stack', 'data-role': 'custom-box' },
+        field('Which fields can this role work on?', scope, 'Applies to the entry screens'),
+        h('div', null, h('strong', null, 'Tasks this role can use'), groups),
+        msgBox('warn', 'Admin-level tasks let a person create accounts and change permissions. Give them only to trusted administrators.')
+      );
     function syncScope() {
       const limited = scope.value === 'assigned';
       wholeEstate.forEach(function (cb) {
@@ -16737,17 +16859,74 @@ VIEWS['roles.manage'] = function (root) {
     } // a role limited to some fields cannot have a whole-estate screen
     scope.addEventListener('change', syncScope);
     syncScope();
+    function showType() {
+      Array.prototype.forEach.call(cardsBox.children, function (c) {
+        const on = c.getAttribute('data-type') === type;
+        c.classList.toggle('on', on);
+        c.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+      clear(info);
+      const t = typeOf(type);
+      customBox.style.display = type === 'custom' ? '' : 'none';
+      if (!t) {
+        info.appendChild(h('div', { class: 'muted' }, 'Choose the type of this role.'));
+        return;
+      }
+      if (type === 'custom') {
+        info.appendChild(h('div', null, t.summary));
+        return;
+      }
+      info.appendChild(
+        h(
+          'div',
+          null,
+          h('strong', null, 'This role gives'),
+          h(
+            'ul',
+            { class: 'rt-sees' },
+            t.sees.map(function (s) {
+              return h('li', null, s);
+            })
+          ),
+          h('div', { class: 'muted small' }, 'Fields: ' + SCOPE_TEXT[t.scope]),
+          h('div', { class: 'muted small' }, needText(t))
+        )
+      );
+    }
+    typesCache.forEach(function (t) {
+      cardsBox.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'rt-card',
+            role: 'radio',
+            'data-type': t.id,
+            onclick: function () {
+              type = t.id;
+              if (isNew && !name.value.trim() && t.id !== 'custom') name.value = t.label.replace(/ \(.*\)$/, '');
+              if (isNew && !desc.value.trim() && t.id !== 'custom') desc.value = t.summary;
+              showType();
+            }
+          },
+          h('b', null, t.label),
+          h('span', null, t.summary)
+        )
+      );
+    });
+    showType();
     modal(
       isNew ? 'New job role' : 'Edit role: ' + r.role_name,
       h(
         'div',
         { class: 'stack' },
+        h('div', null, h('strong', null, '1. What kind of job is it?'), cardsBox),
+        info,
+        h('strong', null, '2. Name it'),
         field('Role name', name),
         field('Description', desc),
         isNew ? null : field('Status', act),
-        field('Which fields can this role record on?', scope, 'Applies to Foliar entries and Plucking entries'),
-        h('div', null, h('strong', null, 'Tasks (tabs) this role can use'), groups),
-        msgBox('warn', 'Admin-level tasks let a person create accounts and change permissions. Give them only to trusted administrators.'),
+        customBox,
         err
       ),
       [
@@ -16761,14 +16940,17 @@ VIEWS['roles.manage'] = function (root) {
           label: 'Save role',
           kind: 'primary',
           onclick: function (m, btn) {
-            const p = {
-              role_name: name.value,
-              description: desc.value,
-              field_scope: scope.value,
-              tasks: Object.keys(boxes).filter(function (k) {
+            if (!type) {
+              clear(err).appendChild(msgBox('err', 'Choose the type of this role first.'));
+              return;
+            }
+            const p = { role_name: name.value, description: desc.value, role_type: type };
+            if (type === 'custom') {
+              p.field_scope = scope.value;
+              p.tasks = Object.keys(boxes).filter(function (k) {
                 return boxes[k].checked;
-              })
-            };
+              });
+            }
             if (!isNew) {
               p.role_id = r.role_id;
               p.active = act.value === 'true';
@@ -16786,7 +16968,8 @@ VIEWS['roles.manage'] = function (root) {
             });
           }
         }
-      ]
+      ],
+      { wide: true }
     );
   }
 };
@@ -18577,51 +18760,23 @@ function hmCard(kind, ic, label, big, unit, sub, visual, onOpen) {
   return c;
 }
 // ---------------------------------------------------------------- the DRONE PILOT's Home: five big tiles, nothing else
-/** A person who records the drone sheet and nothing else (no manual events, no plucking, not an Admin) has the pilot Home and no side menu. */
+/** The Home layout of an account comes from its job role's TYPE (Job roles -> role type), never from the role's name or its ticked tasks:
+ *  pilot, SD and field officer get a Home of tiles; an assistant field officer's Home is the plucking entries; every other account (Admin, Viewer, Custom) has the classic menu of tabs. */
+function roleTypeIs_(t) {
+  const me = S.me;
+  return !!me && !me.is_admin && me.role_type === t;
+}
 function isPilotUser() {
-  const me = S.me;
-  if (!me || me.is_admin) return false;
-  const has = function (id) {
-    return (me.tasks || []).some(function (t) {
-      return t.id === id;
-    });
-  };
-  return has('foliar.drone') && !has('foliar.manual') && !has('pluck.entry');
+  return roleTypeIs_('pilot');
 }
-/** An assistant field officer: holds the plucking entries and none of the supervising, planning, monitoring or admin tasks. Their Home IS the plucking entries of their own fields, with no other tab. */
 function isAfoUser() {
-  const me = S.me;
-  if (!me || me.is_admin) return false;
-  const ids = (me.tasks || []).map(function (t) {
-    return t.id;
-  });
-  if (ids.indexOf('pluck.entry') < 0) return false;
-  return !['foliar.drone', 'foliar.manual', 'foliar.plan', 'foliar.schedule', 'foliar.move', 'division.home', 'monitor.daily', 'monitor.day', 'records.manage', 'users.manage', 'estate.manage', 'roles.manage'].some(function (t) {
-    return ids.indexOf(t) >= 0;
-  });
+  return roleTypeIs_('afo');
 }
-/** The SD: sees the foliar calendar (and may edit it), the Daily results, the Dashboard and the Field breakdown, as four tiles on Home. Holds no entry, planning-of-mix, admin or division-home task. */
 function isSdUser() {
-  const me = S.me;
-  if (!me || me.is_admin) return false;
-  if (String(me.role_name || '').trim().toLowerCase() === 'sd') return true; // the role called SD always gets this Home, whatever tasks it still holds (the tiles follow its tasks)
-  const ids = (me.tasks || []).map(function (t) {
-    return t.id;
-  });
-  if (ids.indexOf('foliar.schedule') < 0 || ids.indexOf('monitor.daily') < 0) return false;
-  return !['foliar.drone', 'foliar.manual', 'pluck.entry', 'foliar.plan', 'division.home', 'records.manage', 'users.manage', 'estate.manage', 'roles.manage'].some(function (t) {
-    return ids.indexOf(t) >= 0;
-  });
+  return roleTypeIs_('sd');
 }
-/** The Field Officer: Home of four tiles - the manual spray entry, the foliar calendar (view only), the Daily results of their division(s) and the Field breakdown. */
 function isFoUser() {
-  const me = S.me;
-  if (!me || me.is_admin) return false;
-  if (String(me.role_name || '').trim().toLowerCase() === 'field officer') return true;
-  const ids = (me.tasks || []).map(function (t) {
-    return t.id;
-  });
-  return ids.indexOf('foliar.manual') >= 0 && ids.indexOf('division.home') >= 0 && ids.indexOf('pluck.entry') < 0 && ids.indexOf('foliar.drone') < 0;
+  return roleTypeIs_('fo');
 }
 function pilotHome(root) {
   const has = function (id) {
