@@ -2741,7 +2741,7 @@ function dayGroup_(rows, idx, withKg) {
     const d = byDiv[dn] || (byDiv[dn] = { name: dn, seq: f.division_seq || 0, fields: {}, ha: 0, kg: 0 });
     const x =
       d.fields[r.field_id] ||
-      (d.fields[r.field_id] = { field_id: r.field_id, label: f.code ? fieldLabel_(f) : r.field_id, seq: f.seq || 0, ha: 0, kg: 0 });
+      (d.fields[r.field_id] = { field_id: r.field_id, label: f.code ? fieldLabel_(f) : r.field_id, code: f.code ? String(f.code) : r.field_id, seq: f.seq || 0, ha: 0, kg: 0 });
     x.ha += r.ha;
     x.kg += r.kg || 0;
     d.ha += r.ha;
@@ -2774,6 +2774,7 @@ function dayGroup_(rows, idx, withKg) {
           const o = part(x);
           o.field_id = x.field_id;
           o.label = x.label;
+          o.code = x.code; // the field's own code: the screen lists fields under their division, so it does not repeat the division's name
           return o;
         });
       const o = part(d);

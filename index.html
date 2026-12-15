@@ -5682,6 +5682,7 @@ nav.tabs button.sub.on::after {
 .dv-stat span {
   font-size: 12px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .dv-stats.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5742,6 +5743,10 @@ nav.tabs button.sub.on::after {
   border-radius: var(--r-md);
   font-size: 12.5px;
   color: var(--muted);
+}
+.dv-field > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dv-field b {
   color: var(--ink-2);
@@ -5885,11 +5890,16 @@ nav.tabs button.sub.on::after {
     padding: 1px 6px;
   }
   .dv-fields {
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    /* one field per line: two cards across a half-width method card were about 60 px wide, and "169.5 kg/ha" ran out of them over the next card */
+    grid-template-columns: minmax(0, 1fr);
     gap: 5px;
     padding: 2px 6px 8px;
   }
   .dv-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1px 8px;
     padding: 5px 6px;
     font-size: 10.5px;
   }
@@ -20332,7 +20342,7 @@ VIEWS['monitor.day'] = function (root) {
           h(
             'div',
             { class: 'dv-field' },
-            h('b', null, f.label),
+            h('b', null, f.code || f.label),
             h('span', null, num(f.ha, 2) + ' ha'),
             withKg ? h('span', { class: 'y' }, num(f.yield_kg, 1) + ' kg/ha') : null,
             withKg ? h('span', { class: 'k' }, num(f.kg, 0) + ' kg') : null
@@ -20587,7 +20597,7 @@ VIEWS['monitor.day'] = function (root) {
                 fy = y + Math.floor(i / 2) * 70;
               box(fx, fy, FW, 62, 10, '#fbfcfb', '#e3e9e5');
               bar(fx, fy + 12, 5, 38, COL[m].c);
-              text(f.label, fx + 16, fy + 20, 19, 800, INK, 'left', FW - 28);
+              text(f.code || f.label, fx + 16, fy + 20, 19, 800, INK, 'left', FW - 28);
               if (withKg) {
                 text(f1(f.ha, 2) + ' ha  |  ' + f1(f.yield_kg, 1) + ' kg/ha', fx + 16, fy + 44, 16, 600, MUTE, 'left', FW - 100);
                 text(f1(f.kg, 0) + ' kg', fx + FW - 12, fy + 44, 17, 800, COL[m].c, 'right');
