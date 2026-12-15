@@ -6832,6 +6832,39 @@ body.pilot-mode header.top .title:has(.ph-back) {
   color: var(--muted);
   font-size: 0.8rem;
 }
+.pf-tab {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+  min-width: 78px;
+  color: inherit;
+}
+.pf-tab small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.pf-tab.on {
+  background: var(--ink-2, #15231b);
+  border-color: var(--ink-2, #15231b);
+  color: #fff;
+}
+.pf-tab.on span,
+.pf-tab.on small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.pf-tab.drone.on {
+  background: var(--drone-solid);
+  border-color: var(--drone-solid);
+}
+.pf-tab.manual.on {
+  background: var(--manual-solid);
+  border-color: var(--manual-solid);
+}
+.pf-tab.mixed.on {
+  background: var(--drone-solid);
+  border-color: var(--drone-solid);
+}
 .pf-s.drone {
   border-color: var(--drone-solid);
 }
@@ -18476,35 +18509,69 @@ VIEWS['pilot.fields'] = function (root) {
   const box = h('div', { class: 'pf' });
   root.appendChild(box);
   box.appendChild(skeleton(4));
+  let pick = 'All'; // the tab shown: All (the first view), Drone, Mixed or Manual
   const draw = function (d) {
     clear(box);
-    const t = d.totals;
-    box.appendChild(
-      h(
-        'div',
-        { class: 'pf-sum', 'data-role': 'fb-total' },
-        h('div', { class: 'pf-s drone' }, h('b', null, String(t.Drone)), h('span', null, 'Drone fields')),
-        h('div', { class: 'pf-s mixed' }, h('b', null, String(t.Mixed)), h('span', null, 'Mixed fields')),
-        h('div', { class: 'pf-s manual' }, h('b', null, String(t.Manual)), h('span', null, 'Manual fields')),
-        h('div', { class: 'pf-s' }, h('b', null, r2(t.ha).toFixed(1)), h('span', null, 'ha in all')),
-        h('div', { class: 'pf-s' }, h('b', null, r2(t.drone_ha).toFixed(1)), h('span', null, 'ha by drone'))
-      )
-    );
+    const all = [];
+    d.divisions.forEach(function (dv) {
+      dv.fields.forEach(function (f) {
+        all.push(f);
+      });
+    });
+    const sel = function (m) {
+      return all.filter(function (f) {
+        return m === 'All' || f.method === m;
+      });
+    };
+    const tabs = h('div', { class: 'pf-sum pf-tabs', 'data-role': 'fb-total', role: 'tablist' });
+    ['All', 'Drone', 'Mixed', 'Manual'].forEach(function (m) {
+      const list = sel(m),
+        ha = list.reduce(function (n, f) {
+          return n + (Number(f.area_ha) || 0);
+        }, 0);
+      tabs.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            class: 'pf-s pf-tab ' + m.toLowerCase() + (pick === m ? ' on' : ''),
+            'aria-selected': pick === m ? 'true' : 'false',
+            'data-tab': m,
+            onclick: function () {
+              pick = m;
+              draw(d);
+            }
+          },
+          h('b', null, String(list.length)),
+          h('span', null, m + (m === 'All' ? ' fields' : '')),
+          h('small', null, r2(ha).toFixed(1) + ' ha')
+        )
+      );
+    });
+    box.appendChild(tabs);
     if (!d.divisions.length) box.appendChild(emptyState('No fields have been set up yet.', 'map'));
     d.divisions.forEach(function (dv) {
+      const mine = dv.fields.filter(function (f) {
+        return pick === 'All' || f.method === pick;
+      });
+      if (!mine.length) return; // a division without a field of this kind is left out
       const list = h('div', { class: 'pf-fields' });
-      dv.fields.forEach(function (f) {
+      mine.forEach(function (f) {
         const cls = String(f.method || '').toLowerCase();
         list.appendChild(
           h(
             'div',
             { class: 'pf-f ' + cls, 'data-code': f.code, 'data-method': f.method },
             h('b', null, f.code),
-            h('span', { class: 'pf-m' }, f.method === 'Mixed' ? 'Mixed' : f.method),
+            h('span', { class: 'pf-m' }, f.method),
             h('span', { class: 'pf-ha' }, f.method === 'Mixed' ? r2(f.drone_ha) + ' drone + ' + r2(f.manual_ha) + ' manual ha' : r2(f.area_ha) + ' ha')
           )
         );
       });
+      const ha = mine.reduce(function (n, f) {
+        return n + (Number(f.area_ha) || 0);
+      }, 0);
       box.appendChild(
         h(
           'section',
@@ -18513,7 +18580,7 @@ VIEWS['pilot.fields'] = function (root) {
             'div',
             { class: 'pf-head' },
             h('b', null, dv.division),
-            h('span', { class: 'muted small' }, dv.fields.length + ' fields, ' + r2(dv.ha).toFixed(1) + ' ha: ' + dv.Drone + ' drone, ' + dv.Mixed + ' mixed, ' + dv.Manual + ' manual')
+            h('span', { class: 'muted small' }, mine.length + (mine.length === 1 ? ' field, ' : ' fields, ') + r2(ha).toFixed(1) + ' ha')
           ),
           list
         )
