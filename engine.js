@@ -826,7 +826,7 @@ const TASKS = [
   {
     id: 'monitor.day',
     group: 'Monitoring',
-    label: 'Daily results',
+    label: 'Today',
     wholeEstate: true,
     auto: true,
     desc: "One day of the operation, drone beside manual: fields and hectares plucked, the yield, the fields and hectares sprayed, and the day's cost, man-hours and material per hectare. Given automatically to every role that has the Dashboard."

@@ -7147,14 +7147,107 @@ function skeleton(lines) {
   return d;
 }
 
+/** The phone's Back button / swipe: goes to the previous screen inside the app (closing an open popup or the side menu first) instead of closing the app.
+ *  Every screen change and every popup / side menu pushes one history entry; Back pops it. Back on the first screen (Home) leaves the app as usual. */
+const Back = (function () {
+  const layers = []; // open popups / the side menu, newest last: {id, onPop}
+  let seq = 0,
+    skip = 0, // popstate events caused by our own history.back() calls
+    pending = []; // history entries to add once those back() calls have finished (a popup closed and a screen opened in one click)
+  const later = function (id, fn) {
+    if (skip > 0) pending.push({ id: id, fn: fn });
+    else fn();
+  };
+  const hasHist = function () {
+    return typeof history !== 'undefined' && history.pushState;
+  };
+  return {
+    /** A popup or the side menu opened: Back now closes it. onPop closes it. Returns the id to give to release(). */
+    push: function (onPop) {
+      const id = ++seq;
+      layers.push({ id: id, onPop: onPop });
+      if (hasHist())
+        later(id, function () {
+          history.pushState({ fsx: 1, layer: id }, '');
+        });
+      return id;
+    },
+    /** It was closed by something other than Back: drop its history entry as well. */
+    release: function (id) {
+      const i = layers.findIndex(function (l) {
+        return l.id === id;
+      });
+      if (i < 0) return; // already closed by Back
+      layers.splice(i, 1);
+      const p = pending.findIndex(function (x) {
+        return x.id === id;
+      });
+      if (p >= 0) {
+        pending.splice(p, 1); // its history entry was never added
+        return;
+      }
+      if (hasHist() && history.state && history.state.layer === id) {
+        skip++;
+        history.back();
+      }
+    },
+    /** A screen was opened: remember it so Back returns to the one before. */
+    screen: function (id, first) {
+      if (!hasHist()) return;
+      const n = first ? 0 : ((history.state && history.state.n) || 0) + 1;
+      if (first) history.replaceState({ fsx: 1, tab: id, n: n }, '');
+      else
+        later(0, function () {
+          history.pushState({ fsx: 1, tab: id, n: ((history.state && history.state.n) || 0) + 1 }, '');
+        });
+    },
+    /** The screen number of the current history entry (0 = the first screen). */
+    depth: function () {
+      return (hasHist() && history.state && history.state.n) || 0;
+    },
+    back: function () {
+      if (hasHist()) history.back();
+    },
+    onPop: function (e) {
+      if (skip > 0) {
+        skip--;
+        if (skip === 0) {
+          const run = pending;
+          pending = [];
+          run.forEach(function (x) {
+            x.fn();
+          });
+        }
+        return;
+      }
+      if (layers.length) {
+        layers.pop().onPop(); // closes the newest popup / the side menu
+        return;
+      }
+      const st = e && e.state;
+      if (st && st.tab && S.goBack) S.goBack(st.tab);
+    },
+    reset: function () {
+      layers.length = 0;
+      pending = []; // (skip is kept: a back() already on its way still has to be swallowed)
+    }
+  };
+})();
+if (typeof window !== 'undefined') window.addEventListener('popstate', Back.onPop);
+
 /** Popup. opts.from = an element the popup should grow out of (animates from that element to its place). */
 function modal(title, body, buttons, opts) {
   opts = opts || {};
   const overlay = h('div', { class: 'overlay' });
+  let closed = false,
+    layer = 0;
   const api = {
     close: function () {
+      if (closed) return;
+      closed = true;
       overlay.remove();
       document.removeEventListener('keydown', onKey);
+      Back.release(layer);
       if (opts.onClose) opts.onClose();
     }
   };
@@ -7195,6 +7288,7 @@ function modal(title, body, buttons, opts) {
   if (buttons && buttons.length) box.appendChild(actions);
   overlay.appendChild(box);
   document.body.appendChild(overlay);
+  layer = Back.push(api.close); // the phone's Back button closes this popup
   if (opts.from && box.animate && opts.from.getBoundingClientRect) {
     // grow out of the tapped card
     const a = opts.from.getBoundingClientRect(),
@@ -7772,7 +7866,7 @@ function renderShell() {
   const pilotMode = typeof isPilotUser === 'function' && (isPilotUser() || (typeof isSdUser === 'function' && (isSdUser() || isFoUser()))); // the drone pilot has a Home of tiles and no side menu
   const afoMode = !pilotMode && typeof isAfoUser === 'function' && isAfoUser(); // the AFO's Home is the plucking entries, with no other tab
   if (afoMode) labels.home = 'Plucking entries';
-  if (pilotMode && typeof isFoUser === 'function' && isFoUser() && !(typeof isSdUser === 'function' && isSdUser())) labels['division.home'] = 'Daily results'; // the Field Officer's Daily results is their division's day
+  if (pilotMode && typeof isFoUser === 'function' && isFoUser() && !(typeof isSdUser === 'function' && isSdUser())) labels['division.home'] = 'Today'; // the Field Officer's Daily results is their division's day
   document.body.classList.toggle('pilot-mode', pilotMode || afoMode); // no tab bar for either
   const tabs = TAB_ORDER.filter(function (id) {
     if (pilotMode || afoMode) return false; // the pilot has tiles on Home, the AFO the plucking entries: no side menu
@@ -7783,13 +7877,18 @@ function renderShell() {
   const nav = h('nav', { class: 'tabs', 'aria-label': 'Main' });
   let main = h('main', { class: 'content' });
   const title = h('div', { class: 'title' });
+  let navLayer = 0;
   const closeNav = function () {
     document.body.classList.remove('nav-open');
+    if (navLayer) Back.release(navLayer);
+    navLayer = 0;
   };
   let staging = null, // the screen being drawn out of sight by refresh()
     again = false, // newer data arrived while it was being drawn: draw once more afterwards
     gen = 0; // counts the screens opened: a quiet redraw of an older one is dropped
-  function go(id, keepScroll) {
+  function go(id, keepScroll, fromBack) {
+    if (!fromBack && S.tab !== id) Back.screen(id, !S.histStarted); // a new screen: one history entry, so Back returns here
+    S.histStarted = true;
     gen++;
     again = false;
     if (staging) {
@@ -7807,7 +7906,7 @@ function renderShell() {
     if (pilotMode && id !== 'home') {
       // the Home button and the heading sit side by side inside the top bar (never above it)
       add(title, [
-        h('button', { type: 'button', class: 'btn small ph-back', 'data-role': 'pilot-back', onclick: function () { go('home'); } }, icon('left'), 'Home'),
+        h('button', { type: 'button', class: 'btn small ph-back', 'data-role': 'pilot-back', onclick: function () { if (Back.depth() === 1) Back.back(); else go('home'); } }, icon('left'), 'Home'),
         h('div', { class: 'ph-ttext' }, ttext)
       ]);
     } else add(title, ttext);
@@ -7822,6 +7921,11 @@ function renderShell() {
     if (!keepScroll) window.scrollTo(0, 0);
   }
   S.go = go;
+  S.goBack = function (id) {
+    if (id !== 'home' && !labels[id]) return; // a screen of an earlier login that this account does not have
+    closeNav();
+    go(id, false, true);
+  };
   /** Parts of a screen that were scrolled on their own (a wide table, the calendar): found again in the new screen by their place. */
   function scrolled(root) {
     const out = [];
@@ -8035,7 +8139,12 @@ function renderShell() {
         class: 'btn ghost iconbtn',
         'aria-label': 'Open menu',
         onclick: function () {
+          if (document.body.classList.contains('nav-open')) return;
           document.body.classList.add('nav-open');
+          navLayer = Back.push(function () {
+            navLayer = 0;
+            document.body.classList.remove('nav-open'); // the phone's Back button closes the menu
+          });
         }
       },
       icon('menu')
@@ -8051,6 +8160,9 @@ function renderShell() {
       h('div', { class: 'shell' }, sidebar, h('div', { class: 'scrim', onclick: closeNav }), h('div', { class: 'maincol' }, top, Offline.bar(), main))
     )
   );
+  S.histStarted = false;
+  S.tab = null;
+  Back.reset();
   const saved = load('tab');
   go(me.is_admin ? (saved && tabs.indexOf(saved) >= 0 ? saved : tabs[0]) : 'home'); // everybody else always opens on Home
 }
@@ -18521,7 +18633,7 @@ function pilotHome(root) {
     ? [
         { id: 'foliar.manual', ic: 'droplet', title: 'Manual spray entry', sub: "Enter your division's manual spraying", show: has('foliar.manual'), key: 'entry' },
         { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: has('foliar.calendar'), key: 'plan' },
-        { id: 'division.home', ic: 'clock', title: 'Daily results', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
+        { id: 'division.home', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
         { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: true, key: 'fields' }
       ]
     : [
@@ -18529,7 +18641,7 @@ function pilotHome(root) {
     sd
       ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
       : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
-    { id: 'monitor.day', ic: 'clock', title: sd ? 'Daily results' : 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
+    { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
     { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
     { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: true, key: 'fields' }
   ];
@@ -19996,7 +20108,7 @@ VIEWS['monitor.day'] = function (root) {
   });
   root.appendChild(
     pageHead(
-      'Daily results',
+      'Today',
       'One day of the operation, drone beside manual. Every figure is a total over a total for the day: the hectares of the day divide the cost, the man-hours and the kilograms. Pick any past day.'
     )
   );
