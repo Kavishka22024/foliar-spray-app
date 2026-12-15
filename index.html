@@ -5823,9 +5823,126 @@ nav.tabs button.sub.on::after {
   font-size: 12.5px;
   color: var(--muted);
 }
+/* Phone: Drone and Manual stay side by side (as on a laptop), set in smaller type so both fit one screen width */
 @media (max-width: 800px) {
   .dv-pair {
+    gap: 8px;
+  }
+  .dv-card {
+    padding: 9px 8px;
+    gap: 8px;
+    border-top-width: 5px;
+  }
+  .dv-card h3 {
+    font-size: 15px;
+    gap: 6px;
+    justify-content: center;
+    padding-bottom: 5px;
+    border-bottom: 2px solid var(--dv-c);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .dv-none {
+    padding: 14px 4px;
+    font-size: 12px;
+  }
+  .dv-estate {
+    padding: 7px 8px;
+    gap: 4px;
+  }
+  .dv-estate-name {
+    font-size: 11px;
+  }
+  .dv-stats {
+    gap: 4px;
+  }
+  .dv-stat b {
+    font-size: 15px;
+  }
+  .dv-stat.big b {
+    font-size: 17px;
+  }
+  .dv-stat span {
+    font-size: 10px;
+  }
+  .dv-total {
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .dv-div summary {
+    padding: 6px 8px;
+    gap: 4px 6px;
+  }
+  .dv-dname {
+    font-size: 12.5px;
+    flex-basis: 100%;
+  }
+  .dv-chips {
+    gap: 3px;
+  }
+  .dv-chips em {
+    font-size: 10.5px;
+    padding: 1px 6px;
+  }
+  .dv-fields {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 5px;
+    padding: 2px 6px 8px;
+  }
+  .dv-field {
+    padding: 5px 6px;
+    font-size: 10.5px;
+  }
+  .dv-field b {
+    font-size: 12px;
+  }
+  .dv-field .y {
+    font-size: 11.5px;
+  }
+  .dv-hero b {
+    font-size: 22px;
+  }
+  .dv-hero span {
+    font-size: 12px;
+  }
+  .dv-hero small {
+    font-size: 11px;
+  }
+  .dv-stats.two {
     grid-template-columns: 1fr;
+  }
+  .dv-hours {
+    padding: 6px 8px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .dv-hours svg {
+    width: 14px;
+    height: 14px;
+  }
+  .dv-hours b {
+    font-size: 14px;
+  }
+  .dv-hours span {
+    font-size: 10.5px;
+  }
+  .dv-how summary {
+    font-size: 11.5px;
+  }
+  .dv-row,
+  .dv-comp > div {
+    font-size: 10.5px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dv-comp {
+    margin-left: 4px;
+  }
+  .dv-note {
+    font-size: 10.5px;
+  }
+  .dv-sec h2 {
+    font-size: 15px;
   }
 }
 
