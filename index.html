@@ -6672,7 +6672,7 @@ nav.tabs button.sub.on::after {
 }
 @media (max-width: 880px) {
   .dsh-foot {
-    bottom: 64px; /* above the bottom bar of the phone */
+    bottom: 8px; /* the phone has no bottom bar: sit just above the screen edge */
   }
 }
 
@@ -6752,7 +6752,60 @@ body.pilot-mode nav.tabs {
   font-size: 0.9rem;
 }
 .ph-back {
-  margin-right: 10px;
+  flex: none;
+  white-space: nowrap;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+}
+.ph-back svg {
+  width: 16px;
+  height: 16px;
+}
+.ph-ttext {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-ttext .estate {
+  display: block;
+}
+/* the heading row: Home button and the title next to each other, centred in the bar */
+body.pilot-mode header.top .title:has(.ph-back) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* on a wide screen the pilot has no tab bar, so the top bar is kept to hold the Home button and the heading */
+@media (min-width: 881px) {
+  body.pilot-mode header.top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 58px;
+    padding: 0 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  body.pilot-mode header.top .iconbtn,
+  body.pilot-mode header.top .avatar {
+    display: none;
+  }
+  body.pilot-mode header.top .title {
+    font-weight: 700;
+    font-size: 17px;
+    flex: 1;
+    min-width: 0;
+  }
+  body.pilot-mode header.top .estate {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
 }
 .pf {
   display: grid;
@@ -7714,12 +7767,14 @@ function renderShell() {
       b.classList.toggle('on', b.getAttribute('data-id') === id);
     });
     clear(title);
-    add(title, [h('span', { class: 'estate' }, me.estate || 'Foliar spray'), labels[id]]);
-    if (pilotMode && id !== 'home')
-      title.insertBefore(
+    const ttext = [h('span', { class: 'estate' }, me.estate || 'Foliar spray'), labels[id]];
+    if (pilotMode && id !== 'home') {
+      // the Home button and the heading sit side by side inside the top bar (never above it)
+      add(title, [
         h('button', { type: 'button', class: 'btn small ph-back', 'data-role': 'pilot-back', onclick: function () { go('home'); } }, icon('left'), 'Home'),
-        title.firstChild
-      );
+        h('div', { class: 'ph-ttext' }, ttext)
+      ]);
+    } else add(title, ttext);
     closeNav();
     clear(main);
     Offline.resetStale();
