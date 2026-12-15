@@ -377,6 +377,8 @@ function ctxOfUser_(uid, token) {
     });
   // the old Foliar entries (division field officers) ended on 2026-12-14: a drone-scope role that held it now holds the Drone spray sheet, every other role loses it
   if (held.indexOf('foliar.report') >= 0 && (role.field_scope || '') === 'drone' && held.indexOf('foliar.drone') < 0) held.push('foliar.drone');
+  // the role called Field Officer always enters the manual spraying of its own division(s) (2026-12-15), whatever an older role sheet still lists
+  if (String(role.role_name || '').trim().toLowerCase() === 'field officer' && (role.field_scope || 'assigned') === 'assigned' && held.indexOf('foliar.manual') < 0) held.push('foliar.manual');
   const tasks = role.is_admin
     ? assignable
     : expandTasks_(held).filter(function (t) {
@@ -2718,24 +2720,29 @@ function dvMark_(label) {
 }
 function api_dayView(token, date) {
   return wrap_(function () {
-    authz_(token, ['monitor.day']);
+    const c = authz_(token, ['monitor.day', 'division.home']); // a Field Officer sees the Today of the own division(s) through Division home
     dvMark_('login and role check');
-    return dayView_(date);
+    return dayView_(date, c);
   });
 }
-function dayView_(date) {
+/** c = the caller (authz_). Only the Admin gets the COST of the day (the cost never leaves the server for anybody else); a role limited to its own fields sees only those fields. */
+function dayView_(date, c) {
   {
+    const own = !!c && !c.isAdmin && c.role.field_scope === 'assigned';
     const today = todayStr_(),
       d = String(date || today);
     if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
     if (d > today) fail_('That day has not come yet.', 'VALIDATION');
     const idx = fieldIndex_();
     dvMark_('fields, divisions, staff');
+    const mine = function (r) {
+      return !own || (idx[r.field_id] && inScope_(c, idx[r.field_id]));
+    };
     const spray = dbWhereDate_(SHEETS.SPRAY, d).filter(function (r) {
-      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
+      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0 && mine(r);
     });
     const leaf = dbWhereDate_(SHEETS.LEAF, d).filter(function (r) {
-      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0;
+      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0 && mine(r);
     });
     dvMark_('spray and plucking rows of the day');
     const rowsOf = function (list, method, withKg) {
@@ -2754,6 +2761,10 @@ function dayView_(date) {
     });
 
     dvMark_('grouping');
+    if (c && !c.isAdmin) {
+      out.cost = null; // plucking and spraying only: the cost is for the Admin
+      return out;
+    }
     // ---- the cost of the day
     // only this day's events are read: the cost of the day (the `actual` scenario) does not depend on other days
     const events = dbWhereDate_(SHEETS.SPRAY_EVENTS, d).filter(function (e) {

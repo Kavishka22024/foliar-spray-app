@@ -7866,7 +7866,7 @@ function renderShell() {
   const pilotMode = typeof isPilotUser === 'function' && (isPilotUser() || (typeof isSdUser === 'function' && (isSdUser() || isFoUser()))); // the drone pilot has a Home of tiles and no side menu
   const afoMode = !pilotMode && typeof isAfoUser === 'function' && isAfoUser(); // the AFO's Home is the plucking entries, with no other tab
   if (afoMode) labels.home = 'Plucking entries';
-  if (pilotMode && typeof isFoUser === 'function' && isFoUser() && !(typeof isSdUser === 'function' && isSdUser())) labels['division.home'] = 'Today'; // the Field Officer's Daily results is their division's day
+  if (pilotMode && typeof isFoUser === 'function' && isFoUser() && !(typeof isSdUser === 'function' && isSdUser())) labels['monitor.day'] = 'Today'; // the Field Officer's Today (the same screen as the Admin's, own division, no cost)
   document.body.classList.toggle('pilot-mode', pilotMode || afoMode); // no tab bar for either
   const tabs = TAB_ORDER.filter(function (id) {
     if (pilotMode || afoMode) return false; // the pilot has tiles on Home, the AFO the plucking entries: no side menu
@@ -18633,7 +18633,7 @@ function pilotHome(root) {
     ? [
         { id: 'foliar.manual', ic: 'droplet', title: 'Manual spray entry', sub: "Enter your division's manual spraying", show: has('foliar.manual'), key: 'entry' },
         { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: has('foliar.calendar'), key: 'plan' },
-        { id: 'division.home', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
+        { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
         { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: true, key: 'fields' }
       ]
     : [
@@ -20109,7 +20109,9 @@ VIEWS['monitor.day'] = function (root) {
   root.appendChild(
     pageHead(
       'Today',
-      'One day of the operation, drone beside manual. Every figure is a total over a total for the day: the hectares of the day divide the cost, the man-hours and the kilograms. Pick any past day.'
+      S.me && S.me.is_admin
+        ? 'One day of the operation, drone beside manual. Every figure is a total over a total for the day: the hectares of the day divide the cost, the man-hours and the kilograms. Pick any past day.'
+        : 'One day of the operation, drone beside manual: what was plucked and what was sprayed. Pick any past day.'
     )
   );
   root.appendChild(h('div', { class: 'dv-bar' }, prev, dateIn, next, todayBtn, h('span', { class: 'dv-long' }), picBtn));
@@ -20468,7 +20470,7 @@ VIEWS['monitor.day'] = function (root) {
         x.fillRect(0, 0, W, 150);
       }
       text(S.me && S.me.estate ? S.me.estate : 'Foliar spray', M, 48, 40, 800, '#ffffff', 'left', W - 2 * M);
-      text('Daily results: plucking, spraying, cost', M, 92, 26, 600, '#bfe3cc', 'left', W - 2 * M);
+      text(d.cost ? 'Today: plucking, spraying, cost' : 'Today: plucking and spraying', M, 92, 26, 600, '#bfe3cc', 'left', W - 2 * M);
       text(sheetLong(d.date), M, 126, 26, 600, '#ffffff', 'left', W - 2 * M);
       y = 150 + 20;
       const sections = [
@@ -20483,14 +20485,15 @@ VIEWS['monitor.day'] = function (root) {
           function (m, cx) {
             return groupBody(cx, m, d.spray[m.toLowerCase()], false, 'spraying');
           }
-        ],
-        [
+        ]
+      ];
+      if (d.cost)
+        sections.push([
           'Cost and labour of the spraying',
           function (m, cx) {
             return costBody(cx, m, d.cost[m.toLowerCase()]);
           }
-        ]
-      ];
+        ]);
       sections.forEach(function (sec) {
         y += title(sec[0], y);
         const fns = ['Drone', 'Manual'].map(function (m, i) {
@@ -20571,7 +20574,7 @@ VIEWS['monitor.day'] = function (root) {
         h(
           'p',
           { class: 'muted' },
-          'The whole day of ' + sheetLong(d.date) + ': plucking, spraying and cost per hectare, drone beside manual, every division opened.'
+          'The whole day of ' + sheetLong(d.date) + (d.cost ? ': plucking, spraying and cost per hectare' : ': plucking and spraying') + ', drone beside manual, every division opened.'
         )
       ),
       buttons.concat([
@@ -20608,7 +20611,7 @@ VIEWS['monitor.day'] = function (root) {
     body.appendChild(
       section('Sprayed', 'droplet', groupCard('Drone', d.spray.drone, false, 'spraying'), groupCard('Manual', d.spray.manual, false, 'spraying'))
     );
-    body.appendChild(section('Cost and labour of the spraying', 'wallet', droneCost(d.cost.drone), manualCost(d.cost.manual)));
+    if (d.cost) body.appendChild(section('Cost and labour of the spraying', 'wallet', droneCost(d.cost.drone), manualCost(d.cost.manual))); // the cost is only sent to the Admin
   }
 
   // a day that was asked for (or loaded in advance) is kept for a minute and a half, so stepping to the next or the day before shows at once
