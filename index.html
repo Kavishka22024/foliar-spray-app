@@ -8430,7 +8430,18 @@ const Local = {
     return S.me ? S.me.username : '';
   },
   key: function (name) {
+    this.followName();
     return 'fsx:' + this.user() + ':' + name;
+  },
+  /** The Admin can rename a person: this phone remembers which user id had which username, and when the name changes everything saved under the old name (outbox, drafts, saved windows) moves to the new one, so nothing that is waiting is hidden. */
+  followName: function () {
+    if (!S.me || !S.me.user_id || !S.me.username) return;
+    const names = this.get('fsx:names', {}) || {};
+    const was = names[S.me.user_id];
+    if (was === S.me.username) return;
+    names[S.me.user_id] = S.me.username;
+    this.set('fsx:names', names);
+    if (was) this.rename(was, S.me.username);
   },
   today: function () {
     const d = new Date(),
@@ -8679,6 +8690,7 @@ const Sync = {
     self.busy = true;
     self.emit();
     let count = 0,
+      answered = 0, // uploads the server accepted (also one that only deleted events: saved 0)
       updated = 0; // entries that took the place of an earlier one (the same thing sent again): not an error
     function next(i) {
       if (i >= todo.length) return Promise.resolve();
@@ -8706,6 +8718,7 @@ const Sync = {
       ).then(
         function (r) {
           count += r.saved;
+          answered++;
           if (r.repeated || r.replaced) updated++;
           self.lastOk = new Date().toISOString();
           self.sending = '';
@@ -8769,7 +8782,7 @@ const Sync = {
         });
         if (late.length) setTimeout(function () { self.run(); }, 0);
         if (count) toast('Uploaded ' + count + ' entr' + (count === 1 ? 'y' : 'ies') + (updated ? ' (' + updated + ' replaced an earlier entry)' : ''));
-        if (count && typeof Phone !== 'undefined' && Phone.ready) Phone.pull().catch(function () {}); // the phone's own copy takes in what the server now holds (and the screen shows it)
+        if (answered && typeof Phone !== 'undefined' && Phone.ready) Phone.pull().catch(function () {}); // the phone's own copy takes in what the server now holds (and the screen shows it)
       });
   },
   /** One entry of the queue to the server. With the phone's own key it goes through the one-time door under the entry's own id (so the service worker and the page can both send it: it is done once); otherwise as before. */
@@ -9051,6 +9064,8 @@ const Offline = {
     'api_sprayDay',
     'api_divisionDay',
     'api_fieldBreakdown',
+    'api_dayView',
+    'api_kpis',
     'api_listRecords',
     'api_historyFields',
     'api_fieldHistory',
@@ -9651,10 +9666,8 @@ const Phone = {
     'api_entryFields',
     'api_dayRecords',
     'api_listRecords',
-    'api_sprayDay',
-    'api_divisionDay',
-    'api_fieldBreakdown'
-  ],
+    'api_sprayDay'
+  ], // (exactly what the phone's engine can answer: engine/core.js __ENG_READS. The day and field-breakdown windows are made by the server and kept as saved windows, see JsOffline.html)
   WRITES: ['api_moveFoliarStamp'],
   worker: null,
   seq: 0,
@@ -9700,16 +9713,34 @@ const Phone = {
     });
   },
   /** One call to the server, without the saved windows: resolves with its {ok, data | error, code}; rejects with an Error (network = true) when it cannot be reached. */
+  NET_TIMEOUT: 60000, // a call that gets no answer at all (a half-dead connection) is given up after this many ms and tried again later: the upload never sits on "Uploading..." for ever. Safe: every upload carries its own id, so one that did arrive is not done twice.
   net: function (name, args) {
+    const self = this;
     return new Promise(function (resolve, reject) {
+      let over = false;
+      const timer = setTimeout(function () {
+        if (over) return;
+        over = true;
+        const e = new Error('No signal.');
+        e.network = true;
+        e.timeout = true;
+        if (typeof Sync !== 'undefined') Sync.noteOnline(false);
+        reject(e);
+      }, self.NET_TIMEOUT);
       transport(
         name,
         args,
         function (r) {
+          clearTimeout(timer);
+          if (over) return;
+          over = true;
           if (typeof Sync !== 'undefined') Sync.noteOnline(true);
           resolve(r);
         },
         function () {
+          clearTimeout(timer);
+          if (over) return;
+          over = true;
           const e = new Error('No signal.');
           e.network = true;
           if (typeof Sync !== 'undefined') Sync.noteOnline(false);
@@ -14375,29 +14406,59 @@ function sheetDraft(date) {
   return cur;
 }
 /** The sheet as the server holds it (its Morning and Evening events of the day), or null when there is none. */
-function sheetFromServer(date, events) {
+/** The sheet of a day from its saved drone events. A day looked at READ-ONLY (readOnly = true) shows every drone event of that day as a sheet, also the ones that were not made on the sheet (no block: an older
+ *  entry, loaded data): by their start time they fall in the Morning (before 12:00) or the Evening block; two events of a block are shown as one (earliest start, latest end, the larger coverage of a field),
+ *  and the helpers and kilometres of the day are their sum. Today (editable) uses only the events the sheet itself saved, as before, so that saving the sheet never doubles an older entry. */
+function sheetFromServer(date, events, readOnly) {
+  const blockOf = function (e) {
+    if (e.block) return e.block;
+    return readOnly ? (String(e.start_time || '') >= '12:00' ? 'Evening' : 'Morning') : '';
+  };
   const ev = (events || [])
     .filter(function (e) {
-      return e.method === 'Drone' && e.block;
+      return e.method === 'Drone' && blockOf(e);
     })
     .sort(function (a, b) {
-      return SHEET_BLOCKS.indexOf(a.block) - SHEET_BLOCKS.indexOf(b.block);
+      return SHEET_BLOCKS.indexOf(blockOf(a)) - SHEET_BLOCKS.indexOf(blockOf(b)) || String(a.start_time || '').localeCompare(String(b.start_time || ''));
     });
   if (!ev.length) return null;
   const st = newSheetState(date);
   ev.forEach(function (e) {
-    const b = st.blocks[e.block];
+    const b = st.blocks[blockOf(e)];
     if (!b) return;
-    b.start = e.start_time;
-    b.end = e.end_time;
+    if (!b.start || (e.start_time && e.start_time < b.start)) b.start = e.start_time;
+    if (!b.end || (e.end_time && e.end_time > b.end)) b.end = e.end_time;
     e.lines.forEach(function (l) {
-      if (!l.hidden) b.pct[l.field_id] = l.pct_method !== undefined ? l.pct_method : l.pct_total;
+      if (l.hidden) return;
+      const v = l.pct_method !== undefined ? l.pct_method : l.pct_total;
+      if (b.pct[l.field_id] === undefined || v > b.pct[l.field_id]) b.pct[l.field_id] = v;
     });
   });
   const first = ev[0];
-  st.drones = first.drones || 1;
-  st.helpers = first.helpers === '' || first.helpers === undefined ? '' : String(first.helpers);
-  st.km = first.km === '' || first.km === undefined ? '' : String(first.km);
+  const sum = function (k) {
+    let t = 0,
+      any = false;
+    ev.forEach(function (e) {
+      if (e[k] !== '' && e[k] !== undefined && e[k] !== null) {
+        t += Number(e[k]) || 0;
+        any = true;
+      }
+    });
+    return any ? String(Math.round(t * 1000) / 1000) : '';
+  };
+  st.drones = Math.max.apply(
+    null,
+    ev.map(function (e) {
+      return Number(e.drones) || 1;
+    })
+  );
+  if (readOnly && ev.length > 1 && !first.block) {
+    st.helpers = sum('helpers');
+    st.km = sum('km');
+  } else {
+    st.helpers = first.helpers === '' || first.helpers === undefined ? '' : String(first.helpers);
+    st.km = first.km === '' || first.km === undefined ? '' : String(first.km);
+  }
   const tot = [0, 0, 0, 0];
   let name = '',
     any = false;
@@ -14594,7 +14655,7 @@ VIEWS['foliar.drone'] = function (root) {
     const date = dayOf(),
       queued = Sync.waitingSheet(date);
     hadQueue = !!queued;
-    st = (editable() && sheetDraft(date)) || (queued && queued.state) || sheetFromServer(date, data.events) || newSheetState(date);
+    st = (editable() && sheetDraft(date)) || (queued && queued.state) || sheetFromServer(date, data.events, !editable()) || newSheetState(date);
     SHEET_BLOCKS.forEach(function (b) {
       if (!st.blocks[b].pct) st.blocks[b].pct = {};
     });
@@ -14611,6 +14672,57 @@ VIEWS['foliar.drone'] = function (root) {
     clear(banner);
     clear(errBox);
     if (offlineInfo) banner.appendChild(msgBox('warn', offlineInfo));
+    // a sheet typed on an earlier day and never saved is still on this phone: it is offered here (like the unsent plucking entries), not lost
+    Draft.dates('dronesheet')
+      .filter(function (d) {
+        return d < S.today && sheetDraft(d);
+      })
+      .forEach(function (d) {
+        banner.appendChild(
+          h(
+            'div',
+            { class: 'msg warn', 'data-role': 'old-sheet' },
+            icon('alert'),
+            h('div', { style: 'flex:1' }, 'The sheet you typed on ' + shortDate(d) + ' was never saved. It is still on this phone.'),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn small',
+                'data-role': 'old-sheet-save',
+                onclick: function () {
+                  const old = sheetDraft(d),
+                    m = byId(),
+                    nm = {};
+                  SHEET_BLOCKS.forEach(function (b) {
+                    Object.keys(old.blocks[b].pct).forEach(function (id) {
+                      if (m[id]) nm[id] = fieldFull(m[id]);
+                    });
+                  });
+                  Draft.set('dronesheet', d, {});
+                  Sync.queueSheet(sheetPayload(old), nm, old);
+                  hadQueue = true;
+                  render();
+                }
+              },
+              'Save it'
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn small danger',
+                'data-role': 'old-sheet-discard',
+                onclick: function () {
+                  Draft.set('dronesheet', d, {});
+                  render();
+                }
+              },
+              'Discard'
+            )
+          )
+        );
+      });
     if (!editable())
       banner.appendChild(h('div', { class: 'msg warn' }, icon('lock'), h('div', null, 'Viewing ' + shortDate(dayOf()) + '. Past days are view only: the sheet can only be made or changed for today.')));
     if (Sync.waitingSheet(dayOf())) banner.appendChild(h('div', { class: 'msg warn' }, icon('upload'), h('div', null, 'This sheet is waiting to upload. It goes as soon as there is signal.')));

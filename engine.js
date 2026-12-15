@@ -1658,7 +1658,7 @@ function checkPluckingRecords_(c, rep) {
 
 // ---- 8. can the dashboard price it? (a record dated before the first rate gets cost 0 - see checkCostRates)
 function checkPricing_(c, rep) {
-  const rateAt = costRates_(),
+  const rateAt = costRates_(true),
     act = Object.keys(c.activeEv).map(function (k) {
       return c.activeEv[k];
     });
@@ -2096,6 +2096,24 @@ const COST_RATE_KEYS = [
   'cd_default_km',
   'lf_kg_per_worker'
 ];
+/** The entry of a dated parameter that stands nearest to a day on which none is in force: the first one that starts after the day, else the latest one. */
+function nearestParamRow_(mine, date) {
+  const after = mine
+    .filter(function (r) {
+      return r.effective_from > date;
+    })
+    .sort(function (x, y) {
+      return x.effective_from < y.effective_from ? -1 : 1;
+    });
+  let near = after[0];
+  if (!near) {
+    near = mine[0];
+    mine.forEach(function (r) {
+      if ((r.effective_to || r.effective_from) >= (near.effective_to || near.effective_from)) near = r;
+    });
+  }
+  return near;
+}
 function costParams_(date, notes) {
   const p = getParams_(date),
     rows = dbAll_(SHEETS.PARAMS);
@@ -2107,20 +2125,10 @@ function costParams_(date, notes) {
     });
     if (!mine.length || paramPick_(mine, date)) return;
     // no entry is in force that day (before the first one, or in a gap between two): the nearest entry is used, and the screen says so
-    const after = mine
-      .filter(function (r) {
-        return r.effective_from > date;
-      })
-      .sort(function (x, y) {
-        return x.effective_from < y.effective_from ? -1 : 1;
-      });
-    let near = after[0];
-    if (!near) {
-      near = mine[0];
-      mine.forEach(function (r) {
-        if ((r.effective_to || r.effective_from) >= (near.effective_to || near.effective_from)) near = r;
-      });
-    }
+    const after = mine.filter(function (r) {
+      return r.effective_from > date;
+    });
+    const near = nearestParamRow_(mine, date);
     p[key] = parseParam_(def, near.value);
     notes.push(
       after.length &&
@@ -2372,6 +2380,9 @@ function dayCosts_(date, events, mdays) {
     return matPerHa;
   };
   const warnings = notes.slice();
+  (rates.notes || []).forEach(function (w) {
+    if (warnings.indexOf(w) < 0) warnings.push(w);
+  });
   // a drone entry that says 0 helpers or 0 km is believed (the officer knows), but the page says what that does to the cost
   const zero = function (field) {
     return day.some(function (e) {
@@ -3732,6 +3743,26 @@ function api_saveFields(token, divisionId, rows) {
           fail_('Code "' + cl.code + '" is already used in this division.', 'VALIDATION');
         }
         clean.push({ cur: cur, cl: cl });
+      });
+      // the area, or how much of it the drone covers, cannot change under entries already made for the field: their percentages, rounds and methods were worked out from the old areas
+      const hasRecords = {};
+      dbAll_(SHEETS.SPRAY).forEach(function (l) {
+        if (l.status === 'Active') hasRecords[l.field_id] = true;
+      });
+      dbAll_(SHEETS.LEAF).forEach(function (l) {
+        if (l.status === 'Active') hasRecords[l.field_id] = true;
+      });
+      clean.forEach(function (x) {
+        const a = x.cur,
+          b = x.cl;
+        const moved = function (u, v) {
+          return Math.abs((Number(u) || 0) - (Number(v) || 0)) > ROUND_TOL;
+        };
+        if (hasRecords[a.field_id] && (moved(a.area_ha, b.area_ha) || moved(a.drone_ha, b.drone_ha)))
+          fail_(
+            'Field ' + (a.code || '') + ' already has spray or plucking entries, worked out from its present area (' + a.area_ha + ' ha, drone ' + (a.drone_ha || 0) + ' ha). Its area or drone area cannot be changed while they exist: void those entries first.',
+            'VALIDATION'
+          );
       });
       let changed = 0;
       const methodChanges = [];
@@ -5163,24 +5194,30 @@ function userNames_() {
   return m;
 }
 
-/** The cost rates the Admin entered (Parameters: the drone, manual and foliar material cost groups), as a function of the date: each rate is the one in force on that day (dated parameters). */
-function costRates_() {
+/** (strict = no nearest-entry fallback: a day with no entry in force gets the default 0, which is what the data check reports.) The cost rates the Admin entered (Parameters: the drone, manual and foliar material cost groups), as a function of the date: each rate is the one in force on that day (dated parameters). */
+function costRates_(strict) {
   const rows = dbAll_(SHEETS.PARAMS);
+  let notes = null; // the day being looked up collects its own notes (a price taken from the nearest entry)
   const pick = function (key, date) {
-    const best = paramPick_(
-      rows.filter(function (r) {
-        return r.key === key;
-      }),
-      date
-    );
+    const mine = rows.filter(function (r) {
+      return r.key === key;
+    });
+    const best = paramPick_(mine, date);
     const def = paramDef_(key);
-    return best ? parseParam_(def, best.value) : def.def;
+    if (best) return parseParam_(def, best.value);
+    // no entry in force that day (before the first one, or in a gap): the nearest entry is used and the day says so, instead of pricing the material at 0
+    if (!strict && mine.length && def && def.dated) {
+      const near = nearestParamRow_(mine, date);
+      if (notes && COST_RATE_KEYS.indexOf(key) < 0) notes.push('"' + def.label + '" has no entry for ' + date + '; the nearest entry (' + near.value + ', from ' + near.effective_from + ') is used (Parameters, ' + def.group + ').');
+      return parseParam_(def, near.value);
+    }
+    return def.def;
   };
   const memo = {}; // a day's rates are looked up once
   return function (date) {
-    return (
-      memo[date] ||
-      (memo[date] = {
+    if (memo[date]) return memo[date];
+    notes = [];
+    const out = (memo[date] = {
         drone_ha: Number(pick('drone_rate_per_ha', date)) || 0,
         // the manual pay rule of that day (daily wage, norm area, overtime block)
         mp: {
@@ -5195,8 +5232,10 @@ function costRates_() {
           o[name] = Number(pick(COMPOUND_PRICE_KEY[name], date)) || 0;
           return o;
         }, {})
-      })
-    );
+      });
+    out.notes = notes;
+    notes = null;
+    return out;
   };
 }
 /** The foliar (material) cost of a spray event or of one field line: the kg of each of its four compounds x the price of that compound on the day (r = the rates of that day). An older
