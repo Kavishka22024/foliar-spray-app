@@ -795,7 +795,7 @@ const TASKS = [
     id: 'foliar.manual',
     group: 'Data entry',
     label: 'Manual spray events',
-    desc: "Enter the day's manual spraying for the WHOLE estate: one event for each crew (men, time taken, the fields and the hectares of each, the compounds used). Give it to ONE person (the SD). Includes seeing the foliar plan."
+    desc: "Enter the day's manual spraying for the fields in the role's scope (a Field Officer: the fields of their division): one event for each crew (men, time taken, the fields and the hectares of each, the compounds used). Includes seeing the foliar plan."
   },
   {
     id: 'division.home',
@@ -1240,12 +1240,13 @@ const SEED_ROLES = [
   {
     name: 'Field Officer',
     description:
-      "Sees the division's foliar calendar and the division home dashboard and supervises the AFOs, who enter the plucking. Foliar spraying is entered by the SD (manual) and the pilot (drone).",
-    tasks: ['foliar.calendar', 'division.home'],
+      "Enters the manual foliar spraying of their division, sees the foliar calendar and the division home dashboard and supervises the AFOs, who enter the plucking. Drone spraying is entered by the pilot.",
+    tasks: ['foliar.manual', 'foliar.calendar', 'division.home'],
     scope: 'assigned'
   },
   { name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
-  { name: 'SD', description: 'Division in charge. Enters the manual spray events for the whole estate.', tasks: ['foliar.manual', 'foliar.calendar', 'division.home'], scope: 'all' },
+  { name: 'SD', description: "Division in charge. Plans the foliar calendar and sees the dashboard and the daily operation details of their divisions.", tasks: ['foliar.calendar', 'foliar.schedule', 'foliar.move', 'foliar.future', 'division.home'], scope: 'assigned' },
+  { name: 'Deputy Manager', description: 'Like the SD, for the whole estate: plans the foliar calendar and sees the dashboards and the daily operation details of every division.', tasks: ['foliar.plan', 'foliar.calendar', 'foliar.schedule', 'foliar.move', 'foliar.future', 'division.home', 'monitor.daily'], scope: 'all' },
   { name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
 
