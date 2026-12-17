@@ -2499,6 +2499,12 @@ th.nowrap {
   min-width: 170px;
   text-align: center;
 }
+.fc-div .chip[data-pct]:not([data-pct='']):after {
+  content: ' ' attr(data-pct); /* the share of this division's planned hectares already sprayed */
+  font-weight: 700;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
 .fc-sum {
   display: flex;
   align-items: center;
@@ -18195,12 +18201,24 @@ function foliarCalendarCard() {
       )
     );
     card.appendChild(nav);
-    const pct = d.planned_ha > 0 ? Math.round((d.done_ha / d.planned_ha) * 100) : 0;
+    // progress of the month: the whole estate with All, or the chosen division only (every division's own % is also on its chip)
+    const progressOf = function (abbr) {
+      let plan = 0,
+        done = 0;
+      (d.stamps || []).forEach(function (s) {
+        if (abbr && s.div_abbr !== abbr) return;
+        plan += Number(s.ha) || 0;
+        done += Math.min(Number(s.done_ha) || 0, Number(s.ha) || 0);
+      });
+      return { plan: plan, done: done, pct: plan > 0 ? Math.round((done / plan) * 100) : 0 };
+    };
+    const pg = progressOf(filter),
+      pct = pg.pct;
     card.appendChild(
       h(
         'div',
-        { class: 'fc-sum' },
-        h('span', null, h('b', null, num(d.done_ha, 1)), ' of ', h('b', null, num(d.planned_ha, 1)), ' ha sprayed (' + pct + '%)'),
+        { class: 'fc-sum', 'data-role': 'fc-sum', 'data-scope': filter || 'All' },
+        h('span', null, h('b', null, filter ? filter + ': ' : 'Estate: '), h('b', null, num(pg.done, 1)), ' of ', h('b', null, num(pg.plan, 1)), ' ha sprayed (' + pct + '%)'),
         h('div', { class: 'progress fc-prog' }, h('i', { style: 'width:' + pct + '%' }))
       )
     );
@@ -18219,11 +18237,15 @@ function foliarCalendarCard() {
       'div',
       { class: 'chips fc-div' },
       [{ abbr: '', name: 'All' }].concat(d.divisions).map(function (x) {
+        const pc = progressOf(x.abbr);
         return h(
           'button',
           {
             type: 'button',
             class: 'chip' + (filter === x.abbr ? ' on' : ''),
+            'data-div': x.abbr || 'All',
+            'data-pct': x.abbr && pc.plan > 0 ? pc.pct + '%' : '',
+            title: (x.name || 'All') + ': ' + num(pc.done, 1) + ' of ' + num(pc.plan, 1) + ' ha sprayed',
             onclick: function () {
               filter = x.abbr;
               draw();
