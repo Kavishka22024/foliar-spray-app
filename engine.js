@@ -7912,7 +7912,8 @@ function api_saveTomorrowPlan(token, p) {
           const pt = f.parts[part];
           if (!pt) fail_(f.label + ' has no ' + part.toLowerCase() + ' part.', 'VALIDATION');
           if (ha > pt.ha + TP_TOL) fail_(f.label + ': ' + round_(ha, 2) + ' ha is more than its ' + part.toLowerCase() + ' area (' + pt.ha + ' ha).', 'VALIDATION');
-          if (!forced && ha > pt.available_ha + TP_TOL) fail_(f.label + ': only ' + pt.available_ha + ' ha of the ' + part.toLowerCase() + ' part are available for tomorrow.', 'VALIDATION');
+          const room = pt.left_ha; // (the plucked level is only a guide: more can be planned up to what is left to spray)
+          if (!forced && ha > room + TP_TOL) fail_(f.label + ': only ' + room + ' ha of the ' + part.toLowerCase() + ' part are left to spray this month.', 'VALIDATION');
         };
         check('Drone', am + pm);
         check('Manual', man);

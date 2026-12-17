@@ -7078,6 +7078,8 @@ td .rt-sees {
 .dn-bar.manual i{background:var(--manual-solid,#b4611a)}
 .dn-bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:.68rem;font-weight:700;mix-blend-mode:difference;color:#fff}
 .st-mv.auto{display:inline-flex;align-items:center;gap:2px;color:#b54708}.st-mv.auto b{font-size:.6rem;text-transform:uppercase}
+.pk-mark{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px dotted #111;pointer-events:none;z-index:1}
+.pk-plk{font-size:.72rem}
 </style>
 
 </head>
@@ -19885,7 +19887,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
 
   // ---- the window to choose the ha
   /** One column of the window: a bar to tap or drag, its ha, a 100% button. Returns {el, get()}. */
-  function picker(pn, p, max, start, extra) {
+  function picker(pn, p, max, start, extra, mark) {
+    // max = the 100% of the bar (what is left to spray); mark = the plucked level: a dotted line, and the slider snaps to it
     let val = Math.min(start, max);
     const out = h('b', { class: 'pk-ha' }),
       fill = h('i', { class: 'fill' }),
@@ -19896,6 +19899,10 @@ VIEWS['foliar.tomorrow'] = function (root) {
     };
     input.addEventListener('input', function () {
       val = r(input.value);
+      if (mark > 0 && max > 0 && Math.abs(val - mark) <= max * 0.04) {
+        val = mark; // snap on the plucked level
+        input.value = String(val);
+      }
       paint();
     });
     const set = function (v) {
@@ -19909,8 +19916,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
       { class: 'pk ' + pn.toLowerCase() + (max <= 0 ? ' off' : '') },
       h('div', { class: 'pk-t' }, pn),
       out,
-      h('div', { class: 'pk-bar' }, fill, input),
-      h('div', { class: 'pk-sub' }, h('span', null, '0'), h('span', null, ha1(max) + ' ha')),
+      h('div', { class: 'pk-bar' }, fill, mark > 0 && max > 0 ? h('s', { class: 'pk-mark', 'data-role': 'pk-mark', style: 'left:' + Math.min(100, (mark / max) * 100) + '%', title: 'plucked level' }) : null, input),
+      h('div', { class: 'pk-sub' }, h('span', null, '0'), mark > 0 && mark < max - 0.05 ? h('span', { class: 'pk-plk' }, 'plucked ' + ha1(mark)) : null, h('span', null, ha1(max) + ' ha')),
       max > 0
         ? h('div', { class: 'pk-btns' }, h('button', { type: 'button', class: 'btn small', onclick: function () { set(0); } }, '0'), h('button', { type: 'button', class: 'btn small', 'data-role': 'pk-full', onclick: function () { set(max); } }, '100%'))
         : null,
@@ -19923,7 +19930,11 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const maxOf = function (pn) {
       const p = f.parts[pn];
       if (!p) return 0;
-      return forced ? (p.left_ha > TPTOL ? p.left_ha : p.ha) : p.available_ha;
+      return p.left_ha > TPTOL ? p.left_ha : forced ? p.ha : 0; // the bar's 100%: what is left to spray (a forced field may take the whole part)
+    };
+    const markOf = function (pn) {
+      const p = f.parts[pn];
+      return p ? p.available_ha : 0; // the plucked level
     };
     let half = cur && cur.pm > 0 && !(cur.am > 0) ? 'PM' : 'AM';
     const seg = h('div', { class: 'pk-seg', role: 'group' });
@@ -19935,11 +19946,11 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const cols = h('div', { class: 'pk-cols' });
     const pk = {};
     if (f.parts.Drone) {
-      pk.Drone = picker('Drone', f.parts.Drone, maxOf('Drone'), cur ? cur.am + cur.pm : 0, maxOf('Drone') > 0 ? seg : null);
+      pk.Drone = picker('Drone', f.parts.Drone, maxOf('Drone'), cur ? cur.am + cur.pm : markOf('Drone'), maxOf('Drone') > 0 ? seg : null, markOf('Drone'));
       cols.appendChild(pk.Drone.el);
     }
     if (f.parts.Manual) {
-      pk.Manual = picker('Manual', f.parts.Manual, maxOf('Manual'), cur ? cur.man : 0, null);
+      pk.Manual = picker('Manual', f.parts.Manual, maxOf('Manual'), cur ? cur.man : markOf('Manual'), null, markOf('Manual'));
       cols.appendChild(pk.Manual.el);
     }
     const body = h('div', { class: 'stack' }, forced ? h('span', { class: 'tag warn' }, 'added by force') : null, h('div', { class: 'tp-card pk-card' }, h('span', { class: 'tp-row2' }, h('em', null, 'Plucked'), bar(f, function (p) { return p.plucked_ha; })), h('span', { class: 'tp-row2' }, h('em', null, 'Sprayed'), bar(f, function (p) { return p.sprayed_ha; }))), cols);
