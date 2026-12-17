@@ -776,6 +776,12 @@ const TASKS = [
     desc: "Edit the month's drone spray plan: drag a grey or red stamp to another day (morning or evening). Includes seeing the calendar."
   },
   {
+    id: 'foliar.tomorrow',
+    group: 'Data entry',
+    label: "Tomorrow's drone spray",
+    desc: "Plan tomorrow's drone spraying: the drone fields (or the part of a field) that were plucked in the last days and are not yet sprayed this month are listed division by division, with suggested morning and evening combinations. The plan is saved as blocks on the foliar calendar for tomorrow. Includes moving the blocks of the default plan."
+  },
+  {
     id: 'foliar.future',
     group: 'Data entry',
     label: 'Foliar plan of coming days',
@@ -1199,6 +1205,30 @@ const PARAMS = [
     help: 'The most the drones can spray in a day (morning and evening together). Moves that would go above it are refused, and events above it are flagged.'
   },
   {
+    key: 'foliar_morning_fill_ha',
+    label: "Tomorrow's drone spray: ha planned in the morning",
+    group: 'Foliar schedule',
+    type: 'number',
+    unit: 'ha',
+    def: 4,
+    min: 0.5,
+    max: 50,
+    dated: false,
+    help: "The morning is filled with this many ha; what a field needs above it is planned for the evening (the evening holds up to the block limit above). The drone team may still spray the evening ha in the morning and enter it that way."
+  },
+  {
+    key: 'foliar_pluck_window_days',
+    label: "Tomorrow's drone spray: plucked within the last days",
+    group: 'Foliar schedule',
+    type: 'number',
+    unit: 'days',
+    def: 2,
+    min: 0,
+    max: 14,
+    dated: false,
+    help: "A field (or the plucked part of it) can be sprayed when it was plucked today or in the days before: today, yesterday and this many days back (2 = today, yesterday and the day before)."
+  },
+  {
     key: 'drone_ha_per_hr_max',
     label: 'Drone ha/hour, highest plausible',
     group: 'Data entry',
@@ -1248,9 +1278,9 @@ const ROLE_TYPES = [
     label: 'SD (division in charge)',
     summary: 'Plans on the foliar calendar and follows the results of the whole estate.',
     scope: 'all',
-    tasks: ['foliar.schedule', 'monitor.daily'],
+    tasks: ['foliar.schedule', 'foliar.tomorrow', 'monitor.daily'],
     fields: 'none',
-    sees: ['Foliar planning calendar (can move the stamps)', 'Today (plucking and spraying of the estate, no cost)', 'Experiment results (the Dashboard)', 'Field breakdown']
+    sees: ["Tomorrow's drone spray (fields ready to spray, morning and evening plan)", 'Foliar planning calendar (can move the stamps)', 'Today (plucking and spraying of the estate, no cost)', 'Experiment results (the Dashboard)', 'Field breakdown']
   },
   {
     id: 'fo',
@@ -1330,7 +1360,7 @@ const SEED_ROLES = [
     scope: 'assigned'
   },
   { type: 'pilot', name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
-  { type: 'sd', name: 'SD', description: 'Division in charge. Sees the foliar planning calendar and can edit it, the Daily results, the experiment Dashboard and the Field breakdown.', tasks: ['foliar.schedule', 'monitor.daily'], scope: 'all' },
+  { type: 'sd', name: 'SD', description: 'Division in charge. Sees the foliar planning calendar and can edit it, the Daily results, the experiment Dashboard and the Field breakdown.', tasks: ['foliar.schedule', 'foliar.tomorrow', 'monitor.daily'], scope: 'all' },
   { type: 'viewer', name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];
 
@@ -4222,7 +4252,7 @@ function planHorizon_(today) {
  *  not into a block or a day that would hold too much. */
 function api_moveFoliarStamp(token, p) {
   return wrap_(function () {
-    const c = authz_(token, ['foliar.schedule', 'foliar.move']);
+    const c = authz_(token, ['foliar.schedule', 'foliar.move', 'foliar.tomorrow']);
     p = p || {};
     const today = todayStr_(),
       params = getParams_(today);
@@ -4233,7 +4263,7 @@ function api_moveFoliarStamp(token, p) {
         })[0];
       if (!cur) fail_('Stamp not found.', 'VALIDATION');
       const fld = fieldIndex_()[cur.field_id];
-      if (!fld || !inScope_(c, fld)) fail_('This field is not one of your fields.', 'FORBIDDEN');
+      if (!fld || !(inScope_(c, fld) || hasTask_(c, 'foliar.tomorrow'))) fail_('This field is not one of your fields.', 'FORBIDDEN'); // (tomorrow's plan is made for the whole estate)
       const date = String(p.date || ''),
         half = String(p.half || '');
       if (!isDate_(date)) fail_('Choose a day.', 'VALIDATION');
@@ -7636,6 +7666,372 @@ function api_submitOp(auth, opId, fn, args) {
           if (n > 6000) sh.deleteRows(2, n - 4001);
         });
       return env;
+    });
+  });
+}
+
+// ---- TomorrowPlan.gs
+/** TOMORROW'S DRONE SPRAY (task foliar.tomorrow): which drone fields, or which part of a field, can be sprayed tomorrow, and the plan the SD makes from them.
+ *
+ *  A drone field is AVAILABLE for tomorrow's spray when two things hold:
+ *    1. it was plucked within the last days (today, yesterday and the day before: `foliar_pluck_window_days` = 2). A field plucked only in part has only the plucked ha available;
+ *    2. it was not sprayed (by drone) in the month of the spray day already. A field sprayed in part this month has only the rest available, and only if it was plucked.
+ *  Available ha = the smaller of (ha plucked in the window) and (drone ha not yet sprayed this month). The app knows areas, not places in a field, so this is the rule it can apply.
+ *  A field that is not available can still be added by force (the SD types the ha); its card then says why it was not available.
+ *
+ *  The plan the SD saves becomes STAMPS of tomorrow on the foliar calendar (sheet FoliarStamps), so the calendar and the drone sheet's plan show it with no other change: the stamp's
+ *  template_id is 'SD:<date>' (or 'SD:<date>:F' for a field added by force), which also tells the plan of the SD from the stamps of the default plan. Saving again replaces the SD's stamps
+ *  of tomorrow (the older ones are voided). The stamps of the default plan are never changed here: the SD moves them with the same move that the calendar has (api_moveFoliarStamp).
+ *  Morning is planned up to `foliar_morning_fill_ha` (4 ha), the rest of a field goes to the evening; a block never holds more than `foliar_block_max_ha` (5 ha), a day not more than
+ *  `foliar_day_max_ha` (9 ha), counting the default plan's blocks of tomorrow too. */
+
+const TP_TOL = 0.05;
+const TP_MAX_COMBOS = 5;
+
+function tpSdStamp_(s) {
+  return String(s.template_id || '').indexOf('SD:') === 0;
+}
+
+/** Plucking, spraying and plan facts of every drone field for the day after `today`. */
+function tpFields_(today, params) {
+  const tomorrow = addDays_(today, 1),
+    month = monthKey_(tomorrow),
+    win = Math.max(0, Math.round(Number(params.foliar_pluck_window_days) || 0)),
+    from = addDays_(today, -win);
+  const idx = fieldIndex_();
+  const plucked = {},
+    sprayed = {};
+  dbAll_(SHEETS.LEAF).forEach(function (r) {
+    if (r.status !== 'Active' || r.method !== 'Drone' || r.date < from || r.date > today) return;
+    const ha = Number(r.area_ha) || 0;
+    if (ha <= 0) return;
+    (plucked[r.field_id] = plucked[r.field_id] || []).push({ date: r.date, ha: round_(ha, 3) });
+  });
+  dbAll_(SHEETS.SPRAY).forEach(function (l) {
+    if (l.status !== 'Active' || l.method !== 'Drone' || monthKey_(l.date) !== month || l.date > today) return;
+    const ha = Number(l.area_ha) || 0;
+    if (ha <= 0) return;
+    (sprayed[l.field_id] = sprayed[l.field_id] || []).push({ date: l.date, ha: round_(ha, 3) });
+  });
+  const sum = function (list) {
+    return (list || []).reduce(function (t, x) {
+      return t + x.ha;
+    }, 0);
+  };
+  const out = [];
+  Object.keys(idx).forEach(function (id) {
+    const f = idx[id];
+    if (!f.active || !fieldComplete_(f)) return;
+    const drone = Number(f.drone_ha) || 0;
+    if (drone <= 0) return;
+    const pl = (plucked[id] || []).sort(function (a, b) {
+        return a.date < b.date ? -1 : 1;
+      }),
+      sp = (sprayed[id] || []).sort(function (a, b) {
+        return a.date < b.date ? -1 : 1;
+      });
+    const pluckedHa = Math.min(drone, sum(pl)),
+      sprayedHa = Math.min(drone, sum(sp)),
+      left = Math.max(0, drone - sprayedHa);
+    let avail = round_(Math.min(pluckedHa, left), 2);
+    if (avail < TP_TOL) avail = 0;
+    const why = [];
+    if (!pl.length) why.push('not plucked in the last ' + (win + 1) + ' days (today and the ' + win + ' days before)');
+    if (left < TP_TOL) why.push('already sprayed this month');
+    out.push({
+      field_id: id,
+      code: f.code,
+      label: fieldLabel_(f),
+      division_id: f.division_id,
+      division: f.division,
+      division_seq: f.division_seq,
+      seq: f.seq,
+      area_ha: f.area_ha,
+      drone_ha: round_(drone, 3),
+      mixed: f.method === 'Mixed',
+      available_ha: avail,
+      plucked: pl,
+      plucked_ha: round_(pluckedHa, 3),
+      sprayed: sp,
+      sprayed_ha: round_(sprayedHa, 3),
+      left_ha: round_(left, 3),
+      not_available: avail > 0 ? [] : why.length ? why : ['nothing left to spray']
+    });
+  });
+  out.sort(function (a, b) {
+    return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
+  });
+  return { tomorrow: tomorrow, month: month, from: from, window_days: win, fields: out };
+}
+
+/** One combination: fields of the list placed into the morning (up to `amFill`) and the evening (up to `pmMax`). A field that does not fit the morning whole is split: its morning part, then the
+ *  rest in the evening. A field that fits nowhere is left out (the first field of a combination that is bigger than both blocks is placed as far as it goes). */
+function tpFill_(list, amFill, pmMax) {
+  let am = 0,
+    pm = 0;
+  const picks = [];
+  list
+    .slice()
+    .sort(function (a, b) {
+      return b.available_ha - a.available_ha || a.seq - b.seq;
+    })
+    .forEach(function (f) {
+      const need = f.available_ha,
+        amLeft = Math.max(0, round_(amFill - am, 3)),
+        pmLeft = Math.max(0, round_(pmMax - pm, 3));
+      let a = 0,
+        p = 0;
+      if (need <= amLeft + 1e-9) a = need;
+      else if (amLeft > 0 && need - amLeft <= pmLeft + 1e-9) {
+        a = amLeft;
+        p = round_(need - amLeft, 3);
+      } else if (need <= pmLeft + 1e-9) p = need;
+      else if (!picks.length) {
+        a = amLeft;
+        p = Math.min(pmLeft, round_(need - amLeft, 3)); // bigger than both blocks: placed as far as it goes, the rest stays available
+      } else return;
+      if (a + p < TP_TOL) return;
+      am = round_(am + a, 3);
+      pm = round_(pm + p, 3);
+      picks.push({ field_id: f.field_id, label: f.label, division: f.division, am_ha: round_(a, 3), pm_ha: round_(p, 3) });
+    });
+  return { picks: picks, am_ha: am, pm_ha: pm, total_ha: round_(am + pm, 3) };
+}
+
+/** Up to TP_MAX_COMBOS combinations: first the divisions on their own (the SD's own divisions first, then the others with the most available ha first), then one over the whole estate. */
+function tpCombos_(fields, ownIds, amFill, pmMax) {
+  const avail = fields.filter(function (f) {
+    return f.available_ha > 0;
+  });
+  const byDiv = groupBy_(avail, function (f) {
+    return f.division_id;
+  });
+  const divs = Object.keys(byDiv).map(function (id) {
+    return {
+      id: id,
+      own: ownIds.indexOf(id) >= 0,
+      ha: byDiv[id].reduce(function (t, f) {
+        return t + f.available_ha;
+      }, 0),
+      list: byDiv[id]
+    };
+  });
+  divs.sort(function (a, b) {
+    return a.own !== b.own ? (a.own ? -1 : 1) : b.ha - a.ha;
+  });
+  const out = [],
+    seen = {};
+  const add = function (title, divisions, list) {
+    const c = tpFill_(list, amFill, pmMax);
+    if (!c.picks.length) return;
+    const sig = c.picks
+      .map(function (p) {
+        return p.field_id + ':' + p.am_ha + ':' + p.pm_ha;
+      })
+      .sort()
+      .join('|');
+    if (seen[sig]) return;
+    seen[sig] = true;
+    c.title = title;
+    c.divisions = divisions;
+    out.push(c);
+  };
+  divs.forEach(function (d) {
+    if (out.length < TP_MAX_COMBOS) add(d.list[0].division + (d.own ? ' (your division)' : ''), [d.list[0].division], d.list);
+  });
+  if (out.length < TP_MAX_COMBOS && divs.length > 1) add('Whole estate', ['All divisions'], avail);
+  return out.slice(0, TP_MAX_COMBOS).map(function (c, i) {
+    c.no = i + 1;
+    return c;
+  });
+}
+
+/** The default plan's blocks tomorrow (not the SD's own), each with the day it would move to: the same weekday of the next week, when that is still inside the month. */
+function tpDefaultBlocks_(month, today, tomorrow, rows) {
+  const idx = fieldIndex_();
+  return stampStates_(month, today, rows)
+    .filter(function (s) {
+      return s.date === tomorrow && !tpSdStamp_(s);
+    })
+    .map(function (s) {
+      const f = idx[s.field_id],
+        next = addDays_(s.date, 7);
+      return {
+        stamp_id: s.stamp_id,
+        field_id: s.field_id,
+        label: f ? fieldLabel_(f) : '?',
+        division: f ? f.division : '',
+        ha: s.ha,
+        half: s.half,
+        state: s.state,
+        done_ha: s.done_ha,
+        next_date: monthKey_(next) === month ? next : ''
+      };
+    });
+}
+
+/** Tomorrow's view for the SD: the available fields by division (the SD's own first), the fields that can still be added by force, the combinations, the SD's saved plan, the default plan's blocks. */
+function api_tomorrowPlan(token) {
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.tomorrow']);
+    const today = todayStr_(),
+      params = getParams_(today);
+    const t = tpFields_(today, params);
+    ensureMonth_(t.month, today);
+    const rows = dbAll_(SHEETS.STAMPS);
+    const own = userDivisions_(c.user) || [];
+    const amFill = Number(params.foliar_morning_fill_ha) || 4,
+      pmMax = Number(params.foliar_block_max_ha) || 5;
+    const divSeen = {},
+      divisions = [];
+    t.fields.forEach(function (f) {
+      if (!divSeen[f.division_id]) {
+        divSeen[f.division_id] = { division_id: f.division_id, name: f.division, abbr: divAbbr_(f.division), seq: f.division_seq, own: own.indexOf(f.division_id) >= 0, fields: [], available_ha: 0 };
+        divisions.push(divSeen[f.division_id]);
+      }
+      const d = divSeen[f.division_id];
+      if (f.available_ha > 0) {
+        d.fields.push(f);
+        d.available_ha = round_(d.available_ha + f.available_ha, 2);
+      }
+    });
+    divisions.sort(function (a, b) {
+      return a.own !== b.own ? (a.own ? -1 : 1) : a.seq - b.seq;
+    });
+    const mine = stampsOfMonth_(t.month, rows).filter(function (s) {
+      return s.date === t.tomorrow && tpSdStamp_(s);
+    });
+    const picks = {};
+    mine.forEach(function (s) {
+      const p = picks[s.field_id] || (picks[s.field_id] = { field_id: s.field_id, am_ha: 0, pm_ha: 0, forced: false });
+      p[s.half === 'AM' ? 'am_ha' : 'pm_ha'] = round_(p[s.half === 'AM' ? 'am_ha' : 'pm_ha'] + s.ha, 3);
+      if (/:F$/.test(s.template_id)) p.forced = true;
+    });
+    const defaults = tpDefaultBlocks_(t.month, today, t.tomorrow, rows);
+    const load = { AM: 0, PM: 0 };
+    defaults.forEach(function (b) {
+      load[b.half] = round_(load[b.half] + b.ha, 3);
+    });
+    return {
+      today: today,
+      tomorrow: t.tomorrow,
+      month: t.month,
+      window_from: t.from,
+      window_days: t.window_days,
+      limits: { am_fill: amFill, block_max: pmMax, day_max: Number(params.foliar_day_max_ha) || 9 },
+      divisions: divisions,
+      all_fields: t.fields.map(function (f) {
+        return {
+          field_id: f.field_id,
+          label: f.label,
+          division: f.division,
+          drone_ha: f.drone_ha,
+          left_ha: f.left_ha,
+          available_ha: f.available_ha,
+          not_available: f.not_available,
+          sprayed_ha: f.sprayed_ha
+        };
+      }),
+      combos: tpCombos_(t.fields, own, amFill, pmMax),
+      plan: Object.keys(picks).map(function (k) {
+        return picks[k];
+      }),
+      default_blocks: defaults,
+      default_load: load
+    };
+  });
+}
+
+/** Save the SD's plan for tomorrow: picks = [{field_id, am_ha, pm_ha, forced}]. Replaces the SD's earlier plan for tomorrow. An empty list clears it. */
+function api_saveTomorrowPlan(token, p) {
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.tomorrow']);
+    p = p || {};
+    const picksIn = Array.isArray(p.picks) ? p.picks : [];
+    if (picksIn.length > 200) fail_('Too many fields.', 'VALIDATION');
+    const today = todayStr_(),
+      params = getParams_(today);
+    return withLock_(function () {
+      const t = tpFields_(today, params);
+      ensureMonth_(t.month, today);
+      const byId = {};
+      t.fields.forEach(function (f) {
+        byId[f.field_id] = f;
+      });
+      const clean = {},
+        order = [];
+      picksIn.forEach(function (x, i) {
+        const f = byId[String((x || {}).field_id || '')];
+        if (!f) fail_('Row ' + (i + 1) + ': this is not a drone field that can be planned.', 'VALIDATION');
+        const am = round_(cleanNum_(x.am_ha === '' || x.am_ha === undefined ? 0 : x.am_ha, f.label + ' morning ha', { min: 0, max: 1000 }), 3),
+          pm = round_(cleanNum_(x.pm_ha === '' || x.pm_ha === undefined ? 0 : x.pm_ha, f.label + ' evening ha', { min: 0, max: 1000 }), 3);
+        if (am + pm < TP_TOL) fail_(f.label + ': enter the hectares.', 'VALIDATION');
+        if (am + pm > f.drone_ha + TP_TOL) fail_(f.label + ': ' + round_(am + pm, 2) + ' ha is more than its drone area (' + f.drone_ha + ' ha).', 'VALIDATION');
+        const forced = x.forced === true || x.forced === 'true';
+        if (!forced && am + pm > f.available_ha + TP_TOL)
+          fail_(f.label + ': only ' + f.available_ha + ' ha are available for tomorrow. Add it as a forced field to plan more.', 'VALIDATION');
+        if (!clean[f.field_id]) order.push(f.field_id);
+        clean[f.field_id] = { f: f, am: am, pm: pm, forced: forced };
+      });
+      const rows = dbAll_(SHEETS.STAMPS);
+      const others = stampsOfMonth_(t.month, rows).filter(function (s) {
+        return s.date === t.tomorrow && !tpSdStamp_(s);
+      });
+      const load = { AM: 0, PM: 0 };
+      others.forEach(function (s) {
+        load[s.half] += Number(s.ha) || 0;
+      });
+      order.forEach(function (id) {
+        load.AM += clean[id].am;
+        load.PM += clean[id].pm;
+      });
+      const blockMax = Number(params.foliar_block_max_ha) || 5,
+        dayMax = Number(params.foliar_day_max_ha) || 9;
+      if (load.AM > blockMax + 1e-9) fail_('The morning would hold ' + round_(load.AM, 2) + ' ha (the default plan included); a block holds at most ' + blockMax + ' ha.', 'VALIDATION');
+      if (load.PM > blockMax + 1e-9) fail_('The evening would hold ' + round_(load.PM, 2) + ' ha (the default plan included); a block holds at most ' + blockMax + ' ha.', 'VALIDATION');
+      if (load.AM + load.PM > dayMax + 1e-9) fail_('The day would hold ' + round_(load.AM + load.PM, 2) + ' ha; the drones can spray at most ' + dayMax + ' ha in a day.', 'VALIDATION');
+      const now = nowIso_();
+      let voided = 0;
+      rows.forEach(function (s) {
+        if (s.status === 'Active' && s.date === t.tomorrow && tpSdStamp_(s)) {
+          dbUpdate_(SHEETS.STAMPS, s._row, { status: 'Voided', moved_by: c.user.username, moved_at: now });
+          voided++;
+        }
+      });
+      const add = [];
+      order.forEach(function (id) {
+        const x = clean[id];
+        [
+          ['AM', x.am],
+          ['PM', x.pm]
+        ].forEach(function (h) {
+          if (h[1] < TP_TOL) return;
+          add.push({
+            stamp_id: newId_('STM'),
+            month: t.month,
+            field_id: id,
+            part: 'Drone',
+            ha: h[1],
+            date: t.tomorrow,
+            half: h[0],
+            orig_date: t.tomorrow,
+            orig_half: h[0],
+            template_id: 'SD:' + t.tomorrow + (x.forced ? ':F' : ''),
+            status: 'Active',
+            moved_by: c.user.username,
+            moved_at: now,
+            created_at: now
+          });
+        });
+      });
+      if (add.length) dbAppend_(SHEETS.STAMPS, add);
+      audit_(c.user.username, 'FOLIAR_TOMORROW_SAVE', 'foliar_stamp', t.tomorrow, {
+        fields: order.length,
+        am_ha: round_(order.reduce(function (n, id) { return n + clean[id].am; }, 0), 2),
+        pm_ha: round_(order.reduce(function (n, id) { return n + clean[id].pm; }, 0), 2),
+        replaced: voided
+      });
+      return { saved: add.length, fields: order.length, tomorrow: t.tomorrow };
     });
   });
 }
