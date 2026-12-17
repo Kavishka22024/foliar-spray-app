@@ -7008,30 +7008,76 @@ td .rt-sees {
   font-size: 0.82rem;
 }
 
-/* ---- Tomorrow's drone spray (SD) ---- */
-.tp{display:grid;gap:16px;max-width:980px}
-.tp-head{display:grid;gap:2px}
-.tp-bar{display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 14px;border:1px solid var(--line,#d8ded9);border-radius:12px;background:var(--surface,#fff)}
-.tp-n.over{color:#b42318;font-weight:600}
-.tp-n small{opacity:.7}
+/* ---- Tomorrow's foliar spray (SD) ---- */
+.tp{display:grid;gap:16px;max-width:980px;padding-bottom:84px}
+.tp-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.tp-top{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+@media (max-width:700px){.tp-top{grid-template-columns:1fr}}
+.tp-bx{border:2px dashed var(--line-strong,#cbd6cf);border-radius:14px;padding:10px 12px;display:grid;gap:8px;align-content:start;background:var(--surface-2,#f7f9f8)}
+.tp-bx.drone{border-color:var(--drone-solid,#1a6aa6)}
+.tp-bx.manual{border-color:var(--manual-solid,#b4611a)}
+.tp-bx-h{display:flex;align-items:center;gap:6px;font-weight:700}
+.tp-bx.drone .tp-bx-h{color:var(--drone-solid,#1a6aa6)}
+.tp-bx.manual .tp-bx-h{color:var(--manual-solid,#b4611a)}
+.tp-subs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tp-subs.one{grid-template-columns:1fr}
+.tp-sub{border:1px dashed var(--line-strong,#cbd6cf);border-radius:10px;padding:8px;background:var(--surface,#fff);min-height:84px;display:grid;gap:6px;align-content:start}
+.tp-sub-h{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600}
+.tp-sub-h small.over{color:#b42318}
+.tp-cap{height:5px;border-radius:3px;background:var(--line,#e1e8e3);overflow:hidden}
+.tp-cap i{display:block;height:100%;background:var(--drone-solid,#1a6aa6)}
+.tp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tp-chip{display:inline-flex;gap:6px;align-items:center;padding:3px 9px;border-radius:999px;border:0;font:inherit;font-size:.82rem;cursor:pointer;color:#fff}
+.tp-chip.drone{background:var(--drone-solid,#1a6aa6)}
+.tp-chip.manual{background:var(--manual-solid,#b4611a)}
+.tp-chip.done{background:var(--surface-2,#f1f4f2);color:var(--muted,#5a6b60);cursor:default;border:1px solid var(--line,#e1e8e3)}
+.tp-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .tp-sec{display:grid;gap:10px}
 .tp-sec h3{margin:0;font-size:1rem}
-.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.tp-card{display:grid;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--line,#d8ded9);border-radius:12px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit}
-.tp-card:hover{border-color:var(--drone-solid,#2f7d5b)}
-.tp-card.on{border-color:var(--drone-solid,#2f7d5b);background:var(--drone-soft,#e8f4ee)}
-.tp-code{font-weight:700;font-size:1.05rem}
-.tp-code small{font-weight:400;opacity:.7}
-.tp-avail b{color:var(--drone-solid,#2f7d5b)}
-.tp-why{font-size:.82rem;opacity:.8}
-.tp-tag{font-size:.82rem;font-weight:600;color:var(--drone-solid,#2f7d5b)}
-.tp-combo{display:grid;gap:4px;padding:10px 14px;border:1px solid var(--line,#d8ded9);border-radius:12px;background:var(--surface,#fff)}
-.tp-combo-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
-.tp-combo .btn{justify-self:start;margin-top:4px}
-.tp-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;border:1px solid var(--line,#d8ded9);border-radius:10px;background:var(--surface,#fff)}
-.tp-row .btn{margin-left:auto}
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tp-card{display:grid;gap:7px;text-align:left;padding:10px 12px;border:1px solid var(--line,#e1e8e3);border-radius:12px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit}
+.tp-card:hover,.tp-card.on{border-color:var(--drone-solid,#1a6aa6)}
+.tp-card.on{box-shadow:0 0 0 2px rgba(26,106,166,.18)}
+.tp-ct{display:flex;justify-content:space-between;align-items:baseline}
+.tp-ct small{opacity:.65;font-size:.74rem}
+.tp-row2{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px}
+.tp-row2 em{font-style:normal;font-size:.7rem;opacity:.65}
+.tpb{display:flex;gap:2px;height:10px}
+.tpb-seg{position:relative;border-radius:3px;overflow:hidden;background:var(--line,#e1e8e3)}
+.tpb-seg .fill{position:absolute;left:0;top:0;bottom:0}
+.tpb-seg.drone .fill{background:var(--drone-solid,#1a6aa6)}
+.tpb-seg.manual .fill{background:var(--manual-solid,#b4611a)}
+.tpb-seg .plan{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.35) 0 3px,transparent 3px 6px)}
 .tp-force-list{display:grid;gap:6px;max-height:50vh;overflow:auto}
-.tp-force-row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:8px 12px;border:1px solid var(--line,#d8ded9);border-radius:10px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit;text-align:left}
+.tp-force-row{display:grid;gap:6px;padding:8px 12px;border:1px solid var(--line,#e1e8e3);border-radius:10px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit;text-align:left}
+.pk-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.pk{display:grid;gap:8px;align-content:start}
+.pk.off{opacity:.45;pointer-events:none}
+.pk-t{font-weight:700}
+.pk.drone .pk-t{color:var(--drone-solid,#1a6aa6)}
+.pk.manual .pk-t{color:var(--manual-solid,#b4611a)}
+.pk-ha{font-size:1.5rem}
+.pk-bar{position:relative;height:26px;border-radius:8px;background:var(--line,#e1e8e3);overflow:hidden}
+.pk-bar .fill{position:absolute;left:0;top:0;bottom:0}
+.pk.drone .pk-bar .fill{background:var(--drone-solid,#1a6aa6)}
+.pk.manual .pk-bar .fill{background:var(--manual-solid,#b4611a)}
+.pk-bar input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pk-sub{display:flex;justify-content:space-between;font-size:.72rem;opacity:.65}
+.pk-btns,.pk-seg{display:flex;gap:6px}
+.pk-seg .btn.on{background:var(--drone-solid,#1a6aa6);color:#fff}
+.tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;background:var(--drone-solid,#1a6aa6);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
+.tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:24px;padding:1px 5px;border-radius:12px;background:var(--manual-solid,#b4611a);font-size:.72rem;text-align:center}
+.tp-panel{position:fixed;left:8px;right:8px;top:60px;z-index:59;max-width:760px;margin:0 auto;padding:12px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px;max-height:80vh;overflow:auto}
+.dn-key{display:flex;gap:12px;font-size:.75rem}
+.dn-key .drone{color:var(--drone-solid,#1a6aa6)}
+.dn-key .manual{color:var(--manual-solid,#b4611a)}
+.dn-row{display:grid;grid-template-columns:110px 1fr 1fr;gap:10px;align-items:center;font-size:.85rem}
+.dn-bar{position:relative;height:14px;border-radius:7px;background:var(--line,#e1e8e3);overflow:hidden}
+.dn-bar i{position:absolute;left:0;top:0;bottom:0}
+.dn-bar.drone i{background:var(--drone-solid,#1a6aa6)}
+.dn-bar.manual i{background:var(--manual-solid,#b4611a)}
+.dn-bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:.68rem;font-weight:700;mix-blend-mode:difference;color:#fff}
+.st-mv.auto{display:inline-flex;align-items:center;gap:2px;color:#b54708}.st-mv.auto b{font-size:.6rem;text-transform:uppercase}
 </style>
 
 </head>
@@ -7159,6 +7205,7 @@ const ICONS = {
   clock: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 6v6l4 2'],
   home: ['M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 22V12h6v10'],
   check: ['M20 6L9 17l-5-5'],
+  binoculars: ['M7 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M17 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M3 17V8l2-4h3l1 4v5', 'M21 17V8l-2-4h-3l-1 4v5', 'M10 15h4'],
   x: ['M18 6L6 18', 'M6 6l12 12'],
   left: ['M15 18l-6-6 6-6'],
   right: ['M9 18l6-6-6-6'],
@@ -17917,7 +17964,7 @@ function foliarCalendarCard() {
 
   /** The mark of a moved stamp: a plain icon outside editing; while editing, a button row that puts the stamp back where the plan first had it (also when that day has passed: it is then delayed again). */
   function movedMark(s) {
-    return h('span', { class: 'st-mv', 'aria-label': 'moved' }, icon('refresh'));
+    return h('span', { class: 'st-mv' + (s.auto ? ' auto' : ''), 'aria-label': s.auto ? 'moved automatically' : 'moved' }, icon('refresh'), s.auto ? h('b', null, 'auto') : null);
   }
   function putBackRow(s) {
     const where = shortDate(s.orig_date) + ' ' + (s.orig_half === 'AM' ? 'morning' : 'evening');
@@ -17972,7 +18019,7 @@ function foliarCalendarCard() {
           ' ha). ' +
           FC_STATE_TEXT[s.state] +
           (s.done_ha ? ', ' + s.done_ha + ' ha sprayed' + (s.done_on ? ' (' + shortDate(s.done_on) + ')' : '') : '') +
-          (s.moved ? '. Moved from ' + shortDate(s.orig_date) + ' ' + s.orig_half + '.' : '')
+          (s.moved ? '. Moved from ' + shortDate(s.orig_date) + ' ' + s.orig_half + (s.auto ? ' automatically, because the SD planned other fields on that day' : '') + '.' : '')
       },
       h(
         'div',
@@ -19154,7 +19201,7 @@ function pilotHome(root) {
     sd
       ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
       : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
-    { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's drone spray", sub: 'Fields ready to spray, morning and evening plan', show: has('foliar.tomorrow'), key: 'tomorrow' },
+    { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's foliar spray", sub: 'Plan the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
     { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
     { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
     { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: true, key: 'fields' }
@@ -19743,198 +19790,80 @@ VIEWS['division.home'] = function (root) {
 </script>
 
 <script>
-// ================================================================ TOMORROW'S DRONE SPRAY (task foliar.tomorrow)
-// The SD sees the drone fields (or the plucked part of a field) that can be sprayed tomorrow: plucked today or in the 2 days before and not yet sprayed this month, division by division
-// (the SD's own division first), each card saying WHY it is available and how many ha. Tap a card, choose Morning or Evening (a field above the morning's 4 ha goes on into the
-// evening; the evening never takes more than its 5 ha). Suggested combinations fill the blocks from one division first. A field that is not available can be added by force.
-// Saved as blocks of tomorrow on the foliar calendar (api_saveTomorrowPlan). The blocks of the default plan on tomorrow are listed with a button that moves them to next week.
+// ================================================================ TOMORROW'S FOLIAR SPRAY (task foliar.tomorrow)
+// Two boxes at the top (Drone: morning + evening, Manual) fill up as the SD picks fields. Below them the candidate fields, division by division: plucked in the last 3 days and not
+// completely sprayed this month. A field card shows two bars (plucked, sprayed), split into a drone and a manual part for a mixed field. Tap a card to choose how many ha of each part
+// to spray tomorrow (drone: morning or evening). The round bubble keeps the selection in view while scrolling. Submit = api_saveTomorrowPlan (overrides the default plan).
 VIEWS['foliar.tomorrow'] = function (root) {
   const box = h('div', { class: 'tp', 'data-role': 'tomorrow' });
-  root.appendChild(pageHead("Tomorrow's drone spray", 'Drone fields ready to spray tomorrow, with the reason each one is available, and the morning and evening plan.'));
+  root.appendChild(pageHead("Tomorrow's foliar spray", null));
   root.appendChild(box);
   box.appendChild(skeleton(4));
   let data = null,
-    sel = {}, // field_id -> {am, pm, forced, label}
-    dirty = false;
+    sel = {}, // field_id -> {am, pm, man, forced}
+    dirty = false,
+    panel = null,
+    bubble = null;
 
   const r = function (v) {
     return Math.round((Number(v) || 0) * 1000) / 1000;
   };
-  const ha = function (v) {
-    return numf(v, 2) + ' ha';
+  const ha1 = function (v) {
+    return numf(v, 1);
   };
-  const selTotals = function (skip) {
-    let am = 0,
-      pm = 0;
-    Object.keys(sel).forEach(function (id) {
-      if (id === skip) return;
-      am += sel[id].am;
-      pm += sel[id].pm;
-    });
-    return { am: r(am), pm: r(pm) };
-  };
-  const rooms = function (skip) {
-    const t = selTotals(skip),
-      dl = data.default_load,
-      L = data.limits;
-    const amUsed = t.am + (dl.AM || 0),
-      pmUsed = t.pm + (dl.PM || 0);
-    return {
-      am: Math.max(0, r(Math.min(L.am_fill - amUsed, L.block_max - amUsed, L.day_max - amUsed - pmUsed))),
-      pm: Math.max(0, r(Math.min(L.block_max - pmUsed, L.day_max - amUsed - pmUsed)))
-    };
-  };
-  const fieldInfo = function (id) {
-    let f = null;
-    data.divisions.forEach(function (d) {
-      d.fields.forEach(function (x) {
-        if (x.field_id === id) f = x;
-      });
-    });
-    return f;
-  };
-  const labelOf = function (id) {
-    const f = fieldInfo(id) || data.all_fields.filter(function (x) {
+  const find = function (id) {
+    return data.all_fields.filter(function (x) {
       return x.field_id === id;
     })[0];
-    return f ? f.label : id;
+  };
+  const totals = function (skip) {
+    const t = { am: 0, pm: 0, man: 0 };
+    Object.keys(sel).forEach(function (id) {
+      if (id === skip) return;
+      t.am += sel[id].am;
+      t.pm += sel[id].pm;
+      t.man += sel[id].man;
+    });
+    return { am: r(t.am), pm: r(t.pm), man: r(t.man) };
+  };
+  const rooms = function (skip) {
+    const t = totals(skip),
+      L = data.limits,
+      dayLeft = L.day_max - t.am - t.pm;
+    return { am: Math.max(0, r(Math.min(L.am_fill, L.block_max - t.am, dayLeft))), pm: Math.max(0, r(Math.min(L.block_max - t.pm, dayLeft))) };
+  };
+  const whenText = function (d) {
+    const n = Math.round((Date.parse(data.today + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
   };
 
-  /** Put x ha of a field in the plan, starting with the morning: the morning takes what its room allows, the rest goes to the evening. half = 'AM' or 'PM' is the block the person chose. */
-  function place(id, x, half, forced) {
-    const rm = rooms(id);
-    let am = 0,
-      pm = 0;
-    if (half === 'AM') {
-      am = Math.min(x, rm.am);
-      pm = r(x - am);
-    } else pm = x;
-    if (pm > rm.pm + 1e-9) {
-      toast(
-        half === 'AM'
-          ? 'Not possible: ' + ha(x) + ' would put ' + ha(pm) + ' in the evening, and only ' + ha(rm.pm) + ' fit there (the evening holds at most ' + data.limits.block_max + ' ha, the default plan included).'
-          : 'Not possible: only ' + ha(rm.pm) + ' still fit in the evening (it holds at most ' + data.limits.block_max + ' ha, the default plan included).',
-        true
+  // ---- the bars
+  /** A bar of a field: one segment per part (width by ha), filled by `val(part)` ha; `plan(part)` ha more are striped (what tomorrow's plan adds). */
+  function bar(f, val, plan) {
+    const parts = Object.keys(f.parts),
+      b = h('div', { class: 'tpb' });
+    parts.forEach(function (pn) {
+      const p = f.parts[pn],
+        w = parts.length > 1 ? (p.ha / f.area_ha) * 100 : 100,
+        v = Math.min(p.ha, val(p, pn)),
+        pl = plan ? Math.min(p.ha - v, plan(pn)) : 0;
+      b.appendChild(
+        h(
+          'span',
+          { class: 'tpb-seg ' + pn.toLowerCase(), style: 'flex:' + w + ' 0 0', title: pn + ': ' + ha1(v) + ' of ' + ha1(p.ha) + ' ha' },
+          h('i', { class: 'fill', style: 'width:' + (p.ha ? (v / p.ha) * 100 : 0) + '%' }),
+          pl > 0 ? h('i', { class: 'plan', style: 'left:' + (p.ha ? (v / p.ha) * 100 : 0) + '%;width:' + (p.ha ? (pl / p.ha) * 100 : 0) + '%' }) : null
+        )
       );
-      return false;
-    }
-    sel[id] = { am: r(am), pm: r(pm), forced: !!forced };
-    dirty = true;
-    return true;
+    });
+    return b;
   }
-
-  /** The window asking Morning or Evening (and how many ha). f = {label, max, forced, id}. */
-  function ask(f) {
-    const cur = sel[f.id];
-    const input = h('input', { type: 'number', step: '0.05', min: '0.05', max: String(f.max), value: String(cur ? r(cur.am + cur.pm) : f.start), 'aria-label': 'Hectares', 'data-role': 'tp-ha' });
-    const rm = rooms(f.id);
-    const body = h(
-      'div',
-      { class: 'stack' },
-      h('div', null, h('b', null, f.label), ' ', f.forced ? h('span', { class: 'tag warn' }, 'added by force') : null),
-      f.note ? h('div', { class: 'muted small' }, f.note) : null,
-      h('label', { class: 'f' }, h('span', null, 'Hectares to spray tomorrow'), input),
-      h(
-        'div',
-        { class: 'muted small' },
-        'Room left tomorrow: morning ' + ha(rm.am) + ' (planned up to ' + data.limits.am_fill + ' ha), evening ' + ha(rm.pm) + '. A field bigger than the morning room goes on into the evening.'
-      )
-    );
-    const go = function (half) {
-      return function (mm) {
-        const x = r(input.value);
-        if (!(x >= 0.05)) return toast('Enter the hectares.', true);
-        if (x > f.max + 1e-9) return toast('At most ' + ha(f.max) + ' for this field.', true);
-        if (place(f.id, x, half, f.forced)) {
-          mm.close();
-          draw();
-        }
-      };
+  function planOf(id) {
+    const s = sel[id];
+    return function (pn) {
+      return s ? (pn === 'Drone' ? s.am + s.pm : s.man) : 0;
     };
-    const buttons = [
-      { label: 'Cancel', onclick: function (mm) { mm.close(); } },
-      { label: 'Evening', onclick: go('PM') },
-      { label: 'Morning', kind: 'primary', onclick: go('AM') }
-    ];
-    if (cur)
-      buttons.unshift({
-        label: 'Remove',
-        kind: 'danger',
-        onclick: function (mm) {
-          delete sel[f.id];
-          dirty = true;
-          mm.close();
-          draw();
-        }
-      });
-    modal('Morning or evening?', body, buttons);
   }
-
-  function whyText(f) {
-    const lines = [];
-    if (f.plucked.length)
-      lines.push('Plucked ' + f.plucked.map(function (p) { return ha(p.ha) + ' on ' + agoText(p.date); }).join(', ') + '.');
-    if (f.sprayed_ha > 0) lines.push(ha(f.sprayed_ha) + ' of ' + ha(f.drone_ha) + ' already sprayed this month (' + f.sprayed.map(function (s) { return shortDate(s.date); }).join(', ') + '), so only the rest is available.');
-    else lines.push('Not sprayed yet this month.');
-    if (f.plucked_ha < f.drone_ha - 0.05 && f.plucked.length) lines.push('Only the plucked part (' + ha(f.plucked_ha) + ' of ' + ha(f.drone_ha) + ') is available.');
-    return lines;
-  }
-
-  function summary() {
-    const t = selTotals(),
-      dl = data.default_load,
-      L = data.limits;
-    const line = function (name, v, defv, cap) {
-      const tot = r(v + defv);
-      return h('span', { class: 'tp-n' + (tot > cap + 1e-9 ? ' over' : '') }, h('b', null, name + ' '), numf(tot, 1), ' of ' + cap + ' ha', defv > 0 ? h('small', null, ' (default plan ' + numf(defv, 1) + ')') : null);
-    };
-    return h(
-      'div',
-      { class: 'tp-bar', 'data-role': 'tp-totals' },
-      line('Morning', t.am, dl.AM || 0, L.block_max),
-      line('Evening', t.pm, dl.PM || 0, L.block_max),
-      h('span', { class: 'tp-n' }, h('b', null, 'Day '), numf(r(t.am + t.pm + (dl.AM || 0) + (dl.PM || 0)), 1), ' of ' + L.day_max + ' ha')
-    );
-  }
-
-  function comboCard(c) {
-    const parts = function (key) {
-      return c.picks
-        .filter(function (p) {
-          return p[key] > 0;
-        })
-        .map(function (p) {
-          return p.label + ' ' + numf(p[key], 1);
-        })
-        .join(', ');
-    };
-    return h(
-      'div',
-      { class: 'tp-combo', 'data-combo': String(c.no) },
-      h('div', { class: 'tp-combo-h' }, h('b', null, 'Combination ' + c.no), h('span', { class: 'muted small' }, c.title + ' - ' + numf(c.total_ha, 1) + ' ha')),
-      h('div', { class: 'small' }, h('b', null, 'Morning ' + numf(c.am_ha, 1) + ' ha: '), parts('am_ha') || 'none'),
-      h('div', { class: 'small' }, h('b', null, 'Evening ' + numf(c.pm_ha, 1) + ' ha: '), parts('pm_ha') || 'none'),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn small',
-          'data-role': 'use-combo',
-          onclick: function () {
-            sel = {};
-            c.picks.forEach(function (p) {
-              sel[p.field_id] = { am: p.am_ha, pm: p.pm_ha, forced: false };
-            });
-            dirty = true;
-            draw();
-          }
-        },
-        icon('check'),
-        'Use this plan'
-      )
-    );
-  }
-
   function fieldCard(f) {
     const s = sel[f.field_id];
     return h(
@@ -19945,202 +19874,260 @@ VIEWS['foliar.tomorrow'] = function (root) {
         'data-code': f.code,
         'data-field': f.field_id,
         onclick: function () {
-          ask({ id: f.field_id, label: f.label, max: f.available_ha, start: f.available_ha, forced: false, note: null });
+          ask(f, false);
         }
       },
-      h('span', { class: 'tp-code' }, f.code, f.mixed ? h('small', null, ' drone part') : null),
-      h('span', { class: 'tp-avail' }, h('b', null, numf(f.available_ha, 2) + ' ha'), ' available of ' + numf(f.drone_ha, 2) + ' ha drone'),
-      whyText(f).map(function (x) {
-        return h('span', { class: 'tp-why' }, x);
-      }),
-      s ? h('span', { class: 'tp-tag' }, 'Tomorrow: ' + (s.am ? 'morning ' + numf(s.am, 2) + ' ha' : '') + (s.am && s.pm ? ' + ' : '') + (s.pm ? 'evening ' + numf(s.pm, 2) + ' ha' : '')) : null
+      h('span', { class: 'tp-ct' }, h('b', null, f.code), h('small', null, f.last_plucked ? 'plucked ' + whenText(f.last_plucked) : '')),
+      h('span', { class: 'tp-row2' }, h('em', null, 'Plucked'), bar(f, function (p) { return p.plucked_ha; })),
+      h('span', { class: 'tp-row2' }, h('em', null, 'Sprayed'), bar(f, function (p) { return p.sprayed_ha; }, planOf(f.field_id)))
     );
   }
 
-  function forceWindow() {
-    let q = '';
-    const list = h('div', { class: 'tp-force-list' });
-    const finder = h('input', { type: 'search', placeholder: 'Search a field', 'aria-label': 'Search a field' });
+  // ---- the window to choose the ha
+  /** One column of the window: a bar to tap or drag, its ha, a 100% button. Returns {el, get()}. */
+  function picker(pn, p, max, start, extra) {
+    let val = Math.min(start, max);
+    const out = h('b', { class: 'pk-ha' }),
+      fill = h('i', { class: 'fill' }),
+      input = h('input', { type: 'range', min: '0', max: String(max), step: '0.05', value: String(val), 'aria-label': pn + ' hectares', 'data-role': 'pk-' + pn.toLowerCase() });
     const paint = function () {
-      clear(list);
-      const t = q.trim().toLowerCase();
-      const shown = data.all_fields.filter(function (f) {
-        return !sel[f.field_id] && (!t || (f.label + ' ' + f.division).toLowerCase().indexOf(t) >= 0);
-      });
-      if (!shown.length) list.appendChild(h('div', { class: 'muted small' }, 'No field matches.'));
-      shown.slice(0, 80).forEach(function (f) {
-        list.appendChild(
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'tp-force-row',
-              'data-field': f.field_id,
-              onclick: function () {
-                mm.close();
-                const why = f.not_available.length ? 'Not available: ' + f.not_available.join('; ') + '.' : 'It is available (' + numf(f.available_ha, 2) + ' ha).';
-                ask({ id: f.field_id, label: f.label, max: f.drone_ha, start: f.left_ha > 0.05 ? f.left_ha : f.drone_ha, forced: true, note: why });
-              }
-            },
-            h('b', null, f.label),
-            h('span', { class: 'muted small' }, numf(f.drone_ha, 2) + ' ha drone' + (f.available_ha > 0 ? ', ' + numf(f.available_ha, 2) + ' ha available' : ' - ' + (f.not_available[0] || '')))
-          )
-        );
-      });
+      out.textContent = numf(val, 2) + ' ha';
+      fill.style.width = (max > 0 ? (val / max) * 100 : 0) + '%';
     };
-    finder.addEventListener('input', function () {
-      q = finder.value;
+    input.addEventListener('input', function () {
+      val = r(input.value);
       paint();
     });
-    const mm = modal(
-      'Add a field by force',
-      h('div', { class: 'stack' }, h('div', { class: 'muted small' }, 'Any drone field. The card will say why it was not available.'), finder, list),
-      [{ label: 'Close', onclick: function (m) { m.close(); } }],
-      { wide: true }
+    const set = function (v) {
+      val = r(Math.min(max, Math.max(0, v)));
+      input.value = String(val);
+      paint();
+    };
+    paint();
+    const el = h(
+      'div',
+      { class: 'pk ' + pn.toLowerCase() + (max <= 0 ? ' off' : '') },
+      h('div', { class: 'pk-t' }, pn),
+      out,
+      h('div', { class: 'pk-bar' }, fill, input),
+      h('div', { class: 'pk-sub' }, h('span', null, '0'), h('span', null, ha1(max) + ' ha')),
+      max > 0
+        ? h('div', { class: 'pk-btns' }, h('button', { type: 'button', class: 'btn small', onclick: function () { set(0); } }, '0'), h('button', { type: 'button', class: 'btn small', 'data-role': 'pk-full', onclick: function () { set(max); } }, '100%'))
+        : null,
+      extra || null
     );
+    return { el: el, get: function () { return val; } };
+  }
+  function ask(f, forced) {
+    const cur = sel[f.field_id];
+    const maxOf = function (pn) {
+      const p = f.parts[pn];
+      if (!p) return 0;
+      return forced ? (p.left_ha > TPTOL ? p.left_ha : p.ha) : p.available_ha;
+    };
+    let half = cur && cur.pm > 0 && !(cur.am > 0) ? 'PM' : 'AM';
+    const seg = h('div', { class: 'pk-seg', role: 'group' });
+    const segBtns = {};
+    [['AM', 'Morning'], ['PM', 'Evening']].forEach(function (x) {
+      segBtns[x[0]] = h('button', { type: 'button', class: 'btn small' + (half === x[0] ? ' on' : ''), 'data-half': x[0], onclick: function () { half = x[0]; Object.keys(segBtns).forEach(function (k) { segBtns[k].classList.toggle('on', k === half); }); } }, x[1]);
+      seg.appendChild(segBtns[x[0]]);
+    });
+    const cols = h('div', { class: 'pk-cols' });
+    const pk = {};
+    if (f.parts.Drone) {
+      pk.Drone = picker('Drone', f.parts.Drone, maxOf('Drone'), cur ? cur.am + cur.pm : 0, maxOf('Drone') > 0 ? seg : null);
+      cols.appendChild(pk.Drone.el);
+    }
+    if (f.parts.Manual) {
+      pk.Manual = picker('Manual', f.parts.Manual, maxOf('Manual'), cur ? cur.man : 0, null);
+      cols.appendChild(pk.Manual.el);
+    }
+    const body = h('div', { class: 'stack' }, forced ? h('span', { class: 'tag warn' }, 'added by force') : null, h('div', { class: 'tp-card pk-card' }, h('span', { class: 'tp-row2' }, h('em', null, 'Plucked'), bar(f, function (p) { return p.plucked_ha; })), h('span', { class: 'tp-row2' }, h('em', null, 'Sprayed'), bar(f, function (p) { return p.sprayed_ha; }))), cols);
+    const buttons = [
+      { label: 'Cancel', onclick: function (m) { m.close(); } },
+      {
+        label: 'OK',
+        kind: 'primary',
+        onclick: function (m) {
+          const dr = pk.Drone ? pk.Drone.get() : 0,
+            man = pk.Manual ? pk.Manual.get() : 0;
+          if (dr < TPTOL && man < TPTOL) {
+            delete sel[f.field_id];
+            dirty = true;
+            m.close();
+            return draw();
+          }
+          let am = 0,
+            pm = 0;
+          if (dr >= TPTOL) {
+            const rm = rooms(f.field_id);
+            if (half === 'AM') {
+              am = Math.min(dr, rm.am);
+              pm = r(dr - am);
+            } else pm = dr;
+            if (pm > rm.pm + 1e-9) return toast('Not possible: the evening has room for ' + ha1(rm.pm) + ' ha only (' + data.limits.block_max + ' ha at most).', true);
+          }
+          sel[f.field_id] = { am: r(am), pm: r(pm), man: r(man), forced: !!forced };
+          dirty = true;
+          m.close();
+          draw();
+        }
+      }
+    ];
+    if (cur) buttons.unshift({ label: 'Remove', kind: 'danger', left: true, onclick: function (m) { delete sel[f.field_id]; dirty = true; m.close(); draw(); } });
+    modal(f.label, body, buttons);
+  }
+  const TPTOL = 0.05;
+
+  // ---- the two boxes
+  function chip(id, ha, cls) {
+    const f = find(id);
+    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, f.code, h('b', null, ha1(ha)));
+  }
+  function sub(title, key, cap) {
+    const ids = Object.keys(sel).filter(function (id) {
+      return sel[id][key] > 0;
+    });
+    const tot = r(
+      ids.reduce(function (n, id) {
+        return n + sel[id][key];
+      }, 0)
+    );
+    return h(
+      'div',
+      { class: 'tp-sub', 'data-box': title.toLowerCase() },
+      h('div', { class: 'tp-sub-h' }, h('span', null, title), cap ? h('small', { class: tot > cap + 1e-9 ? 'over' : '' }, ha1(tot) + ' / ' + cap + ' ha') : h('small', null, ha1(tot) + ' ha')),
+      cap ? h('div', { class: 'tp-cap' }, h('i', { style: 'width:' + Math.min(100, (tot / cap) * 100) + '%' })) : null,
+      h('div', { class: 'tp-chips' }, ids.map(function (id) { return chip(id, sel[id][key], key === 'man' ? 'manual' : 'drone'); }))
+    );
+  }
+  function boxes() {
+    return h(
+      'div',
+      { class: 'tp-top', 'data-role': 'tp-top' },
+      h('div', { class: 'tp-bx drone' }, h('div', { class: 'tp-bx-h' }, icon('wind'), 'Drone'), h('div', { class: 'tp-subs' }, sub('Morning', 'am', data.limits.block_max), sub('Evening', 'pm', data.limits.block_max))),
+      h('div', { class: 'tp-bx manual' }, h('div', { class: 'tp-bx-h' }, icon('tractor'), 'Manual'), h('div', { class: 'tp-subs one' }, sub('Fields', 'man', 0)))
+    );
+  }
+  function actions() {
+    const n = Object.keys(sel).length;
+    return h(
+      'div',
+      { class: 'tp-actions' },
+      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-force', onclick: forceWindow }, icon('plus'), 'Add a field'),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn primary',
+          'data-role': 'tp-save',
+          onclick: function (ev) {
+            const btn = ev.currentTarget;
+            run(btn, function () {
+              return api('api_saveTomorrowPlan', {
+                picks: Object.keys(sel).map(function (id) {
+                  return { field_id: id, am_ha: sel[id].am, pm_ha: sel[id].pm, man_ha: sel[id].man, forced: !!sel[id].forced };
+                })
+              }).then(function (res) {
+                toast(res.moved ? 'Saved. ' + res.moved + ' default block' + (res.moved > 1 ? 's' : '') + ' moved to a later day.' : 'Saved.');
+                dirty = false;
+                closePanel();
+                return load();
+              });
+            });
+          }
+        },
+        icon('check'),
+        'Submit'
+      ),
+      dirty ? h('small', { class: 'muted' }, 'not submitted yet') : n ? h('small', { class: 'muted' }, 'submitted') : null
+    );
+  }
+
+  // ---- the bubble: the same boxes, on top of the page wherever you are
+  function closePanel() {
+    if (panel) panel.remove();
+    panel = null;
+  }
+  function paintBubble() {
+    const n = Object.keys(sel).length;
+    if (bubble) bubble.remove();
+    bubble = null;
+    if (!n || !document.body.contains(box)) return;
+    const t = totals();
+    bubble = h(
+      'button',
+      {
+        type: 'button',
+        class: 'tp-bubble',
+        'data-role': 'tp-bubble',
+        'aria-label': 'Show my selection',
+        onclick: function () {
+          if (panel) return closePanel();
+          panel = h('div', { class: 'tp-panel', 'data-role': 'tp-panel' }, boxes(), actions());
+          document.body.appendChild(panel);
+        }
+      },
+      icon('binoculars'),
+      h('b', null, ha1(t.am + t.pm + t.man))
+    );
+    document.body.appendChild(bubble);
+  }
+
+  // ---- adding any field by force
+  function forceWindow() {
+    const list = h('div', { class: 'tp-force-list' }),
+      finder = h('input', { type: 'search', placeholder: 'Field', 'aria-label': 'Search a field' });
+    const paint = function () {
+      clear(list);
+      const q = finder.value.trim().toLowerCase();
+      data.all_fields
+        .filter(function (f) {
+          return !sel[f.field_id] && (!q || f.label.toLowerCase().indexOf(q) >= 0);
+        })
+        .slice(0, 80)
+        .forEach(function (f) {
+          list.appendChild(
+            h('button', { type: 'button', class: 'tp-force-row', 'data-field': f.field_id, onclick: function () { mm.close(); ask(f, true); } }, h('b', null, f.label), bar(f, function (p) { return p.sprayed_ha; }))
+          );
+        });
+    };
+    finder.addEventListener('input', paint);
+    const mm = modal('Add a field', h('div', { class: 'stack' }, finder, list), [{ label: 'Close', onclick: function (m) { m.close(); } }], { wide: true });
     paint();
   }
 
-  function selectedList() {
-    const ids = Object.keys(sel);
-    const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-plan' }, h('h3', null, "Tomorrow's plan"));
-    if (!ids.length) wrap.appendChild(h('div', { class: 'muted small' }, 'No field chosen yet. Tap a field card, use a combination, or add a field by force.'));
-    ids.forEach(function (id) {
-      const s = sel[id];
-      wrap.appendChild(
-        h(
-          'div',
-          { class: 'tp-row', 'data-field': id },
-          h('b', null, labelOf(id)),
-          h('span', { class: 'small' }, (s.am ? 'Morning ' + numf(s.am, 2) + ' ha' : '') + (s.am && s.pm ? ', ' : '') + (s.pm ? 'Evening ' + numf(s.pm, 2) + ' ha' : '')),
-          s.forced ? h('span', { class: 'tag warn' }, 'added by force') : null,
-          s.am && s.pm ? h('span', { class: 'muted small' }, 'the rest of the field goes to the evening') : null,
-          h(
-            'button',
-            {
-              type: 'button',
-              class: 'btn small danger',
-              'aria-label': 'Remove ' + labelOf(id),
-              onclick: function () {
-                delete sel[id];
-                dirty = true;
-                draw();
-              }
-            },
-            icon('x')
-          )
-        )
-      );
-    });
-    wrap.appendChild(
-      h(
-        'div',
-        { class: 'row', style: 'gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px' },
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn primary',
-            'data-role': 'tp-save',
-            onclick: function (ev) {
-              const btn = ev.currentTarget;
-              run(btn, function () {
-                return api('api_saveTomorrowPlan', {
-                  picks: Object.keys(sel).map(function (id) {
-                    return { field_id: id, am_ha: sel[id].am, pm_ha: sel[id].pm, forced: !!sel[id].forced };
-                  })
-                }).then(function () {
-                  toast('Tomorrow\'s plan is saved on the foliar calendar.');
-                  dirty = false;
-                  return load();
-                });
-              });
-            }
-          },
-          icon('check'),
-          "Save tomorrow's plan"
-        ),
-        h('span', { class: 'muted small' }, dirty ? 'Not saved yet.' : ids.length ? 'Saved. The drone team sees it on tomorrow\'s sheet and the calendar.' : ''),
-        h('span', { class: 'muted small' }, 'The drone team can still spray the evening ha in the morning and enter it that way.')
-      )
-    );
-    return wrap;
+  // ---- completed so far
+  function doneBars(name, c) {
+    const pct = function (o) {
+      return o.ha > 0 ? Math.round((o.sprayed_ha / o.ha) * 100) : 0;
+    };
+    const one = function (cls, o) {
+      return h('div', { class: 'dn-bar ' + cls }, h('i', { style: 'width:' + Math.min(100, pct(o)) + '%' }), h('span', null, o.ha > 0 ? pct(o) + '%' : '-'));
+    };
+    return h('div', { class: 'dn-row' }, h('b', null, name), one('drone', c.drone), one('manual', c.manual));
   }
-
-  function defaultBlocks() {
-    const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-default' }, h('h3', null, 'Default plan for tomorrow'));
-    if (!data.default_blocks.length) {
-      wrap.appendChild(h('div', { class: 'muted small' }, 'The default plan has no block on tomorrow.'));
-      return wrap;
-    }
-    wrap.appendChild(h('div', { class: 'muted small' }, 'These blocks of the monthly plan are on tomorrow too. They count in the morning and evening limits. Move one to next week to make room; at the end of the month a block that cannot move stays on its day (and turns red if it is not sprayed).'));
-    data.default_blocks.forEach(function (b) {
-      wrap.appendChild(
-        h(
-          'div',
-          { class: 'tp-row', 'data-stamp': b.stamp_id },
-          h('b', null, b.label),
-          h('span', { class: 'small' }, (b.half === 'AM' ? 'Morning ' : 'Evening ') + numf(b.ha, 2) + ' ha'),
-          b.next_date
-            ? h(
-                'button',
-                {
-                  type: 'button',
-                  class: 'btn small',
-                  'data-role': 'move-next-week',
-                  onclick: function (ev) {
-                    run(ev.currentTarget, function () {
-                      return api('api_moveFoliarStamp', { stamp_id: b.stamp_id, date: b.next_date, half: b.half }).then(function () {
-                        toast('Moved to ' + shortDate(b.next_date) + '.');
-                        return load();
-                      });
-                    });
-                  }
-                },
-                'Move to next week (' + shortDate(b.next_date) + ')'
-              )
-            : h('span', { class: 'muted small' }, 'End of the month: it cannot move and stays on tomorrow.')
-        )
-      );
+  function completed() {
+    const c = data.completed;
+    const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-done' }, h('h3', null, 'Completed so far this month'));
+    wrap.appendChild(h('div', { class: 'dn-key' }, h('span', { class: 'drone' }, 'Drone'), h('span', { class: 'manual' }, 'Manual')));
+    wrap.appendChild(doneBars('Estate', c.estate));
+    c.divisions.forEach(function (d) {
+      wrap.appendChild(doneBars(d.name, d));
     });
-    const cal = hasTask('foliar.schedule') ? 'foliar.schedule' : hasTask('foliar.calendar') ? 'foliar.calendar' : '';
-    if (cal)
-      wrap.appendChild(
-        h('button', { type: 'button', class: 'btn small', style: 'margin-top:8px', onclick: function () { S.go(cal); } }, icon('calendar'), 'Open the foliar calendar to move more blocks')
-      );
+    if (c.fields.length)
+      wrap.appendChild(h('div', { class: 'tp-chips' }, c.fields.map(function (f) { return h('span', { class: 'tp-chip done', title: f.label }, f.label); })));
     return wrap;
   }
 
   function draw() {
     clear(box);
-    box.appendChild(
-      h(
-        'div',
-        { class: 'tp-head' },
-        h('div', null, h('b', null, 'Spray day: '), fullDate(data.tomorrow)),
-        h('div', { class: 'muted small' }, 'Available = plucked from ' + shortDate(data.window_from) + ' to today and not sprayed yet in ' + data.month + '.')
-      )
-    );
-    box.appendChild(summary());
-    if (data.combos.length) {
-      const cw = h('div', { class: 'tp-sec', 'data-role': 'tp-combos' }, h('h3', null, 'Suggested combinations'));
-      data.combos.forEach(function (c) {
-        cw.appendChild(comboCard(c));
-      });
-      box.appendChild(cw);
-    }
-    box.appendChild(selectedList());
-    box.appendChild(
-      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-force', onclick: forceWindow }, icon('plus'), 'Add a field by force')
-    );
-    const any = data.divisions.some(function (d) {
-      return d.fields.length;
-    });
-    if (!any) box.appendChild(emptyState('No drone field is available for tomorrow: none was plucked in the last days that is not already sprayed this month. A field can still be added by force.', 'wind'));
+    box.appendChild(h('div', { class: 'tp-head' }, h('b', null, fullDate(data.tomorrow)), data.default_ha > 0 ? h('small', { class: 'muted' }, 'default plan: ' + ha1(data.default_ha) + ' ha') : null));
+    box.appendChild(boxes());
+    box.appendChild(actions());
+    if (!data.divisions.length) box.appendChild(emptyState('No field was plucked in the last 3 days that still needs foliar.', 'wind'));
     data.divisions.forEach(function (d) {
-      if (!d.fields.length) return;
-      const sec = h('div', { class: 'tp-sec', 'data-division': d.abbr });
-      sec.appendChild(h('h3', null, d.name + (d.own ? ' (your division)' : ''), h('small', { class: 'muted' }, '  ' + numf(d.available_ha, 2) + ' ha available')));
+      const sec = h('div', { class: 'tp-sec', 'data-division': d.abbr }, h('h3', null, d.name));
       const grid = h('div', { class: 'tp-grid' });
       d.fields.forEach(function (f) {
         grid.appendChild(fieldCard(f));
@@ -20148,7 +20135,11 @@ VIEWS['foliar.tomorrow'] = function (root) {
       sec.appendChild(grid);
       box.appendChild(sec);
     });
-    box.appendChild(defaultBlocks());
+    box.appendChild(completed());
+    if (panel) {
+      closePanel();
+    }
+    paintBubble();
   }
 
   function load() {
@@ -20158,7 +20149,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         if (!dirty) {
           sel = {};
           d.plan.forEach(function (p) {
-            sel[p.field_id] = { am: p.am_ha, pm: p.pm_ha, forced: !!p.forced };
+            sel[p.field_id] = { am: p.am_ha, pm: p.pm_ha, man: p.man_ha, forced: !!p.forced };
           });
         }
         draw();
@@ -20169,6 +20160,15 @@ VIEWS['foliar.tomorrow'] = function (root) {
       }
     );
   }
+  // the bubble belongs to this screen only
+  const watch = setInterval(function () {
+    if (!document.body.contains(box)) {
+      clearInterval(watch);
+      closePanel();
+      if (bubble) bubble.remove();
+      bubble = null;
+    }
+  }, 500);
   load();
 };
 </script>
