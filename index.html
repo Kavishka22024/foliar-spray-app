@@ -15666,6 +15666,7 @@ VIEWS['estate.manage'] = function (root) {
               mockN ? 'Replace with a fresh simulated year' : 'Load a simulated year'
             ),
             h('button', { class: 'btn', 'data-role': 'mock-month', onclick: monthDialog }, 'Fill this month (mock)'),
+            h('button', { class: 'btn danger', 'data-role': 'test-erase', onclick: function () { testDialog(st); } }, 'Delete test entries'),
             mockN ? h('button', { class: 'btn danger', 'data-role': 'mock-erase', onclick: eraseDialog }, 'Erase mock data') : null
           )
         )
@@ -15734,6 +15735,45 @@ VIEWS['estate.manage'] = function (root) {
           }
         }
       ]);
+    }
+    function testDialog(st) {
+      const o = st.other,
+        word = h('input', { type: 'text', placeholder: 'DELETE TEST ENTRIES', 'aria-label': 'Confirmation', 'data-role': 'test-confirm' }),
+        err = h('div');
+      modal(
+        'Delete test entries',
+        h(
+          'div',
+          { class: 'stack' },
+          h(
+            'div',
+            null,
+            num(o.leaf, 0) + ' plucking records, ' + num(o.events, 0) + ' spray events and ' + num(o.lines, 0) + ' spray lines are not mock data (typed by hand). They are deleted for good. Mock data stays. This cannot be undone.'
+          ),
+          field('Type DELETE TEST ENTRIES to confirm', word),
+          err
+        ),
+        [
+          { label: 'Cancel', onclick: function (m) { m.close(); } },
+          {
+            label: 'Delete test entries',
+            kind: 'danger',
+            onclick: function (m, btn) {
+              run(btn, function () {
+                return api('api_eraseTestEntries', { confirm: word.value })
+                  .then(function () {
+                    m.close();
+                    toast('Test entries deleted');
+                    return reload();
+                  })
+                  .catch(function (e) {
+                    clear(err).appendChild(msgBox('err', e.message));
+                  });
+              });
+            }
+          }
+        ]
+      );
     }
     function monthDialog() {
       const err = h('div');
