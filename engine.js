@@ -4085,16 +4085,65 @@ function ensureMonth_(month, today, stampRows) {
   });
 }
 
+/** THE MONTH A SPRAY BELONGS TO. A spray is normally counted in the month of its date. One exception (the month is a budget): when a field part was sprayed in PART in a month (some ha, but
+ *  not the whole part), the ha sprayed in the next month that finish it count for the month that was unfinished (a late finish), not for the next month. A part that was not sprayed at all in
+ *  a month stays unsprayed for that month, whatever happens after (the next month's spraying is the next month's), and so does one that was sprayed in full.
+ *  Returns, per field, the lines {date, ha} of `month` as budgeted: the first `carryIn` ha of the month go to the month before, the first `carryOut` ha of the next month come in. */
+function budgetLines_(sprayRows, idx, month, method) {
+  const by = {};
+  (sprayRows || []).forEach(function (l) {
+    if (l.status !== 'Active' || l.method !== method) return;
+    const ha = Number(l.area_ha) || 0;
+    if (ha <= 0) return;
+    (by[l.field_id] = by[l.field_id] || []).push({ date: l.date, ha: ha });
+  });
+  const raw = function (fid, m) {
+    return (by[fid] || [])
+      .filter(function (l) {
+        return monthKey_(l.date) === m;
+      })
+      .sort(function (a, b) {
+        return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+      });
+  };
+  const total = function (list) {
+    return list.reduce(function (t, l) {
+      return t + l.ha;
+    }, 0);
+  };
+  const carryIn = function (fid, part, m, depth) {
+    if (depth <= 0 || !(part > 0)) return 0;
+    const prev = total(raw(fid, addMonths_(m, -1))) - carryIn(fid, part, addMonths_(m, -1), depth - 1);
+    return prev > STAMP_TOL && prev < part - STAMP_TOL ? Math.min(total(raw(fid, m)), part - prev) : 0;
+  };
+  const take = function (list, ha, fromStart) {
+    // the first `ha` of a month's lines (fromStart) or the rest after them
+    const out = [];
+    let left = ha;
+    list.forEach(function (l) {
+      const t = Math.min(l.ha, left);
+      left -= t;
+      if (fromStart ? t > 0 : l.ha - t > 1e-9) out.push({ date: l.date, ha: fromStart ? t : l.ha - t });
+    });
+    return out;
+  };
+  const out = {};
+  Object.keys(by).forEach(function (fid) {
+    const f = idx ? idx[fid] : null,
+      part = f ? Number(method === 'Drone' ? f.drone_ha : f.manual_ha) || 0 : 0;
+    const own = take(raw(fid, month), carryIn(fid, part, month, 2), false),
+      next = take(raw(fid, addMonths_(month, 1)), carryIn(fid, part, addMonths_(month, 1), 2), true);
+    out[fid] = own.concat(next);
+  });
+  return out;
+}
+
 /** The stamps of a month with their state worked out from the recorded spraying: done_ha, done_on, status ('done' | 'overdue' | 'due' | 'planned'). */
 function stampStates_(month, today, stampRows, sprayRows) {
   const stamps = stampsOfMonth_(month, stampRows).map(function (s) {
     return Object.assign({}, s);
   });
-  const lines = {};
-  (sprayRows || dbAll_(SHEETS.SPRAY)).forEach(function (l) {
-    if (l.status !== 'Active' || l.method !== 'Drone' || monthKey_(l.date) !== month) return;
-    (lines[l.field_id] = lines[l.field_id] || []).push({ date: l.date, ha: Number(l.area_ha) || 0 });
-  });
+  const lines = budgetLines_(sprayRows || dbAll_(SHEETS.SPRAY), fieldIndex_(), month, 'Drone'); // (a late finish in the next month counts for this month)
   const byField = groupBy_(stamps, function (s) {
     return s.field_id;
   });
@@ -7729,12 +7778,16 @@ function tpFields_(today, params) {
     const k = r.field_id + '|' + r.method;
     (plucked[k] = plucked[k] || []).push({ date: r.date, ha: ha });
   });
-  dbAll_(SHEETS.SPRAY).forEach(function (l) {
-    if (l.status !== 'Active' || monthKey_(l.date) !== month || l.date > today) return;
-    const ha = Number(l.area_ha) || 0;
-    if (ha <= 0) return;
-    const k = l.field_id + '|' + l.method;
-    sprayed[k] = (sprayed[k] || 0) + ha;
+  const sprayRows = dbAll_(SHEETS.SPRAY).filter(function (l) {
+    return l.date <= today; // (a spray planned or entered ahead of today does not count yet)
+  });
+  ['Drone', 'Manual'].forEach(function (method) {
+    const lines = budgetLines_(sprayRows, idx, month, method); // the month's budget: a late finish of last month's part-sprayed field counts for last month
+    Object.keys(lines).forEach(function (fid) {
+      sprayed[fid + '|' + method] = lines[fid].reduce(function (n, l) {
+        return n + l.ha;
+      }, 0);
+    });
   });
   const out = [];
   Object.keys(idx).forEach(function (id) {
