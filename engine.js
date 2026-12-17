@@ -4577,13 +4577,13 @@ function planFileApply_(who) {
     );
     const cur = monthKey_(today),
       stale = dbAll_(SHEETS.STAMPS).filter(function (s) {
-        return s.status === 'Active' && s.month >= cur;
+        return s.status === 'Active' && s.month >= cur && !tpSdStamp_(s) && String(s.template_id).indexOf('ADJ:') !== 0; // (the SD's own plan and its readjustments stay)
       }),
       dropped = stale.length;
     dbUpdateMany_(
       SHEETS.STAMPS,
       stale.map(function (s) {
-        return { row: s._row, patch: { status: 'Voided' } };
+        return { row: s._row, patch: { status: 'Voided', moved_by: 'plan reloaded' } };
       })
     );
     audit_(who, 'FOLIAR_PLAN_FILE', 'foliar_plan_file', '', {
@@ -7897,6 +7897,7 @@ function api_tomorrowPlan(token) {
     const defaults = stampsOfMonth_(t.month, rows).filter(function (s) {
       return s.date === t.tomorrow && !tpSdStamp_(s);
     });
+    const fidx = fieldIndex_();
     const slim = function (f) {
       return { field_id: f.field_id, code: f.code, abbr: divAbbr_(f.division), label: f.label, division: f.division, area_ha: f.area_ha, parts: f.parts, last_plucked: f.last_plucked };
     };
@@ -7930,6 +7931,10 @@ function api_tomorrowPlan(token) {
       plan: Object.keys(picks).map(function (k) {
         return picks[k];
       }),
+      default_blocks: defaults.map(function (s) {
+        const f = fidx[s.field_id] || {};
+        return { stamp_id: s.stamp_id, field_id: s.field_id, abbr: divAbbr_(f.division), code: f.code || '?', half: s.half, ha: Number(s.ha) || 0 };
+      }),
       default_ha: round_(
         defaults.reduce(function (n, s) {
           return n + (Number(s.ha) || 0);
@@ -7950,9 +7955,10 @@ function api_saveTomorrowPlan(token, p) {
     if (picksIn.length > 200) fail_('Too many fields.', 'VALIDATION');
     const today = todayStr_(),
       params = getParams_(today);
+    if (p.tomorrow && String(p.tomorrow) !== addDays_(today, 1)) fail_('The day has changed since this page was opened. Reload the page and plan again.', 'VALIDATION');
+    ensureMonth_(monthKey_(addDays_(today, 1)), today); // (before the lock: it takes the lock itself when a month has to be made)
     return withLock_(function () {
       const t = tpFields_(today, params);
-      ensureMonth_(t.month, today);
       const tomorrow = t.tomorrow,
         by = c.user.username,
         now = nowIso_();
@@ -8019,7 +8025,7 @@ function api_saveTomorrowPlan(token, p) {
           grab('c').forEach(function (x) {
             const q = x.split(':'),
               st = byStamp[q[0]];
-            if (!st || !(active(st) || (st.status === 'Voided' && String(st.moved_by).indexOf('auto:') === 0))) return;
+            if (!st || !byId[st.field_id] || !(active(st) || (st.status === 'Voided' && String(st.moved_by).indexOf('auto:') === 0))) return;
             upd(st, { ha: round_((active(st) ? Number(st.ha) || 0 : 0) + (Number(q[1]) || 0), 3), status: 'Active', moved_by: active(st) ? st.moved_by : '' });
           });
           grab('m').forEach(function (x) {
@@ -8189,6 +8195,41 @@ function api_manualPlanToday(token, date) {
       return a.division === b.division ? a.seq - b.seq : a.division < b.division ? -1 : 1;
     });
     return { date: date, rows: rows };
+  });
+}
+
+/** What was really sprayed on a day, for the picture the SD shares: drone ha per field in the morning and evening block, manual ha per field. */
+function api_dayFoliar(token, date) {
+  return wrap_(function () {
+    authz_(token, ['foliar.tomorrow']);
+    const today = todayStr_();
+    date = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) && String(date) <= today ? String(date) : today;
+    const idx = fieldIndex_();
+    const ev = {};
+    dbAll_(SHEETS.SPRAY_EVENTS).forEach(function (e) {
+      if (e.status === 'Active' && e.date === date) ev[e.event_id] = e;
+    });
+    const out = { date: date, am: {}, pm: {}, man: {} };
+    dbAll_(SHEETS.SPRAY).forEach(function (l) {
+      if (l.status !== 'Active' || l.date !== date) return;
+      const f = idx[l.field_id],
+        ha = Number(l.area_ha) || 0;
+      if (!f || ha <= 0) return;
+      let bucket = out.man;
+      if (l.method === 'Drone') {
+        const e = ev[l.event_id] || {};
+        const morning = e.block ? e.block === 'Morning' : String(l.start_time || e.start_time || '') < '12:00';
+        bucket = morning ? out.am : out.pm;
+      }
+      const b = bucket[f.field_id] || (bucket[f.field_id] = { field_id: f.field_id, abbr: divAbbr_(f.division), code: f.code, ha: 0 });
+      b.ha = round_(b.ha + ha, 2);
+    });
+    const list = function (m) {
+      return Object.keys(m).map(function (k) {
+        return m[k];
+      });
+    };
+    return { date: date, am: list(out.am), pm: list(out.pm), man: list(out.man) };
   });
 }
 

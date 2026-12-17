@@ -7083,6 +7083,10 @@ td .rt-sees {
 .mp-chips{display:flex;flex-wrap:wrap;gap:8px}
 .mp-chip{display:inline-flex;gap:8px;align-items:center;padding:5px 11px;border-radius:999px;background:var(--manual-soft,#fbecdb);border:1px solid var(--manual-solid,#b4611a);font-size:.85rem}
 .mp-chip.done{opacity:.55;text-decoration:line-through}
+.tp-chip.dflt{background:transparent;border:1.5px solid currentColor;cursor:default}
+.tp-sub .tp-chip.dflt{color:var(--drone-solid,#1a6aa6)}
+.tp-bx.manual .tp-chip.dflt{color:var(--manual-solid,#b4611a)}
+canvas.tp-pic{width:100%;max-width:560px;border:1px solid var(--line,#e1e8e3);border-radius:8px}
 </style>
 
 </head>
@@ -19843,6 +19847,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     sel = {}, // field_id -> {am, pm, man, forced}
     dirty = false,
     panel = null,
+    panelOpen = false, // the binocular view stays open until the bubble is tapped again
     bubble = null;
 
   const r = function (v) {
@@ -20031,23 +20036,41 @@ VIEWS['foliar.tomorrow'] = function (root) {
   // ---- the two boxes
   function chip(id, ha, cls) {
     const f = find(id);
-    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, (f.abbr ? f.abbr + ' ' : '') + f.code, h('b', null, ha1(ha)));
+    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, (f.abbr ? f.abbr + ' ' : '') + f.code, h('b', null, ha1(ha) + ' ha'));
+  }
+  /** The blocks of the default plan on tomorrow (not the SD's): shown outlined until the SD plans other fields (they move then). */
+  function defaultsOf(key) {
+    const half = key === 'am' ? 'AM' : key === 'pm' ? 'PM' : '';
+    return half
+      ? (data.default_blocks || []).filter(function (b) {
+          return b.half === half;
+        })
+      : [];
   }
   function sub(title, key, cap) {
     const ids = Object.keys(sel).filter(function (id) {
       return sel[id][key] > 0;
     });
+    const dflt = defaultsOf(key);
     const tot = r(
       ids.reduce(function (n, id) {
         return n + sel[id][key];
-      }, 0)
+      }, 0) +
+        dflt.reduce(function (n, b) {
+          return n + b.ha;
+        }, 0)
     );
     return h(
       'div',
       { class: 'tp-sub', 'data-box': title.toLowerCase() },
       h('div', { class: 'tp-sub-h' }, h('span', null, title), cap ? h('small', { class: tot > cap + 1e-9 ? 'over' : '' }, ha1(tot) + ' / ' + cap + ' ha') : h('small', null, ha1(tot) + ' ha')),
       cap ? h('div', { class: 'tp-cap' }, h('i', { style: 'width:' + Math.min(100, (tot / cap) * 100) + '%' })) : null,
-      h('div', { class: 'tp-chips' }, ids.map(function (id) { return chip(id, sel[id][key], key === 'man' ? 'manual' : 'drone'); }))
+      h(
+        'div',
+        { class: 'tp-chips' },
+        ids.map(function (id) { return chip(id, sel[id][key], key === 'man' ? 'manual' : 'drone'); }),
+        dflt.map(function (b) { return h('span', { class: 'tp-chip dflt', 'data-default': b.field_id, title: 'Default plan' }, b.abbr + ' ' + b.code, h('b', null, ha1(b.ha) + ' ha')); })
+      )
     );
   }
   function boxes() {
@@ -20064,6 +20087,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
       'div',
       { class: 'tp-actions' },
       h('button', { type: 'button', class: 'btn', 'data-role': 'tp-force', onclick: forceWindow }, icon('plus'), 'Add a field'),
+      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-pic-tomorrow', onclick: function () { picture('tomorrow'); } }, icon('upload'), 'Tomorrow picture'),
+      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-pic-today', onclick: function () { picture('today'); } }, icon('upload'), 'Today picture'),
       h(
         'button',
         {
@@ -20074,13 +20099,13 @@ VIEWS['foliar.tomorrow'] = function (root) {
             const btn = ev.currentTarget;
             run(btn, function () {
               return api('api_saveTomorrowPlan', {
+                tomorrow: data.tomorrow,
                 picks: Object.keys(sel).map(function (id) {
                   return { field_id: id, am_ha: sel[id].am, pm_ha: sel[id].pm, man_ha: sel[id].man, forced: !!sel[id].forced };
                 })
               }).then(function (res) {
                 toast(res.moved ? 'Saved. ' + res.moved + ' default block' + (res.moved > 1 ? 's' : '') + ' moved to a later day.' : 'Saved.');
                 dirty = false;
-                closePanel();
                 return load();
               });
             });
@@ -20095,14 +20120,23 @@ VIEWS['foliar.tomorrow'] = function (root) {
 
   // ---- the bubble: the same boxes, on top of the page wherever you are
   function closePanel() {
+    panelOpen = false;
     if (panel) panel.remove();
     panel = null;
+  }
+  /** (Re)draw the open panel with the current boxes: it follows every change and only the bubble closes it. */
+  function paintPanel() {
+    if (panel) panel.remove();
+    panel = null;
+    if (!panelOpen || !document.body.contains(box)) return;
+    panel = h('div', { class: 'tp-panel', 'data-role': 'tp-panel' }, boxes(), actions());
+    document.body.appendChild(panel);
   }
   function paintBubble() {
     const n = Object.keys(sel).length;
     if (bubble) bubble.remove();
     bubble = null;
-    if (!n || !document.body.contains(box)) return;
+    if ((!n && !panelOpen) || !document.body.contains(box)) return paintPanel();
     const t = totals();
     bubble = h(
       'button',
@@ -20112,15 +20146,85 @@ VIEWS['foliar.tomorrow'] = function (root) {
         'data-role': 'tp-bubble',
         'aria-label': 'Show my selection',
         onclick: function () {
-          if (panel) return closePanel();
-          panel = h('div', { class: 'tp-panel', 'data-role': 'tp-panel' }, boxes(), actions());
-          document.body.appendChild(panel);
+          panelOpen = !panelOpen;
+          paintPanel();
         }
       },
       icon('binoculars'),
       h('b', null, ha1(t.am + t.pm + t.man))
     );
     document.body.appendChild(bubble);
+    paintPanel();
+  }
+
+  // ---- the picture of the boxes (download, or share to WhatsApp and the like)
+  function tomorrowModel() {
+    const items = function (key) {
+      const out = Object.keys(sel)
+        .filter(function (id) {
+          return sel[id][key] > 0;
+        })
+        .map(function (id) {
+          const f = find(id);
+          return { label: (f.abbr ? f.abbr + ' ' : '') + f.code, ha: sel[id][key] };
+        });
+      return out.concat(
+        defaultsOf(key).map(function (b) {
+          return { label: b.abbr + ' ' + b.code, ha: b.ha, dflt: true };
+        })
+      );
+    };
+    return { title: "Tomorrow's foliar plan", date: fullDate(data.tomorrow), am: items('am'), pm: items('pm'), man: items('man'), cap: data.limits.block_max };
+  }
+  function picture(which) {
+    const open = function (model) {
+      const canvas = tpDrawImage(model);
+      if (!canvas) return toast('This browser cannot make the picture.', true);
+      const name = (which === 'today' ? 'foliar-today-' : 'foliar-tomorrow-plan-') + (which === 'today' ? model.iso : data.tomorrow) + '.png';
+      const blobOf = function () {
+        return new Promise(function (res) {
+          canvas.toBlob(res, 'image/png');
+        });
+      };
+      const download = function () {
+        return blobOf().then(function (b) {
+          if (!b) throw new Error('The picture could not be made.');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(b);
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        });
+      };
+      const share = function () {
+        return blobOf().then(function (b) {
+          if (!b) throw new Error('The picture could not be made.');
+          const file = new File([b], name, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: model.title + ' ' + model.date }).catch(function () {});
+          toast('Sharing is not available here: the picture was saved. Attach it in WhatsApp.');
+          return download();
+        });
+      };
+      canvas.className = 'tp-pic';
+      modal(model.title, h('div', { class: 'stack' }, canvas), [
+        { label: 'Close', onclick: function (m) { m.close(); } },
+        { label: 'Download', onclick: function (m, b) { run(b, download); } },
+        { label: 'Share', kind: 'primary', onclick: function (m, b) { run(b, share); } }
+      ]);
+    };
+    if (which === 'tomorrow') return open(tomorrowModel());
+    api('api_dayFoliar', data.today).then(function (d) {
+      const ls = function (l) {
+        return l.map(function (x) {
+          return { label: x.abbr + ' ' + x.code, ha: x.ha };
+        });
+      };
+      open({ title: "Today's foliar spraying", date: fullDate(d.date), iso: d.date, am: ls(d.am), pm: ls(d.pm), man: ls(d.man), cap: data.limits.block_max, actual: true });
+    }, function (e) {
+      toast(e.message, true);
+    });
   }
 
   // ---- adding any field by force
@@ -20185,9 +20289,6 @@ VIEWS['foliar.tomorrow'] = function (root) {
       box.appendChild(sec);
     });
     box.appendChild(completed());
-    if (panel) {
-      closePanel();
-    }
     paintBubble();
   }
 
@@ -20220,6 +20321,122 @@ VIEWS['foliar.tomorrow'] = function (root) {
   }, 500);
   load();
 };
+
+/** Draw the picture of the boxes (Drone: morning, evening; Manual) on a canvas: field with its division letters and the ha. Returns null when the browser has no canvas. */
+function tpDrawImage(m) {
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return null;
+  const W = 900,
+    PAD = 28,
+    SC = 2,
+    F = 'Inter, Segoe UI, Arial, sans-serif';
+  const chipsH = function (list, w) {
+    // rows needed for the chips in a box of width w
+    let x = 0,
+      rows = 1;
+    list.forEach(function (c) {
+      ctx.font = '600 20px ' + F;
+      const cw = ctx.measureText(c.label + '  ' + numf(c.ha, 1) + ' ha').width + 28;
+      if (x + cw > w) {
+        rows++;
+        x = 0;
+      }
+      x += cw + 8;
+    });
+    return rows * 40 + 8;
+  };
+  const boxW = (W - PAD * 3) / 2;
+  const heights = [chipsH(m.am, boxW - 24), chipsH(m.pm, boxW - 24), chipsH(m.man, W - PAD * 2 - 24)];
+  const H = 150 + 60 + Math.max(heights[0], heights[1], 80) + 40 + 60 + Math.max(heights[2], 80) + 70;
+  cv.width = W * SC;
+  cv.height = H * SC;
+  ctx.scale(SC, SC);
+  const drone = '#1a6aa6',
+    manual = '#b4611a';
+  const rr = function (x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#1b2b21';
+  ctx.font = '700 32px ' + F;
+  ctx.fillText(m.title, PAD, 52);
+  ctx.fillStyle = '#5a6b60';
+  ctx.font = '500 20px ' + F;
+  ctx.fillText(m.date, PAD, 84);
+  const total = function (l) {
+    return l.reduce(function (n, c) {
+      return n + c.ha;
+    }, 0);
+  };
+  const box = function (x, y, w, hh, title, color, list, note) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    rr(x, y, w, hh, 14);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.font = '700 22px ' + F;
+    ctx.fillText(title, x + 14, y + 34);
+    ctx.textAlign = 'right';
+    ctx.font = '600 18px ' + F;
+    ctx.fillText(numf(total(list), 1) + ' ha' + (note || ''), x + w - 14, y + 34);
+    ctx.textAlign = 'left';
+    let cx = x + 12,
+      cy = y + 52;
+    list.forEach(function (c) {
+      ctx.font = '600 20px ' + F;
+      const txt = c.label + '  ' + numf(c.ha, 1) + ' ha',
+        cw = ctx.measureText(txt).width + 28;
+      if (cx + cw > x + w - 12) {
+        cx = x + 12;
+        cy += 40;
+      }
+      rr(cx, cy, cw, 32, 16);
+      if (c.dflt) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = color;
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+      }
+      ctx.fillText(txt, cx + 14, cy + 22);
+      cx += cw + 8;
+    });
+    if (!list.length) {
+      ctx.fillStyle = '#9aa7a0';
+      ctx.font = '500 18px ' + F;
+      ctx.fillText('-', x + 14, y + 66);
+    }
+  };
+  const top = 110;
+  const dh = Math.max(heights[0], heights[1], 80) + 60;
+  ctx.fillStyle = drone;
+  ctx.font = '700 24px ' + F;
+  ctx.fillText('DRONE', PAD, top + 6);
+  box(PAD, top + 18, boxW, dh, 'Morning', drone, m.am, m.actual ? '' : ' / ' + m.cap);
+  box(PAD * 2 + boxW, top + 18, boxW, dh, 'Evening', drone, m.pm, m.actual ? '' : ' / ' + m.cap);
+  const my = top + 18 + dh + 40;
+  ctx.fillStyle = manual;
+  ctx.font = '700 24px ' + F;
+  ctx.fillText('MANUAL', PAD, my);
+  box(PAD, my + 12, W - PAD * 2, Math.max(heights[2], 80) + 60 - 8, 'Fields', manual, m.man, '');
+  ctx.fillStyle = '#9aa7a0';
+  ctx.font = '500 16px ' + F;
+  ctx.fillText(m.actual ? 'What was sprayed' : 'Outlined = default plan', PAD, H - 22);
+  return cv;
+}
 </script>
 
 <script>
