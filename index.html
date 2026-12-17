@@ -15665,6 +15665,7 @@ VIEWS['estate.manage'] = function (root) {
               },
               mockN ? 'Replace with a fresh simulated year' : 'Load a simulated year'
             ),
+            h('button', { class: 'btn', 'data-role': 'mock-month', onclick: monthDialog }, 'Fill this month (mock)'),
             mockN ? h('button', { class: 'btn danger', 'data-role': 'mock-erase', onclick: eraseDialog }, 'Erase mock data') : null
           )
         )
@@ -15733,6 +15734,47 @@ VIEWS['estate.manage'] = function (root) {
           }
         }
       ]);
+    }
+    function monthDialog() {
+      const err = h('div');
+      modal(
+        'Fill this month (mock)',
+        h(
+          'div',
+          { class: 'stack' },
+          h(
+            'div',
+            null,
+            'Adds simulated entries for this month up to yesterday: plucking on rounds of about 8 days (a field over 3 ha takes two days), with some fields complete, some part done and some not plucked, and about 70% of the foliar calendar blocks sprayed by drone. Mock entries of this month that are already there are replaced. Real entries of this month stop it. "Erase mock data" removes it again.'
+          ),
+          err
+        ),
+        [
+          {
+            label: 'Cancel',
+            onclick: function (m) {
+              m.close();
+            }
+          },
+          {
+            label: 'Fill this month',
+            kind: 'primary',
+            onclick: function (m, btn) {
+              run(btn, function () {
+                return api('api_loadMonthMock')
+                  .then(function (r) {
+                    m.close();
+                    toast('This month filled');
+                    return reload();
+                  })
+                  .catch(function (e) {
+                    clear(err).appendChild(msgBox('err', e.message));
+                  });
+              });
+            }
+          }
+        ]
+      );
     }
     function eraseDialog() {
       const word = h('input', { type: 'text', placeholder: 'ERASE', 'aria-label': 'Confirmation', 'data-role': 'mock-confirm' }),
