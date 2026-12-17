@@ -7080,6 +7080,9 @@ td .rt-sees {
 .st-mv.auto{display:inline-flex;align-items:center;gap:2px;color:#b54708}.st-mv.auto b{font-size:.6rem;text-transform:uppercase}
 .pk-mark{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px dotted #111;pointer-events:none;z-index:1}
 .pk-plk{font-size:.72rem}
+.mp-chips{display:flex;flex-wrap:wrap;gap:8px}
+.mp-chip{display:inline-flex;gap:8px;align-items:center;padding:5px 11px;border-radius:999px;background:var(--manual-soft,#fbecdb);border:1px solid var(--manual-solid,#b4611a);font-size:.85rem}
+.mp-chip.done{opacity:.55;text-decoration:line-through}
 </style>
 
 </head>
@@ -9148,6 +9151,7 @@ const Offline = {
     'api_divisionDay',
     'api_fieldBreakdown',
     'api_dayView',
+    'api_manualPlanToday',
     'api_kpis',
     'api_listRecords',
     'api_historyFields',
@@ -13244,7 +13248,8 @@ function foliarEntriesView(root, only) {
   const banner = h('div'),
     divBox = h('div', { class: 'rp-divs' }),
     stripBox = h('div'),
-    cards = h('div', { class: 'rp-cards' });
+    cards = h('div', { class: 'rp-cards' }),
+    planBox = h('div', { class: 'mp-box', 'data-role': 'manual-plan' });
   const dayOf = function () {
     return dateIn.value;
   };
@@ -13319,6 +13324,7 @@ function foliarEntriesView(root, only) {
     )
   );
   root.appendChild(banner);
+  if (only === 'Manual') root.appendChild(planBox);
   root.appendChild(divBox);
   root.appendChild(stripBox);
   root.appendChild(cards);
@@ -13338,9 +13344,40 @@ function foliarEntriesView(root, only) {
   });
   loadAll();
 
+  /** The manual spraying the SD planned for the day (set the evening before): the fields and ha, ticked when sprayed. */
+  function loadPlan(date) {
+    if (only !== 'Manual' || !hasTask('foliar.manual')) return;
+    const paint = function (d) {
+      if (dayOf() !== date) return;
+      clear(planBox);
+      if (!d || !d.rows.length) return;
+      planBox.appendChild(
+        h(
+          'div',
+          { class: 'dsec' },
+          h('div', { class: 'dsec-h' }, icon('calendar'), 'Planned for ' + (date === S.today ? 'today' : shortDate(date)), help('The manual spraying the SD planned for this day.')),
+          h(
+            'div',
+            { class: 'mp-chips' },
+            d.rows.map(function (x) {
+              const dn = x.done_ha >= x.ha - 0.05;
+              return h('span', { class: 'mp-chip' + (dn ? ' done' : ''), 'data-field': x.code }, h('b', null, x.label), h('span', null, dn ? 'done' : numf(Math.max(0, x.ha - x.done_ha), 2) + ' ha'));
+            })
+          )
+        )
+      );
+    };
+    api('api_manualPlanToday', date).then(function (d) {
+      Cache.set('manual:plan:' + date, d);
+      paint(d);
+    }, function () {
+      paint(Cache.get('manual:plan:' + date));
+    });
+  }
   function loadAll() {
     const date = dayOf(),
       mine = ++loadSeq;
+    loadPlan(date);
     if (!cards.firstChild) cards.appendChild(skeleton(3));
     return api('api_sprayDay', date)
       .then(function (d) {
@@ -18021,14 +18058,15 @@ function foliarCalendarCard() {
           ' ha). ' +
           FC_STATE_TEXT[s.state] +
           (s.done_ha ? ', ' + s.done_ha + ' ha sprayed' + (s.done_on ? ' (' + shortDate(s.done_on) + ')' : '') : '') +
-          (s.moved ? '. Moved from ' + shortDate(s.orig_date) + ' ' + s.orig_half + (s.auto ? ' automatically, because the SD planned other fields on that day' : '') + '.' : '')
+          (s.moved ? '. Moved from ' + shortDate(s.orig_date) + ' ' + s.orig_half + '.' : '') +
+          (s.auto ? ' Readjusted automatically: ' + (s.note || '') + '.' : '')
       },
       h(
         'div',
         { class: 'st-name' },
         h('span', { class: 'st-div' }, s.div_abbr),
         h('b', null, s.code),
-        s.state === 'done' ? icon('check') : s.moved ? movedMark(s) : null
+        s.state === 'done' ? icon('check') : (s.moved || s.auto) ? movedMark(s) : null
       ),
       h('div', { class: 'st-side drone' }, h('span', null, 'Drone'), h('span', null, num(s.ha, 2) + ' ha')),
       mv && s.moved ? putBackRow(s) : null,

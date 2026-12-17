@@ -4151,7 +4151,8 @@ function shapeStamp_(s, idx) {
     orig_date: s.orig_date,
     orig_half: s.orig_half,
     moved: s.date !== s.orig_date || s.half !== s.orig_half,
-    auto: String(s.moved_by || '').indexOf('auto:') === 0, // moved by the SD's plan for tomorrow
+    auto: String(s.moved_by || '').indexOf('auto:') === 0, // moved / readjusted by the SD's plan (see TomorrowPlan.gs, TomorrowSettle.gs)
+    note: String(s.moved_by || '').indexOf('auto:') === 0 ? String(s.moved_by).slice(5).trim() : '',
     done_ha: s.done_ha,
     done_on: s.done_on,
     state: s.state
@@ -4162,6 +4163,7 @@ function shapeStamp_(s, idx) {
 function api_foliarCalendar(token, month) {
   return wrap_(function () {
     const c = authz_(token, ['foliar.calendar', 'foliar.schedule']);
+    settleSafe_();
     const today = todayStr_(),
       params = getParams_(today);
     month = validMonth_(month) ? String(month) : monthKey_(today);
@@ -7641,6 +7643,7 @@ function api_submitOp(auth, opId, fn, args) {
   return wrap_(function () {
     return inSyncDoor_(function () {
       const c = authz_(auth);
+      settleSafe_();
       const id = String(opId || ''),
         name = String(fn || '');
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) fail_('Unknown action.', 'VALIDATION');
@@ -7695,6 +7698,14 @@ function api_submitOp(auth, opId, fn, args) {
 
 const TP_TOL = 0.05;
 
+/** Readjust the SD plans of days that have passed (server only; a failure here never stops the call that asked). */
+function settleSafe_() {
+  try {
+    if (typeof settleSdPlans_ === 'function') settleSdPlans_(todayStr_());
+  } catch (e) {
+    /* the next call tries again */
+  }
+}
 function tpSdStamp_(s) {
   return String(s.template_id || '').indexOf('SD:') === 0;
 }
@@ -7784,6 +7795,7 @@ function tpFields_(today, params) {
 function api_tomorrowPlan(token) {
   return wrap_(function () {
     const c = authz_(token, ['foliar.tomorrow']);
+    settleSafe_();
     const today = todayStr_(),
       params = getParams_(today);
     const t = tpFields_(today, params);
@@ -7879,6 +7891,7 @@ function api_tomorrowPlan(token) {
 function api_saveTomorrowPlan(token, p) {
   return wrap_(function () {
     const c = authz_(token, ['foliar.tomorrow']);
+    settleSafe_();
     p = p || {};
     const picksIn = Array.isArray(p.picks) ? p.picks : [];
     if (picksIn.length > 200) fail_('Too many fields.', 'VALIDATION');
@@ -8099,6 +8112,30 @@ function api_saveTomorrowPlan(token, p) {
       });
       return { saved: add.length + manual.length, fields: order.length, tomorrow: tomorrow, moved: moves.length, stayed: stays };
     });
+  });
+}
+
+/** The manual spraying the SD planned for a day (the Manual spray entry shows it at the top): the fields of the account with the planned ha and what was already sprayed by hand that day. */
+function api_manualPlanToday(token, date) {
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.manual']);
+    const today = todayStr_();
+    date = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : today;
+    const idx = fieldIndex_();
+    const done = {};
+    dbAll_(SHEETS.SPRAY).forEach(function (l) {
+      if (l.status === 'Active' && l.method === 'Manual' && l.date === date) done[l.field_id] = (done[l.field_id] || 0) + (Number(l.area_ha) || 0);
+    });
+    const rows = [];
+    dbAll_(SHEETS.MANUAL_PLAN).forEach(function (m) {
+      const f = idx[m.field_id];
+      if (m.status !== 'Active' || m.date !== date || !f || !inScope_(c, f)) return;
+      rows.push({ field_id: f.field_id, code: f.code, label: fieldLabel_(f), division: f.division, seq: f.seq, ha: Number(m.ha) || 0, done_ha: round_(done[f.field_id] || 0, 2) });
+    });
+    rows.sort(function (a, b) {
+      return a.division === b.division ? a.seq - b.seq : a.division < b.division ? -1 : 1;
+    });
+    return { date: date, rows: rows };
   });
 }
 
