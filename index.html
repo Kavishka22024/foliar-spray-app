@@ -20031,7 +20031,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
   // ---- the two boxes
   function chip(id, ha, cls) {
     const f = find(id);
-    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, f.code, h('b', null, ha1(ha)));
+    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, (f.abbr ? f.abbr + ' ' : '') + f.code, h('b', null, ha1(ha)));
   }
   function sub(title, key, cap) {
     const ids = Object.keys(sel).filter(function (id) {

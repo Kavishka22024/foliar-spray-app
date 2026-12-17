@@ -7845,7 +7845,7 @@ function api_tomorrowPlan(token) {
       return s.date === t.tomorrow && !tpSdStamp_(s);
     });
     const slim = function (f) {
-      return { field_id: f.field_id, code: f.code, label: f.label, division: f.division, area_ha: f.area_ha, parts: f.parts, last_plucked: f.last_plucked };
+      return { field_id: f.field_id, code: f.code, abbr: divAbbr_(f.division), label: f.label, division: f.division, area_ha: f.area_ha, parts: f.parts, last_plucked: f.last_plucked };
     };
     return {
       today: today,
