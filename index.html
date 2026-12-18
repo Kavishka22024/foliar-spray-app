@@ -7094,6 +7094,9 @@ td .rt-sees {
 .tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;background:var(--drone-solid,#1a6aa6);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
 .tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:24px;padding:1px 5px;border-radius:12px;background:var(--manual-solid,#b2601a);font-size:.72rem;text-align:center}
 .tp-panel{position:fixed;left:8px;right:8px;top:60px;z-index:59;max-width:760px;margin:0 auto;padding:12px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px;max-height:80vh;overflow:auto}
+.dn-card{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-md,12px);background:var(--surface,#fff)}
+.dn-sum{font-size:.75rem;color:var(--muted,#5a6b60)}
+.tp-dg.six{grid-template-columns:minmax(56px,1.1fr) repeat(5,minmax(0,1fr))}
 .dn-key{display:flex;gap:12px;font-size:.75rem}
 .dn-key .drone{color:var(--drone-solid,#1a6aa6)}
 .dn-key .manual{color:var(--manual-solid,#b2601a)}
@@ -20560,11 +20563,29 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-done' }, h('h3', null, 'Completed so far this month'));
     wrap.appendChild(h('div', { class: 'dn-key' }, h('span', { class: 'drone' }, 'Drone'), h('span', { class: 'manual' }, 'Manual')));
     wrap.appendChild(doneBars('Estate', c.estate));
+    // one card per division: its bars, and the completed fields in a grid (numbers right-aligned, two decimals)
     c.divisions.forEach(function (d) {
-      wrap.appendChild(doneBars(d.name, d));
+      const list = d.fields || [];
+      const head = ['Field', 'Area', 'Drone', 'Manual', 'Plucked', 'Sprayed'];
+      const g = h('div', { class: 'tp-dg six', role: 'table' });
+      head.forEach(function (t, i) {
+        g.appendChild(h('span', { class: 'tp-dg-h' + (i ? ' n' : ''), role: 'columnheader' }, t));
+      });
+      list.forEach(function (f) {
+        [f.code, numf(f.area_ha, 2), numf(f.drone_ha, 2), numf(f.manual_ha, 2), numf(f.plucked_ha, 2), numf(f.sprayed_ha, 2)].forEach(function (t, i) {
+          g.appendChild(h('span', { class: 'tp-dg-c' + (i ? ' n' : '') + (i === 5 ? ' strong' : ''), role: 'cell' }, t));
+        });
+      });
+      wrap.appendChild(
+        h(
+          'div',
+          { class: 'dn-card', 'data-division': d.abbr },
+          doneBars(d.name, d),
+          h('div', { class: 'dn-sum' }, list.length + ' of ' + (d.total || list.length) + ' fields completed'),
+          list.length ? g : h('div', { class: 'tp-none' }, 'No field completed yet')
+        )
+      );
     });
-    if (c.fields.length)
-      wrap.appendChild(h('div', { class: 'tp-chips' }, c.fields.map(function (f) { return h('span', { class: 'tp-chip done', title: f.label }, f.label); })));
     return wrap;
   }
 

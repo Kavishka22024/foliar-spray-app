@@ -8038,7 +8038,27 @@ function api_tomorrowPlan(token) {
       completed: {
         estate: { drone: sumOf(t.fields, 'Drone'), manual: sumOf(t.fields, 'Manual') },
         divisions: order.map(function (d) {
-          return { name: d.name, abbr: d.abbr, drone: sumOf(d.all, 'Drone'), manual: sumOf(d.all, 'Manual') };
+          // the fields of this division that are completely sprayed this month, with their numbers (the grid inside the division's card)
+          const part = function (f, pn, k) {
+            return f.parts[pn] ? Number(f.parts[pn][k]) || 0 : 0;
+          };
+          const done = d.all
+            .filter(function (f) {
+              return f.complete;
+            })
+            .map(function (f) {
+              return {
+                field_id: f.field_id,
+                code: f.code,
+                label: f.label,
+                area_ha: Number(f.area_ha) || 0,
+                drone_ha: round_(part(f, 'Drone', 'ha'), 2),
+                manual_ha: round_(part(f, 'Manual', 'ha'), 2),
+                plucked_ha: round_(part(f, 'Drone', 'plucked_ha') + part(f, 'Manual', 'plucked_ha'), 2),
+                sprayed_ha: round_(part(f, 'Drone', 'sprayed_ha') + part(f, 'Manual', 'sprayed_ha'), 2)
+              };
+            });
+          return { name: d.name, abbr: d.abbr, drone: sumOf(d.all, 'Drone'), manual: sumOf(d.all, 'Manual'), total: d.all.length, fields: done };
         }),
         fields: t.fields
           .filter(function (f) {
