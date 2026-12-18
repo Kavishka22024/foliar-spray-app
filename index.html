@@ -7094,9 +7094,30 @@ td .rt-sees {
 .tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;background:var(--drone-solid,#1a6aa6);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
 .tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:24px;padding:1px 5px;border-radius:12px;background:var(--manual-solid,#b2601a);font-size:.72rem;text-align:center}
 .tp-panel{position:fixed;left:8px;right:8px;top:60px;z-index:59;max-width:760px;margin:0 auto;padding:12px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px;max-height:80vh;overflow:auto}
-.dn-card{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-md,12px);background:var(--surface,#fff)}
-.dn-sum{font-size:.75rem;color:var(--muted,#5a6b60)}
-.tp-dg.six{grid-template-columns:minmax(56px,1.1fr) repeat(5,minmax(0,1fr))}
+.dn-card{display:grid;gap:10px;padding:12px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-md,12px);background:var(--surface,#fff)}
+.dn-card.open.division{grid-column:1/-1}
+.dn-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:0;text-align:left}
+.dn-h svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
+.dn-h[aria-expanded="true"] svg{transform:rotate(90deg)}
+.dn-sides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pb{display:grid;gap:4px}
+.pb-top{display:flex;align-items:baseline;gap:8px;font-size:.8rem}
+.pb-l{flex:1;font-weight:600}
+.pb-n{color:var(--muted,#5a6b60)}
+.pb-p{min-width:2.6em}
+.pb-track{height:10px;border-radius:5px;background:var(--line,#e1e8e3);overflow:hidden}
+.pb-track i{display:block;height:100%;border-radius:5px}
+.pb.drone .pb-l{color:var(--drone-solid,#1a6aa6)}
+.pb.drone .pb-track i{background:var(--drone-solid,#1a6aa6)}
+.pb.manual .pb-l{color:var(--manual-solid,#b2601a)}
+.pb.manual .pb-track i{background:var(--manual-solid,#b2601a)}
+.pb.off{font-size:.8rem;color:var(--muted,#5a6b60)}
+.dn-divs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.dn-fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.dn-fc{display:grid;gap:6px;padding:10px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-sm,10px);background:var(--surface-2,#f6f8f7);align-content:start}
+.dn-fc-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.dn-fc-h small{color:var(--muted,#5a6b60)}
+@media(max-width:520px){.dn-sides{grid-template-columns:1fr}}
 .dn-key{display:flex;gap:12px;font-size:.75rem}
 .dn-key .drone{color:var(--drone-solid,#1a6aa6)}
 .dn-key .manual{color:var(--manual-solid,#b2601a)}
@@ -20548,44 +20569,83 @@ VIEWS['foliar.tomorrow'] = function (root) {
     paint();
   }
 
-  // ---- completed so far
-  function doneBars(name, c) {
-    const pct = function (o) {
-      return o.ha > 0 ? Math.round((o.sprayed_ha / o.ha) * 100) : 0;
+  // ---- progress so far this month: the estate card -> its division cards -> their field cards. Every level has a Drone side and a Manual side.
+  const openDn = {}; // 'estate' / 'div|abbr' -> opened
+  function pctOf(o) {
+    return o && o.ha > 0 ? Math.min(100, Math.round((o.sprayed_ha / o.ha) * 100)) : 0;
+  }
+  /** The standard progress bar: label, "sprayed / area ha", the percentage, and the bar. */
+  function pbar(cls, label, o) {
+    const p = pctOf(o);
+    return h(
+      'div',
+      { class: 'pb ' + cls },
+      h('div', { class: 'pb-top' }, h('span', { class: 'pb-l' }, label), h('span', { class: 'pb-n num' }, numf(o.sprayed_ha, 2) + ' / ' + numf(o.ha, 2) + ' ha'), h('b', { class: 'pb-p num' }, p + '%')),
+      h('div', { class: 'pb-track' }, h('i', { style: 'width:' + p + '%' }))
+    );
+  }
+  /** Drone side and manual side of an estate or division card. */
+  function sidesOf(o) {
+    const side = function (cls, label, v) {
+      return h('div', { class: 'dn-side ' + cls }, v && v.ha > 0 ? pbar(cls, label, v) : h('div', { class: 'pb off' }, label + ': no area'));
     };
-    const one = function (cls, o) {
-      return h('div', { class: 'dn-bar ' + cls }, h('i', { style: 'width:' + Math.min(100, pct(o)) + '%' }), h('span', null, o.ha > 0 ? pct(o) + '%' : '-'));
-    };
-    return h('div', { class: 'dn-row' }, h('b', null, name), one('drone', c.drone), one('manual', c.manual));
+    return h('div', { class: 'dn-sides' }, side('drone', 'Drone', o.drone), side('manual', 'Manual', o.manual));
+  }
+  /** One field: a bar per part it has (two for a mixed field, one for the others). */
+  function fieldProgress(f) {
+    const bars = ['Drone', 'Manual']
+      .filter(function (pn) {
+        return f.parts[pn] && f.parts[pn].ha > 0;
+      })
+      .map(function (pn) {
+        return pbar(pn.toLowerCase(), pn, f.parts[pn]);
+      });
+    return h('div', { class: 'dn-fc', 'data-field': f.field_id }, h('div', { class: 'dn-fc-h' }, h('b', null, f.code), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')), bars);
+  }
+  function dnCard(key, title, o, cls, inner) {
+    const open = !!openDn[key];
+    const head = h(
+      'button',
+      {
+        type: 'button',
+        class: 'dn-h',
+        'aria-expanded': open ? 'true' : 'false',
+        'data-role': 'dn-toggle',
+        onclick: function () {
+          openDn[key] = !openDn[key];
+          const old = box.querySelector('[data-role=tp-done]');
+          if (old) old.replaceWith(completed()); // only this section is drawn again
+        }
+      },
+      icon('right'),
+      h('span', { class: 'dn-t' }, title)
+    );
+    return h('div', { class: 'dn-card ' + cls + (open ? ' open' : ''), 'data-key': key }, head, sidesOf(o), open ? inner() : null);
   }
   function completed() {
     const c = data.completed;
-    const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-done' }, h('h3', null, 'Completed so far this month'));
-    wrap.appendChild(h('div', { class: 'dn-key' }, h('span', { class: 'drone' }, 'Drone'), h('span', { class: 'manual' }, 'Manual')));
-    wrap.appendChild(doneBars('Estate', c.estate));
-    // one card per division: its bars, and the completed fields in a grid (numbers right-aligned, two decimals)
-    c.divisions.forEach(function (d) {
-      const list = d.fields || [];
-      const head = ['Field', 'Area', 'Drone', 'Manual', 'Plucked', 'Sprayed'];
-      const g = h('div', { class: 'tp-dg six', role: 'table' });
-      head.forEach(function (t, i) {
-        g.appendChild(h('span', { class: 'tp-dg-h' + (i ? ' n' : ''), role: 'columnheader' }, t));
-      });
-      list.forEach(function (f) {
-        [f.code, numf(f.area_ha, 2), numf(f.drone_ha, 2), numf(f.manual_ha, 2), numf(f.plucked_ha, 2), numf(f.sprayed_ha, 2)].forEach(function (t, i) {
-          g.appendChild(h('span', { class: 'tp-dg-c' + (i ? ' n' : '') + (i === 5 ? ' strong' : ''), role: 'cell' }, t));
+    const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-done' }, h('h3', null, 'Progress this month'));
+    wrap.appendChild(
+      dnCard('estate', 'Estate', c.estate, 'estate', function () {
+        const grid = h('div', { class: 'dn-divs' });
+        c.divisions.forEach(function (d) {
+          grid.appendChild(
+            dnCard('div|' + d.abbr, d.name, d, 'division', function () {
+              const fg = h('div', { class: 'dn-fgrid' });
+              data.all_fields
+                .filter(function (f) {
+                  return f.abbr === d.abbr;
+                })
+                .forEach(function (f) {
+                  fg.appendChild(fieldProgress(f));
+                });
+              return fg;
+            })
+          );
         });
-      });
-      wrap.appendChild(
-        h(
-          'div',
-          { class: 'dn-card', 'data-division': d.abbr },
-          doneBars(d.name, d),
-          h('div', { class: 'dn-sum' }, list.length + ' of ' + (d.total || list.length) + ' fields completed'),
-          list.length ? g : h('div', { class: 'tp-none' }, 'No field completed yet')
-        )
-      );
-    });
+        return grid;
+      })
+    );
     return wrap;
   }
 
