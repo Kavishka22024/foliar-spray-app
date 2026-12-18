@@ -7100,23 +7100,36 @@ td .rt-sees {
 .dn-h svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
 .dn-h[aria-expanded="true"] svg{transform:rotate(90deg)}
 .dn-sides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.pb{display:grid;gap:4px}
-.pb-top{display:flex;align-items:baseline;gap:8px;font-size:.8rem}
-.pb-l{flex:1;font-weight:600}
-.pb-n{color:var(--muted,#5a6b60)}
-.pb-p{min-width:2.6em}
-.pb-track{height:10px;border-radius:5px;background:var(--line,#e1e8e3);overflow:hidden}
-.pb-track i{display:block;height:100%;border-radius:5px}
-.pb.drone .pb-l{color:var(--drone-solid,#1a6aa6)}
-.pb.drone .pb-track i{background:var(--drone-solid,#1a6aa6)}
-.pb.manual .pb-l{color:var(--manual-solid,#b2601a)}
-.pb.manual .pb-track i{background:var(--manual-solid,#b2601a)}
-.pb.off{font-size:.8rem;color:var(--muted,#5a6b60)}
+.dpb{display:grid;gap:4px}
+.dpb-top{display:flex;align-items:baseline;gap:8px;font-size:.8rem}
+.dpb-l{flex:1;font-weight:600}
+.dpb-n{color:var(--muted,#5a6b60)}
+.dpb-p{min-width:2.6em}
+.dpb-track{height:10px;border-radius:5px;background:var(--line,#e1e8e3);overflow:hidden}
+.dpb-track i{display:block;height:100%;border-radius:5px}
+.dpb.drone .dpb-l{color:var(--drone-solid,#1a6aa6)}
+.dpb.drone .dpb-track i{background:var(--drone-solid,#1a6aa6)}
+.dpb.manual .dpb-l{color:var(--manual-solid,#b2601a)}
+.dpb.manual .dpb-track i{background:var(--manual-solid,#b2601a)}
+.dpb.off{font-size:.8rem;color:var(--muted,#5a6b60)}
 .dn-divs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .dn-fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .dn-fc{display:grid;gap:6px;padding:10px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-sm,10px);background:var(--surface-2,#f6f8f7);align-content:start}
 .dn-fc-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
 .dn-fc-h small{color:var(--muted,#5a6b60)}
+.dn-c{margin-left:auto;font-weight:500;color:var(--muted,#5a6b60)}
+.dn-card.estate{padding:16px;gap:14px}
+.dn-card.division{background:var(--surface-2,#f6f8f7)}
+.dn-card.division .dn-fc{background:var(--surface,#fff)}
+.dpb.big{gap:6px}
+.dpb.big .dpb-top{align-items:baseline}
+.dpb.big .dpb-p{font-size:1.5rem;line-height:1;font-weight:800}
+.dpb.big .dpb-l{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.dpb.big .dpb-track{height:12px;border-radius:6px}
+.dpb.big .dpb-track i{border-radius:6px}
+.dpb.big .dpb-n{font-size:.78rem;color:var(--muted,#5a6b60)}
+.dpb.drone.big .dpb-p{color:var(--drone-solid,#1a6aa6)}
+.dpb.manual.big .dpb-p{color:var(--manual-solid,#b2601a)}
 @media(max-width:520px){.dn-sides{grid-template-columns:1fr}}
 .dn-key{display:flex;gap:12px;font-size:.75rem}
 .dn-key .drone{color:var(--drone-solid,#1a6aa6)}
@@ -20575,19 +20588,27 @@ VIEWS['foliar.tomorrow'] = function (root) {
     return o && o.ha > 0 ? Math.min(100, Math.round((o.sprayed_ha / o.ha) * 100)) : 0;
   }
   /** The standard progress bar: label, "sprayed / area ha", the percentage, and the bar. */
-  function pbar(cls, label, o) {
+  function pbar(cls, label, o, big) {
     const p = pctOf(o);
+    if (big)
+      return h(
+        'div',
+        { class: 'dpb big ' + cls },
+        h('div', { class: 'dpb-top' }, h('span', { class: 'dpb-l' }, label), h('b', { class: 'dpb-p num' }, p + '%')),
+        h('div', { class: 'dpb-track' }, h('i', { style: 'width:' + p + '%' })),
+        h('div', { class: 'dpb-n num' }, numf(o.sprayed_ha, 2) + ' of ' + numf(o.ha, 2) + ' ha sprayed')
+      );
     return h(
       'div',
-      { class: 'pb ' + cls },
-      h('div', { class: 'pb-top' }, h('span', { class: 'pb-l' }, label), h('span', { class: 'pb-n num' }, numf(o.sprayed_ha, 2) + ' / ' + numf(o.ha, 2) + ' ha'), h('b', { class: 'pb-p num' }, p + '%')),
-      h('div', { class: 'pb-track' }, h('i', { style: 'width:' + p + '%' }))
+      { class: 'dpb ' + cls },
+      h('div', { class: 'dpb-top' }, h('span', { class: 'dpb-l' }, label), h('span', { class: 'dpb-n num' }, numf(o.sprayed_ha, 2) + ' / ' + numf(o.ha, 2) + ' ha'), h('b', { class: 'dpb-p num' }, p + '%')),
+      h('div', { class: 'dpb-track' }, h('i', { style: 'width:' + p + '%' }))
     );
   }
   /** Drone side and manual side of an estate or division card. */
   function sidesOf(o) {
     const side = function (cls, label, v) {
-      return h('div', { class: 'dn-side ' + cls }, v && v.ha > 0 ? pbar(cls, label, v) : h('div', { class: 'pb off' }, label + ': no area'));
+      return h('div', { class: 'dn-side ' + cls }, v && v.ha > 0 ? pbar(cls, label, v, true) : h('div', { class: 'dpb off' }, label + ': no area'));
     };
     return h('div', { class: 'dn-sides' }, side('drone', 'Drone', o.drone), side('manual', 'Manual', o.manual));
   }
@@ -20602,7 +20623,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
       });
     return h('div', { class: 'dn-fc', 'data-field': f.field_id }, h('div', { class: 'dn-fc-h' }, h('b', null, f.code), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')), bars);
   }
-  function dnCard(key, title, o, cls, inner) {
+  function dnCard(key, title, o, cls, count, inner) {
     const open = !!openDn[key];
     const head = h(
       'button',
@@ -20618,27 +20639,29 @@ VIEWS['foliar.tomorrow'] = function (root) {
         }
       },
       icon('right'),
-      h('span', { class: 'dn-t' }, title)
+      h('span', { class: 'dn-t' }, title),
+      h('small', { class: 'dn-c' }, count + (count === 1 ? ' field' : ' fields'))
     );
     return h('div', { class: 'dn-card ' + cls + (open ? ' open' : ''), 'data-key': key }, head, sidesOf(o), open ? inner() : null);
   }
+  const inDiv = function (d) {
+    return data.all_fields.filter(function (f) {
+      return f.abbr === d.abbr;
+    });
+  };
   function completed() {
     const c = data.completed;
     const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-done' }, h('h3', null, 'Progress this month'));
     wrap.appendChild(
-      dnCard('estate', 'Estate', c.estate, 'estate', function () {
+      dnCard('estate', 'Estate', c.estate, 'estate', data.all_fields.length, function () {
         const grid = h('div', { class: 'dn-divs' });
         c.divisions.forEach(function (d) {
           grid.appendChild(
-            dnCard('div|' + d.abbr, d.name, d, 'division', function () {
+            dnCard('div|' + d.abbr, d.name, d, 'division', inDiv(d).length, function () {
               const fg = h('div', { class: 'dn-fgrid' });
-              data.all_fields
-                .filter(function (f) {
-                  return f.abbr === d.abbr;
-                })
-                .forEach(function (f) {
-                  fg.appendChild(fieldProgress(f));
-                });
+              inDiv(d).forEach(function (f) {
+                fg.appendChild(fieldProgress(f));
+              });
               return fg;
             })
           );
