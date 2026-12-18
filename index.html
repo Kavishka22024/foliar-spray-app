@@ -8326,6 +8326,13 @@ function renderShell() {
           {
             type: 'button',
             onclick: function () {
+              const waiting = typeof Phone !== 'undefined' ? Phone.waiting() : 0;
+              if (waiting > 0) {
+                // like the big CAFT app: what is not sent yet must not be left behind. Stay logged in until it has reached the server.
+                closeNav();
+                toast(waiting + (waiting === 1 ? ' entry has' : ' entries have') + ' not reached the server yet. Stay logged in, with signal, until they are sent.', true);
+                return;
+              }
               api('api_logout')
                 .catch(function () {})
                 .then(function () {
@@ -9893,7 +9900,8 @@ const Phone = {
     if (!self.supported() || !S.me || !S.token) return Promise.resolve(false);
     if (self.uid === S.me.user_id && self.worker) return Promise.resolve(self.ready);
     self.uid = S.me.user_id;
-    return Promise.all([Kv.get('plan:' + self.uid, null), Kv.get('device:' + self.uid, null), Kv.get('ops:' + self.uid, [])]).then(function (v) {
+    return self.takeOver(self.uid).catch(function () {}).then(function () {
+      return Promise.all([Kv.get('plan:' + self.uid, null), Kv.get('device:' + self.uid, null), Kv.get('ops:' + self.uid, [])]).then(function (v) {
       const stored = v[0];
       self.key = v[1] && v[1].key ? v[1].key : '';
       self.ops = v[2] || [];
@@ -9910,6 +9918,7 @@ const Phone = {
         .catch(function () {
           return false; // the first copy needs signal: until then the screens use the server
         });
+      });
     });
   },
   fetchPlan: function () {
@@ -10337,36 +10346,59 @@ const Phone = {
   },
 
   // ---------- leaving
-  /** The person logs out. Nothing is lost: operations still waiting stay on the phone (with the copy and the key) until they are sent; otherwise the copy and the key go. */
+  /** Something of this phone has not reached the server yet (an operation of the copy, or an entry in the outbox): the person must stay logged in until it has. */
+  waiting: function () {
+    const own = this.ops ? this.ops.length : 0;
+    const box =
+      typeof Sync !== 'undefined'
+        ? Sync.items().filter(function (i) {
+            return !i.failed;
+          }).length
+        : 0;
+    return own + box;
+  },
+  /** The person logs out. The copy of the data, the plan and the phone's key STAY on the phone (the next login opens them at once and only takes what changed).
+   *  They are removed only when ANOTHER person logs in on this phone (takeOver), or when the server says the copy is out of date. */
   leave: function () {
     const self = this;
     if (!self.worker || !self.uid) return Promise.resolve();
-    if (self.ops.length) return Promise.resolve();
-    const key = self.key,
-      uid = self.uid;
     self.ready = false;
     self.key = '';
     self.uid = '';
+    self.ops = [];
     clearInterval(self.timer);
     self.timer = null;
-    return (key && self.online() ? self.net('api_revokeDevice', [key]).catch(function () {}) : Promise.resolve())
-      .then(function () {
-        return self.rpc('reset');
-      })
-      .then(function () {
-        return Promise.all(
-          ['device:', 'plan:', 'ops:', 'outbox:', 'ledger:', 'opledger:', 'staged:', 'swstate:', 'needcopy:', 'engine-meta:']
-            .map(function (k) {
-              return Kv.del(k + uid);
-            })
-            .concat([Kv.del('current')])
-        );
-      })
+    return self
+      .rpc('flush')
       .catch(function () {})
       .then(function () {
         self.worker.terminate();
         self.worker = null;
+        self.wait = {};
       });
+  },
+  /** Another person logs in on this phone: what the last person left (copy, key, plan) is removed first, so nobody ever opens somebody else's data. Things still waiting to be sent stay. */
+  takeOver: function (uid) {
+    const self = this;
+    return Kv.get('current', null).then(function (cur) {
+      const old = cur && cur.uid;
+      if (!old || old === uid) return false;
+      return Promise.all([Kv.get('ops:' + old, []), Kv.get('device:' + old, null)]).then(function (v) {
+        const waiting = (v[0] || []).length;
+        const key = v[1] && v[1].key;
+        const revoke = key && self.online() ? self.net('api_revokeDevice', [key]).catch(function () {}) : Promise.resolve();
+        return revoke.then(function () {
+          const drop = waiting ? ['plan:', 'engine-meta:', 'needcopy:'] : ['device:', 'plan:', 'ops:', 'outbox:', 'ledger:', 'opledger:', 'staged:', 'swstate:', 'needcopy:', 'engine-meta:'];
+          return Promise.all(
+            drop.map(function (k) {
+              return Kv.del(k + old);
+            })
+          ).then(function () {
+            return true;
+          });
+        });
+      });
+    });
   }
 };
 </script>
