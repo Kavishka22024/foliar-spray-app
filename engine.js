@@ -540,7 +540,9 @@ const SHEETS = {
   OPLOG: 'OpLog',
   DRONE_DAYS: 'DroneDays',
   MANUAL_PLAN: 'ManualPlan',
-  FIELD_RELEASE: 'FieldRelease'
+  FIELD_RELEASE: 'FieldRelease',
+  MIRROR_OUTBOX: 'MirrorOutbox',
+  ARCHIVE_INDEX: 'ArchiveIndex'
 };
 
 const SCHEMA = {
@@ -702,7 +704,11 @@ const SCHEMA = {
   // one row per phone that holds a copy of the data: only a hash of its long-lived key is kept
   Devices: ['device_id', 'key_hash', 'user_id', 'label', 'created_at', 'last_used', 'expires', 'revoked'],
   // the operations phones sent (see api_submitOp): an operation that arrives twice is done once
-  OpLog: ['op_id', 'fn', 'user_id', 'result', 'at']
+  OpLog: ['op_id', 'fn', 'user_id', 'result', 'at'],
+  // the backup mirror (Mirror.gs): every row written waits here until the timer has put it in the backup sheet
+  MirrorOutbox: ['noted_at', 'op', 'tab', 'key', 'json', 'fp'],
+  // the archive (Archive.gs): one line per archived month file
+  ArchiveIndex: ['table', 'period', 'file_id', 'rows', 'digest', 'archived_at']
 };
 
 // Columns stored as numbers / booleans. Every other column is formatted as plain text in the sheet.
@@ -9171,7 +9177,7 @@ function sheet_(name) {
 }
 
 /** Sheets that were added after the first release: made on first use, so nobody has to run setupApp() just for them. */
-const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.FIELD_RELEASE];
+const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.FIELD_RELEASE, SHEETS.MIRROR_OUTBOX, SHEETS.ARCHIVE_INDEX];
 
 /** Plain-text format for the text columns of a sheet: stops Sheets turning dates, months and ids into other types or evaluating '=...'. */
 function formatTextColumns_(sh, name) {
@@ -9283,6 +9289,7 @@ function dbAppend_(name, objs) {
   const start = sh.getLastRow() + 1;
   sh.getRange(start, 1, rows.length, SCHEMA[name].length).setValues(rows);
   reqClear_(name);
+  if (typeof mirrorNote_ === 'function') mirrorNote_('u', name, rows); // the backup (Mirror.gs; the phone engine has none). Before the feed: a write outside a lock flushes inside logChange_
   rows.forEach(function (r) {
     logChange_(name, r[0], 'u');
   });
@@ -9308,6 +9315,14 @@ function dbUpdateMany_(name, updates) {
   });
   range.setValues(vals);
   reqClear_(name);
+  if (typeof mirrorNote_ === 'function')
+    mirrorNote_(
+      'u',
+      name,
+      updates.map(function (u) {
+        return vals[u.row - lo];
+      })
+    );
   updates.forEach(function (u) {
     logChange_(name, vals[u.row - lo][0], 'u');
   });
@@ -9324,13 +9339,16 @@ function dbUpdate_(name, rowNumber, patch) {
   });
   sh.getRange(rowNumber, 1, 1, cols.length).setValues([toRow_(name, obj)]);
   reqClear_(name);
+  if (typeof mirrorNote_ === 'function') mirrorNote_('u', name, [toRow_(name, obj)]);
   logChange_(name, obj[cols[0]], 'u');
 }
 /** Delete one row (by _row). The rows below it move up: every _row read before is out of date. */
 function dbDeleteRow_(name, rowNumber) {
-  const key = SYNC_TABLES.indexOf(name) >= 0 ? sheet_(name).getRange(rowNumber, 1, 1, 1).getValues()[0][0] : '';
+  const note = typeof mirrorNote_ === 'function' && typeof mirrorOn_ === 'function' && mirrorOn_();
+  const key = SYNC_TABLES.indexOf(name) >= 0 || note ? sheet_(name).getRange(rowNumber, 1, 1, 1).getValues()[0][0] : '';
   sheet_(name).deleteRow(rowNumber);
   reqClear_(name);
+  if (note) mirrorNote_('d', name, [key]);
   logChange_(name, key, 'd');
 }
 
@@ -9343,6 +9361,7 @@ function logChange_(name, key, op) {
   if (!REQ_.depth && !LOCK_HELD_) flushChanges_(); // the owner's own functions (setup, imports) write outside a call
 }
 function flushChanges_() {
+  if (typeof mirrorFlush_ === 'function') mirrorFlush_(); // the rows of this call for the backup (Mirror.gs)
   if (!CHANGES_.length) return;
   const rows = CHANGES_;
   CHANGES_ = [];
