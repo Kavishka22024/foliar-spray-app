@@ -383,6 +383,8 @@ function ctxOfUser_(uid, token) {
     : expandTasks_(held).filter(function (t) {
         return assignable.indexOf(t) >= 0;
       });
+  // whoever holds the Drone spray sheet or Tomorrow's foliar spray may also release drone fields to the manual crew (no role needs editing)
+  if (!role.is_admin && tasks.indexOf('foliar.release') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.tomorrow') >= 0)) tasks.push('foliar.release');
   if (!role.is_admin && (role.field_scope || 'assigned') === 'assigned') // (the drone scope, the pilot, may hold them: the pilot's Home shows the day's results and the dashboard)
     WHOLE_ESTATE_TASKS.forEach(function (w) {
       const i = tasks.indexOf(w);
@@ -537,7 +539,8 @@ const SHEETS = {
   DEVICES: 'Devices',
   OPLOG: 'OpLog',
   DRONE_DAYS: 'DroneDays',
-  MANUAL_PLAN: 'ManualPlan'
+  MANUAL_PLAN: 'ManualPlan',
+  FIELD_RELEASE: 'FieldRelease'
 };
 
 const SCHEMA = {
@@ -674,6 +677,8 @@ const SCHEMA = {
   // one row per drone spray day with what the office knows about the day: distance driven by the vehicle that took the drone team, and the number of EPP helpers when it is not the usual
   // the manual spraying the SD planned for a day (Tomorrow's spray): one row per field and day, ha of the manual part
   ManualPlan: ['plan_id', 'date', 'field_id', 'ha', 'status', 'created_by', 'created_at'],
+  // drone fields released to the manual crew (the drone cannot spray: rain, a fault): one row per field and period; the field officer may then record the spraying of its DRONE part for those days
+  FieldRelease: ['release_id', 'field_id', 'date_from', 'date_to', 'status', 'released_by', 'released_at', 'note'],
   DroneDays: ['day_id', 'date', 'km', 'workers', 'note', 'status', 'entered_by', 'entered_at', 'edited_by', 'edited_at'],
   LeafRecords: [
     'record_id',
@@ -733,7 +738,7 @@ const NUMERIC_COLS = [
 /** Starting password for every non-Admin account (new, seeded or reset). The user must choose their own at first login. */
 const DEFAULT_PASSWORD = '1111';
 const BOOL_COLS = ['active', 'must_change', 'is_admin'];
-const DATE_COLS = ['date', 'effective_from', 'effective_to', 'last_prune_date', 'prune_date', 'orig_date'];
+const DATE_COLS = ['date', 'effective_from', 'effective_to', 'last_prune_date', 'prune_date', 'orig_date', 'date_from', 'date_to'];
 const TIME_COLS = ['start_time', 'end_time'];
 
 const METHODS = ['Drone', 'Manual'];
@@ -783,6 +788,12 @@ const TASKS = [
     group: 'Data entry',
     label: "Tomorrow's foliar spray",
     desc: "Plan tomorrow's drone (morning, evening) and manual foliar spraying: the fields plucked in the last days that are not completely sprayed this month are shown division by division with their plucking and spraying progress. Submitting overrides the default plan for tomorrow."
+  },
+  {
+    id: 'foliar.release',
+    group: 'Data entry',
+    label: 'Release drone fields',
+    desc: "When the drone cannot spray (heavy rain, a technical fault): hand drone fields over to the manual crew for a day or a period (tomorrow by default). The field officer of the division can then enter the spraying of those fields' drone part as a manual crew entry. The lock returns by itself when the period ends. Included with the Drone spray sheet and Tomorrow's foliar spray."
   },
   {
     id: 'foliar.future',
@@ -1272,7 +1283,7 @@ const ROLE_TYPES = [
     label: 'Drone pilot',
     summary: "Enters the day's drone spray sheet for the whole estate.",
     scope: 'drone',
-    tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'],
+    tasks: ['foliar.drone', 'foliar.release', 'foliar.calendar', 'monitor.daily'],
     fields: 'none',
     sees: ['Drone spray entry (the day sheet)', 'Drone spray plan (the foliar calendar, view only)', 'Today (plucking and spraying of the estate, no cost)', 'Pilot progress (the Dashboard)', 'Field breakdown (drone, manual, mixed)']
   },
@@ -1281,7 +1292,7 @@ const ROLE_TYPES = [
     label: 'SD (division in charge)',
     summary: 'Plans on the foliar calendar and follows the results of the whole estate.',
     scope: 'all',
-    tasks: ['foliar.schedule', 'foliar.tomorrow', 'monitor.daily'],
+    tasks: ['foliar.schedule', 'foliar.tomorrow', 'foliar.release', 'monitor.daily'],
     fields: 'none',
     sees: ["Tomorrow's foliar spray (fields ready to spray, drone and manual plan)", 'Foliar planning calendar (can move the stamps)', 'Today (plucking and spraying of the estate, no cost)', 'Experiment results (the Dashboard)', 'Field breakdown']
   },
@@ -1563,15 +1574,16 @@ function checkSprayEvents_(c, rep) {
       bad('spray event with only some of its compound columns filled', tag);
     if (!(e.total_ha > 0)) bad('spray event without hectares', tag);
     if (!(e.men >= 1)) bad('spray event without men or drones', tag);
-    if (e.method === 'Drone' && Number(e.drones) !== Number(e.men))
+    if (e.method === 'Drone' && !isByManual_(e) && Number(e.drones) !== Number(e.men))
       bad('drone event whose drones and men differ (the app stores one man per drone)', tag + ' men ' + e.men + ' drones ' + e.drones);
-    if (e.method === 'Manual' && Number(e.drones) > 0) bad('manual event with drones', tag);
+    if ((e.method === 'Manual' || isByManual_(e)) && Number(e.drones) > 0) bad('manual event with drones', tag);
     if (isTime_(e.start_time) && isTime_(e.end_time)) {
       if (!checkNear_(Number(e.hours), (minutes_(e.end_time) - minutes_(e.start_time)) / 60, 0.002))
         bad('event hours differ from end - start', tag + ' ' + e.hours + ' h for ' + e.start_time + '-' + e.end_time);
     } else bad('spray event without a valid start and end time', tag);
     if (Number(e.hours) > 16) warn('spray event longer than 16 hours', tag + ' ' + e.hours + ' h');
-    if (e.flags) warn('spray event flagged as implausible', tag + ' ' + e.flags);
+    const odd = String(e.flags || '').split('; ').filter(function (x) { return x && x !== MANUAL_CREW_FLAG; }).join('; '); // (the mark of a drone part sprayed by the manual crew is not a warning)
+    if (odd) warn('spray event flagged as implausible', tag + ' ' + odd);
   });
 }
 
@@ -1692,9 +1704,11 @@ function checkPluckingRecords_(c, rep) {
 // ---- 8. can the dashboard price it? (a record dated before the first rate gets cost 0 - see checkCostRates)
 function checkPricing_(c, rep) {
   const rateAt = costRates_(true),
-    act = Object.keys(c.activeEv).map(function (k) {
-      return c.activeEv[k];
-    });
+    act = costEvents_(
+      Object.keys(c.activeEv).map(function (k) {
+        return c.activeEv[k];
+      })
+    );
   const none = function (list, f, what) {
     const n = list.filter(function (x) {
       return isDate_(x.date) && !(f(rateAt(x.date)) > 0);
@@ -2514,9 +2528,11 @@ function api_dayCosts(token, date) {
     authz_(token, ['monitor.daily']);
     const d = String(date || todayStr_());
     if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
-    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
-      return e.status === 'Active' && isDate_(e.date);
-    });
+    const events = costEvents_(
+      dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+        return e.status === 'Active' && isDate_(e.date);
+      })
+    ); // (a drone part sprayed by the manual crew is costed as manual)
     return dayCosts_(d, events, manualDays_(events));
   });
 }
@@ -2568,9 +2584,11 @@ function api_opDetails(token, q) {
       date = String(q.date || today);
     if (!isDate_(date)) fail_('Choose a date.', 'VALIDATION');
     const per = opPeriod_(mode, date > today ? today : date, today);
-    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
-      return e.status === 'Active' && isDate_(e.date);
-    });
+    const events = costEvents_(
+      dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+        return e.status === 'Active' && isDate_(e.date);
+      })
+    );
     let dayWork = null;
     const mdays = manualDays_(events),
       rateAt = costRates_(),
@@ -2787,6 +2805,7 @@ function dayGroup_(rows, idx, withKg) {
       d.fields[r.field_id] ||
       (d.fields[r.field_id] = { field_id: r.field_id, label: f.code ? fieldLabel_(f) : r.field_id, code: f.code ? String(f.code) : r.field_id, seq: f.seq || 0, ha: 0, kg: 0 });
     x.ha += r.ha;
+    if (r.manual) x.manual = true; // a drone field sprayed by the manual crew (released): the screen says so
     x.kg += r.kg || 0;
     d.ha += r.ha;
     d.kg += r.kg || 0;
@@ -2818,6 +2837,7 @@ function dayGroup_(rows, idx, withKg) {
           const o = part(x);
           o.field_id = x.field_id;
           o.label = x.label;
+          if (x.manual) o.manual = true;
           o.code = x.code; // the field's own code: the screen lists fields under their division, so it does not repeat the division's name
           return o;
         });
@@ -2879,7 +2899,7 @@ function dayView_(date, c) {
           return r.method === method;
         })
         .map(function (r) {
-          return { field_id: r.field_id, ha: Number(r.area_ha) || 0, kg: withKg ? Number(r.kg) || 0 : 0 };
+          return { field_id: r.field_id, ha: Number(r.area_ha) || 0, kg: withKg ? Number(r.kg) || 0 : 0, manual: isByManual_(r) };
         });
     };
     const out = { date: d, today: today, pluck: {}, spray: {}, cost: {}, warnings: [] };
@@ -2899,7 +2919,8 @@ function dayView_(date, c) {
       return e.status === 'Active';
     });
     dvMark_('spray events of the day');
-    const dc = dayCosts_(d, events, manualDays_(events)),
+    const costEv = costEvents_(events); // (a drone part sprayed by the manual crew is costed as manual: no drone cost that day for it)
+    const dc = dayCosts_(d, costEv, manualDays_(costEv)),
       a = dc.scenarios[0],
       f = dc.facts,
       notes = [],
@@ -2907,7 +2928,7 @@ function dayView_(date, c) {
       rates = costRates_()(d);
     dvMark_('day cost model (dayCosts_, parameters)');
     out.warnings = dc.warnings;
-    const day = events.filter(function (e) {
+    const day = costEv.filter(function (e) {
       return e.date === d;
     });
     const partsOf = function (m) {
@@ -3054,6 +3075,7 @@ function divAddSprayLine_(blk, f, l) {
       events: 0
     });
   row.ha += ha;
+  if (isByManual_(l)) row.manual = true; // a drone part sprayed by the manual crew (a released field)
   row.events++;
   row.pct_total = Math.max(row.pct_total, Number(l.pct_total) || 0);
   row.kg += Number(l.kg_applied) || 0;
@@ -3095,7 +3117,8 @@ function divShapeBlock_(blk) {
         epsom: round_(r.epsom, 2),
         wuxal: round_(r.wuxal, 2),
         fourth: round_(r.fourth, 2),
-        events: r.events
+        events: r.events,
+        manual: !!r.manual
       };
     })
     .sort(function (a, b) {
@@ -3117,6 +3140,7 @@ function divShapeBlock_(blk) {
   return {
     reported: blk.events.length > 0,
     events: blk.events.length,
+    manual_events: blk.events.filter(isByManual_).length, // events of drone fields sprayed by the manual crew (the men and hours above are theirs)
     event_ids: blk.events.map(function (e) {
       return e.event_id;
     }),
@@ -5031,7 +5055,10 @@ function kpiBlank_() {
     estimated: false, // a drone day that used the usual helpers or km (the officer did not say)
     kg: 0,
     pluck_ha: 0,
-    fields: {}
+    fields: {},
+    kg_x: 0, // the same plucking WITHOUT the days the manual crew sprayed drone fields (the dashboard's option)
+    pluck_ha_x: 0,
+    fields_x: {}
   };
 }
 /** The measures of a sums record (null where there is nothing to divide by). */
@@ -5053,7 +5080,10 @@ function kpiMeasures_(s) {
     pluck_ha: round_(s.pluck_ha, 3),
     kg: round_(s.kg, 1),
     yield_kg: per(s.kg, s.pluck_ha),
-    fields: Object.keys(s.fields).length
+    fields: Object.keys(s.fields).length,
+    pluck_ha_excl: round_(s.pluck_ha_x, 3),
+    yield_kg_excl: per(s.kg_x, s.pluck_ha_x),
+    fields_excl: Object.keys(s.fields_x).length
   };
 }
 
@@ -5062,9 +5092,16 @@ function api_kpis(token) {
   return wrap_(function () {
     authz_(token, ['monitor.daily']);
     const today = todayStr_();
-    const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
+    const rawEvents = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
       return e.status === 'Active' && isDate_(e.date) && e.date <= today;
     });
+    // THE DAYS THE MANUAL CREW SPRAYED DRONE FIELDS (the drone could not spray): the cost, the labour and the hectares of such a day are left out of the spray measures of BOTH methods
+    // (all three together, so a per-ha figure stays a true total over a total); the plucking of the day stays, and the yield can be read with or without those days.
+    const releasedDays = {};
+    rawEvents.forEach(function (e) {
+      if (isByManual_(e)) releasedDays[e.date] = true;
+    });
+    const events = costEvents_(rawEvents);
     const pairs = kpiPairs_();
     const leaf = dbAll_(SHEETS.LEAF).filter(function (r) {
       return (
@@ -5083,13 +5120,18 @@ function api_kpis(token) {
       return days[date] || (days[date] = { Drone: kpiBlank_(), Manual: kpiBlank_() });
     };
     const notes = [];
-    const mdays = manualDays_(events);
+    const mdays = manualDays_(
+      events.filter(function (e) {
+        return !releasedDays[e.date];
+      })
+    ); // (such a day also does not lend its men and hours to the days that look back for a usual figure)
     const dates = [];
     events.forEach(function (e) {
       if (dates.indexOf(e.date) < 0) dates.push(e.date);
     });
     dates.sort();
     dates.forEach(function (d) {
+      if (releasedDays[d]) return; // a day the manual crew sprayed drone fields: left out of the spray measures (see above)
       const dc = dayCosts_(d, events, mdays),
         a = dc.scenarios[0],
         f = dc.facts,
@@ -5131,6 +5173,11 @@ function api_kpis(token) {
       s.kg += Number(r.kg) || 0;
       s.pluck_ha += Number(r.area_ha) || 0;
       s.fields[r.field_id] = true;
+      if (!releasedDays[r.date]) {
+        s.kg_x += Number(r.kg) || 0;
+        s.pluck_ha_x += Number(r.area_ha) || 0;
+        s.fields_x[r.field_id] = true;
+      }
     });
 
     // ---- add the days into periods
@@ -5145,8 +5192,13 @@ function api_kpis(token) {
       into.estimated = into.estimated || from.estimated;
       into.kg += from.kg;
       into.pluck_ha += from.pluck_ha;
+      into.kg_x += from.kg_x;
+      into.pluck_ha_x += from.pluck_ha_x;
       Object.keys(from.fields).forEach(function (k) {
         into.fields[k] = true;
+      });
+      Object.keys(from.fields_x).forEach(function (k) {
+        into.fields_x[k] = true;
       });
     };
     const whole = { Drone: kpiBlank_(), Manual: kpiBlank_() };
@@ -5154,6 +5206,8 @@ function api_kpis(token) {
       add(whole.Drone, days[d].Drone);
       add(whole.Manual, days[d].Manual);
     });
+    const releasedList = Object.keys(releasedDays).sort();
+    // a released day with plucking but no other record is a day of the dashboard too (its plucking counts when the option is on)
     const first = all[0] || today;
     const grains = {};
     ['week', 'month', 'm2', 'm3'].forEach(function (size) {
@@ -5175,7 +5229,16 @@ function api_kpis(token) {
         add(b.Manual, days[d].Manual);
       });
       grains[size] = list.map(function (b) {
-        return { from: b.from, to: b.to, partial: b.partial, drone: kpiMeasures_(b.Drone), manual: kpiMeasures_(b.Manual) };
+        return {
+          from: b.from,
+          to: b.to,
+          partial: b.partial,
+          drone: kpiMeasures_(b.Drone),
+          manual: kpiMeasures_(b.Manual),
+          released_days: releasedList.filter(function (d) {
+            return d >= b.from && d <= b.to;
+          }).length
+        };
       });
     });
 
@@ -5185,6 +5248,7 @@ function api_kpis(token) {
       today: today,
       from: all[0] || null,
       to: all.length ? all[all.length - 1] : null,
+      released_days: releasedList, // the days the manual crew sprayed drone fields: their cost, labour and hectares are left out; the yield of those days can be left out too (yield_kg_excl)
       pair_min_ha: PAIR_MIN_HA,
       pairs: Object.keys(pairs).map(function (k) {
         return pairs[k];
@@ -5254,6 +5318,7 @@ function shapeRounds_(type, f, m, recs, reset, target, today, withEntries) {
         if (type === 'spray') {
           e.hours = r.hours;
           e.units = r.units;
+          e.manual = isByManual_(r); // the drone part sprayed by the manual crew (a released field)
           e.start_time = r.start_time;
           e.end_time = r.end_time;
         }
@@ -6257,6 +6322,28 @@ const MIN_LINE_HA = 0.005;
 const SPRAY_ENTRY_TASKS = ['foliar.drone', 'foliar.manual'];
 /** The blocks of the Drone sheet, in the order of the day. An event of a block sorts after the older events of its day (rank 0) and Morning before Evening, whatever the order they were saved in. */
 const BLOCKS = ['Morning', 'Evening'];
+/** DRONE FIELDS SPRAYED BY THE MANUAL CREW. When the drone cannot spray (rain, a fault) the pilot, the SD or the Admin RELEASES drone fields (FieldRelease.gs) and the field officer enters the
+ *  spraying of the DRONE part of those fields with the manual crew (men, hours). Such an event is stored as an ordinary event of the DRONE part (method Drone, so the rounds, the field's drone progress,
+ *  the foliar calendar and the plan checks work as they always did) and carries the mark below in its `flags` (and in the flags of its lines): no new column, so no sheet or phone layout changes.
+ *  Everything that is ABOUT THE CREW AND THE COST (day cost, labour, the experiment results) reads such an event as a MANUAL one (costEvents_); the screens show it as a manual entry. */
+const MANUAL_CREW_FLAG = 'MANUAL CREW';
+function isByManual_(x) {
+  return !!x && String(x.flags || '').indexOf(MANUAL_CREW_FLAG) >= 0 && x.method === 'Drone';
+}
+/** The method an event is SHOWN and costed as: Manual for a drone part sprayed by the manual crew. */
+function shownMethod_(e) {
+  return isByManual_(e) ? 'Manual' : e.method;
+}
+/** The events as the cost model sees them: an event of the drone part sprayed by the manual crew is a Manual event (its men, hours and ha), never a Drone one (no drone, helper or fuel cost). */
+function costEvents_(events) {
+  return events.map(function (e) {
+    return isByManual_(e) ? Object.assign({}, e, { method: 'Manual', drones: 0, helpers: '', km: '' }) : e;
+  });
+}
+/** The place of an event in its day: the pilot's sheet blocks first (Morning, Evening), then the manual crew's entries on released drone fields (the drone did not spray after the release). */
+function eventRank_(e) {
+  return isByManual_(e) ? BLOCKS.length + 1 : blockRank_(e.block);
+}
 function blockRank_(b) {
   return BLOCKS.indexOf(b) + 1;
 }
@@ -6264,7 +6351,7 @@ function ordKey_(date, row, rank) {
   return date + '#' + (rank || 0) + '#' + ('0000000' + row).slice(-7);
 }
 function evKey_(e) {
-  return ordKey_(e.date, e._row, blockRank_(e.block));
+  return ordKey_(e.date, e._row, eventRank_(e));
 }
 
 /** Active spray lines, each tagged with the creation order of its event. Lines from before events existed come first on their day. */
@@ -6273,7 +6360,7 @@ function sprayLinesWithOrder_(events) {
     rankOf = {};
   events.forEach(function (e) {
     rowOf[e.event_id] = e._row;
-    rankOf[e.event_id] = blockRank_(e.block);
+    rankOf[e.event_id] = eventRank_(e);
   });
   return dbAll_(SHEETS.SPRAY)
     .filter(function (r) {
@@ -6449,12 +6536,13 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
   let reason = '';
   if (!dateOk) reason = 'Past days are view only.';
   else if (!inScopeAll) reason = 'It includes fields that are not yours.';
-  else if (allowedMethods_(c).indexOf(e.method) < 0) reason = 'Your job role does not record this kind of spray event.';
+  else if (allowedMethods_(c).indexOf(shownMethod_(e)) < 0) reason = 'Your job role does not record this kind of spray event.';
   return {
     event_id: e.event_id,
     date: e.date,
     no: no,
-    method: e.method,
+    method: shownMethod_(e), // (a drone part sprayed by the manual crew is a Manual entry on every screen)
+    by_manual: isByManual_(e),
     kg: e.kg_applied,
     men: e.men,
     drones: e.drones,
@@ -6628,6 +6716,12 @@ function eventFields_(c, ev, idx) {
 }
 
 /** How it was sprayed: the phone sends it; an older phone did not, and then only a field with one method tells. */
+/** Does the event say its drone part was sprayed by the manual crew? Only an account that records manual spraying may say it. */
+function eventByManual_(c, ev) {
+  if (!(ev.by_manual === true || ev.by_manual === 'true' || ev.by_manual === 1)) return false;
+  if (!hasTask_(c, 'foliar.manual')) fail_('Your job role does not record manual spraying.', 'FORBIDDEN');
+  return true;
+}
 function eventMethod_(c, ev, fl) {
   let method = String(ev.method || '');
   if (!method) {
@@ -6667,7 +6761,7 @@ function existingEvent_(c, ev, id, events) {
   if (!existing) return null;
   if (existing.status !== 'Active') fail_('This spray event was deleted.', 'VALIDATION');
   if (existing.date !== ev.date) fail_('The date of a spray event cannot be changed.', 'VALIDATION');
-  if (allowedMethods_(c).indexOf(existing.method) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
+  if (allowedMethods_(c).indexOf(shownMethod_(existing)) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
   return existing;
 }
 
@@ -6676,10 +6770,11 @@ function existingEvent_(c, ev, id, events) {
  *  higher coverage is a different event and is left alone. Events of the Drone / Manual sheet are not looked at (the sheet of a day already replaces its own events). Null when there is none. */
 function repeatedEventOf_(c, ev) {
   if (!isDate_(String(ev.date || ''))) return null;
-  let fl, method;
+  let fl, method, byManual;
   try {
     fl = eventFields_(c, ev, fieldIndex_());
-    method = eventMethod_(c, ev, fl);
+    byManual = eventByManual_(c, ev);
+    method = byManual ? 'Drone' : eventMethod_(c, ev, fl);
   } catch (e) {
     return null; // the usual checks report what is wrong with it
   }
@@ -6693,7 +6788,7 @@ function repeatedEventOf_(c, ev) {
   )
     return null; // it names an event: that is an edit of it, as always
   const cands = all.filter(function (e) {
-    return e.status === 'Active' && e.date === ev.date && e.method === method && !e.block;
+    return e.status === 'Active' && e.date === ev.date && e.method === method && !e.block && isByManual_(e) === byManual;
   });
   if (!cands.length) return null;
   const lines = dbAll_(SHEETS.SPRAY).filter(function (l) {
@@ -6754,7 +6849,7 @@ function eventFlags_(params, method, total, hours, events, id, mix, date) {
     const dayHa =
       events
         .filter(function (e) {
-          return e.status === 'Active' && e.method === 'Drone' && e.date === date && e.event_id !== id;
+          return e.status === 'Active' && e.method === 'Drone' && !isByManual_(e) && e.date === date && e.event_id !== id;
         })
         .reduce(function (t, e) {
           return t + (Number(e.total_ha) || 0);
@@ -6833,7 +6928,7 @@ function persistEvent_(c, s) {
       start_time: ev.start_time,
       end_time: ev.end_time,
       hours: hours[i],
-      units: s.method === 'Drone' ? s.crew.drones : s.crew.men,
+      units: s.method === 'Drone' && !s.byManual ? s.crew.drones : s.crew.men,
       area_ha: l.area,
       kg_applied: kg[i],
       pct_total: l.pct_total,
@@ -6895,11 +6990,13 @@ function planEvent_(c, ev, opts) {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) fail_('The spray event has no valid id.', 'VALIDATION');
   const idx = fieldIndex_(),
     fl = eventFields_(c, ev, idx),
-    method = eventMethod_(c, ev, fl);
-  const crew = eventCrew_(ev, method); // the crew and the time
+    byManual = eventByManual_(c, ev), // the drone part sprayed by the manual crew (a released field): a Drone event of the part, with the crew of a Manual one
+    method = byManual ? 'Drone' : eventMethod_(c, ev, fl);
+  const crew = eventCrew_(ev, byManual ? 'Manual' : method); // the crew and the time
 
   const events = dbAll_(SHEETS.SPRAY_EVENTS),
     existing = existingEvent_(c, ev, id, events);
+  if (existing && isByManual_(existing) !== byManual) fail_('An entry cannot change from drone to manual crew or back. Delete it and enter it again.', 'VALIDATION');
   const all = sprayLinesWithOrder_(events),
     oldLines = all.filter(function (l) {
       return l.event_id === id;
@@ -6919,9 +7016,23 @@ function planEvent_(c, ev, opts) {
     })
   )
     fail_('This event includes fields that are not yours.', 'FORBIDDEN');
+  if (byManual && typeof releaseCheck_ === 'function')
+    releaseCheck_(
+      ev.date,
+      fl
+        .map(function (x) {
+          return x.f.field_id;
+        })
+        .filter(function (fid) {
+          return !oldLines.some(function (l) {
+            return l.field_id === fid;
+          });
+        }),
+      idx
+    ); // (on the server only: a phone does not hold the releases; the server checks again when the entry arrives)
   const block = BLOCKS.indexOf(ev.block) >= 0 ? ev.block : '',
     myRow = existing ? existing._row : opts.row || sheet_(SHEETS.SPRAY_EVENTS).getLastRow() + 1,
-    myRank = blockRank_(block),
+    myRank = byManual ? BLOCKS.length + 1 : blockRank_(block),
     myKey = ordKey_(ev.date, myRow, myRank);
 
   const lines = fl.map(function (x) {
@@ -6977,6 +7088,7 @@ function planEvent_(c, ev, opts) {
     ev: ev,
     id: id,
     method: method,
+    byManual: byManual,
     block: block,
     crew: crew,
     existing: existing,
@@ -6993,11 +7105,13 @@ function planEvent_(c, ev, opts) {
 
 /** Write a planned event with its compounds: the flags first (an event far from the plan is flagged, never refused), then the rows. Returns the result for the phone. */
 function finishEvent_(c, p, mix) {
-  const unusual = eventFlags_(p.params, p.method, p.total, p.crew.hours, p.events, p.id, mix, p.ev.date);
+  const unusual = eventFlags_(p.params, p.byManual ? 'Manual' : p.method, p.total, p.crew.hours, p.events, p.id, mix, p.ev.date);
+  if (p.byManual) unusual.flags.unshift(MANUAL_CREW_FLAG);
   persistEvent_(c, {
     ev: p.ev,
     id: p.id,
     method: p.method,
+    byManual: p.byManual,
     block: p.block,
     mix: mix,
     crew: p.crew,
@@ -7016,7 +7130,7 @@ function finishEvent_(c, p, mix) {
     event_id: p.id,
     fields: p.lines.length,
     total_ha: p.total,
-    warnings: unusual.flags.length ? [unusual.flags.join('; ')] : []
+    warnings: unusual.flags.filter(function (x) { return x !== MANUAL_CREW_FLAG; }).length ? [unusual.flags.filter(function (x) { return x !== MANUAL_CREW_FLAG; }).join('; ')] : []
   };
 }
 
@@ -7211,7 +7325,7 @@ function droneDayFigures_(events) {
     sk = 0,
     sheet = false;
   events.forEach(function (e) {
-    if (e.method !== 'Drone') return;
+    if (e.method !== 'Drone' || isByManual_(e)) return; // (the drone part sprayed by the manual crew had no drone, helper or vehicle)
     if (e.block) {
       sheet = true;
       sd = Math.max(sd, Number(e.drones) || 0);
@@ -7292,7 +7406,7 @@ function deleteEvent_(c, id, reason, adminMode) {
     })
   )
     fail_('This event includes fields that are not yours.', 'FORBIDDEN');
-  if (!adminMode && allowedMethods_(c).indexOf(e.method) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
+  if (!adminMode && allowedMethods_(c).indexOf(shownMethod_(e)) < 0) fail_('Your job role does not record this kind of spray event.', 'FORBIDDEN');
   const touched = {};
   mine.forEach(function (l) {
     touched[l.field_id] = true;
@@ -8216,8 +8330,8 @@ function api_dayFoliar(token, date) {
         ha = Number(l.area_ha) || 0;
       if (!f || ha <= 0) return;
       let bucket = out.man;
-      if (l.method === 'Drone') {
-        const e = ev[l.event_id] || {};
+      if (l.method === 'Drone' && !isByManual_(l)) {
+        const e = ev[l.event_id] || {}; // (a drone field sprayed by the manual crew is shown with the manual spraying)
         const morning = e.block ? e.block === 'Morning' : String(l.start_time || e.start_time || '') < '12:00';
         bucket = morning ? out.am : out.pm;
       }
@@ -9057,7 +9171,7 @@ function sheet_(name) {
 }
 
 /** Sheets that were added after the first release: made on first use, so nobody has to run setupApp() just for them. */
-const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN];
+const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.FIELD_RELEASE];
 
 /** Plain-text format for the text columns of a sheet: stops Sheets turning dates, months and ids into other types or evaluating '=...'. */
 function formatTextColumns_(sh, name) {
