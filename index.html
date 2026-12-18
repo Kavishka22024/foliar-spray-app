@@ -3314,6 +3314,25 @@ th.nowrap {
   color: var(--bad);
   background: var(--bad-soft);
 }
+.sim-stat {
+  min-width: 112px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.sim-stat .n {
+  font-weight: 700;
+  text-align: right;
+}
+.sim-stat .n.sim {
+  color: var(--muted);
+  font-weight: 500;
+}
+.sim-stat .t {
+  font-size: 12px;
+  color: var(--muted);
+}
 .chip {
   font-size: 11px;
   font-weight: 800;
@@ -15976,104 +15995,85 @@ VIEWS['estate.manage'] = function (root) {
     out.appendChild(grid);
     if (S.me && S.me.is_admin) out.appendChild(mockCard());
   }
-  /** The Admin's Mock data card: load a simulated year of plucking and foliar so the screens have something to show, and erase it whenever (then hand the app over). Real entries are never touched by Erase. */
+  /** The Admin's Simulation card: clear the operation data (keeps users, fields, plans and rates), simulate the year up to yesterday, or remove the simulation again. Real entries are never touched by "Remove simulation". */
   function mockCard() {
-    const box = h('div', { class: 'card', 'data-role': 'mock-card', style: 'margin-top:16px' });
+    const box = h('div', { class: 'card', 'data-role': 'sim-card', style: 'margin-top:16px' });
+    const NAMES = {
+      LeafRecords: 'Plucking',
+      SprayEvents: 'Spray events',
+      SprayRecords: 'Spray lines',
+      DroneDays: 'Drone days',
+      ManualPlan: 'Manual plan',
+      FieldRelease: 'Releases'
+    };
     function draw(st) {
-      const m = st.mock,
-        o = st.other,
-        mockN = m.leaf + m.events + m.lines,
-        otherN = o.leaf + o.events + o.lines;
+      const rng = st.range;
       clear(box);
       box.appendChild(
         h(
           'div',
           { class: 'row between' },
-          h('h2', { style: 'margin:0' }, 'Mock data'),
+          h('h2', { style: 'margin:0' }, 'Simulation'),
           help(
-            'Simulated plucking and foliar spraying so the screens have something to show. Every mock row is tagged, so Erase removes exactly those and keeps real entries. Erase it before the app is handed over.'
+            'Fills the app with a simulated year of plucking and spraying so every screen has something to show. It runs from 1 January of this year up to yesterday. Every simulated row is tagged, so Remove simulation deletes exactly those and keeps real entries. Clear operation data deletes every operation row, typed or simulated; users, fields, plans and rates stay.'
           )
         )
       );
+      const chips = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;margin-top:10px', 'data-role': 'sim-counts' });
+      Object.keys(NAMES).forEach(function (k) {
+        const c = st.tables[k] || { sim: 0, real: 0 };
+        chips.appendChild(
+          h(
+            'div',
+            { class: 'sim-stat' },
+            h('div', { class: 't' }, NAMES[k]),
+            h('div', { class: 'n' }, num(c.real, 0) + ' real'),
+            h('div', { class: 'n sim' }, num(c.sim, 0) + ' sim')
+          )
+        );
+      });
+      box.appendChild(chips);
       box.appendChild(
         h(
           'div',
           { class: 'stack', style: 'margin-top:10px' },
           h(
             'div',
-            { 'data-role': 'mock-status' },
-            mockN ? h('b', null, 'Mock data is on the app: ') : h('b', null, 'No mock data on the app. '),
-            mockN
-              ? num(m.leaf, 0) + ' plucking records, ' + num(m.events, 0) + ' spray events (' + st.mock_from + ' to ' + st.mock_to + ').'
-              : 'A simulated year has ' + num(st.available.leaf, 0) + ' plucking records and ' + num(st.available.events, 0) + ' spray events.'
+            { 'data-role': 'sim-status' },
+            st.sim
+              ? [h('b', null, 'Simulation on the app: '), num(st.sim, 0) + ' rows, ' + st.sim_from + ' to ' + st.sim_to + '.']
+              : [h('b', null, 'No simulation on the app. ')],
+            ' ',
+            rng ? 'Run today: ' + rng.from + ' to ' + rng.to + ' (' + num(rng.days, 0) + ' days).' : 'Nothing to simulate today (first day of the year).'
           ),
-          otherN
-            ? h(
-                'div',
-                { class: 'muted', 'data-role': 'mock-other' },
-                num(o.leaf + o.events, 0) + ' other plucking and spray entries (not mock) are on the app and are not touched by Erase.'
-              )
+          st.real
+            ? h('div', { class: 'muted', 'data-role': 'sim-real' }, num(st.real, 0) + ' real or typed rows are on the app. They stop the simulation: clear the operation data first.')
             : null,
           h(
             'div',
             { class: 'row' },
             h(
               'button',
-              {
-                class: 'btn primary',
-                'data-role': 'mock-load',
-                onclick: function () {
-                  loadDialog(st);
-                }
-              },
-              mockN ? 'Replace with a fresh simulated year' : 'Load a simulated year'
+              { class: 'btn primary', 'data-role': 'sim-load', disabled: !rng || st.real > 0, onclick: loadDialog.bind(null, st) },
+              st.sim ? 'Simulate again' : 'Simulate the year up to yesterday'
             ),
-            h('button', { class: 'btn', 'data-role': 'mock-month', onclick: monthDialog }, 'Fill this month (mock)'),
-            h('button', { class: 'btn danger', 'data-role': 'test-erase', onclick: function () { testDialog(st); } }, 'Delete test entries'),
-            mockN ? h('button', { class: 'btn danger', 'data-role': 'mock-erase', onclick: eraseDialog }, 'Erase mock data') : null
+            h('button', { class: 'btn danger', 'data-role': 'sim-clear', onclick: clearDialog.bind(null, st) }, 'Clear operation data'),
+            st.sim ? h('button', { class: 'btn danger', 'data-role': 'sim-erase', onclick: eraseDialog }, 'Remove simulation') : null
           )
         )
       );
     }
     function reload() {
-      return api('api_mockStatus')
+      return api('api_simStatus')
         .then(draw)
         .catch(function (e) {
           clear(box).appendChild(msgBox('err', e.message));
         });
     }
-    function loadDialog(st) {
-      const o = st.other,
-        otherN = o.leaf + o.events + o.lines,
-        word = h('input', { type: 'text', placeholder: 'DELETE TEST ENTRIES', 'aria-label': 'Confirmation' }),
+    function confirmDialog(title, text, word, action, okLabel, doneToast, role, kind) {
+      const input = h('input', { type: 'text', placeholder: word, 'aria-label': 'Confirmation', 'data-role': role }),
         err = h('div');
-      const body = h(
-        'div',
-        { class: 'stack' },
-        h(
-          'div',
-          null,
-          'A year of simulated plucking and foliar spraying is added, ending yesterday. It is saved as ' +
-            num(st.available.leaf, 0) +
-            ' plucking records and ' +
-            num(st.available.events, 0) +
-            ' spray events and takes a minute.'
-        ),
-        otherN
-          ? h(
-              'div',
-              { class: 'stack' },
-              msgBox(
-                'warn',
-                num(o.leaf + o.events, 0) +
-                  ' plucking and spray entries are not mock data. They stop the load. To load anyway they must be erased first (this cannot be undone).'
-              ),
-              field('Type DELETE TEST ENTRIES to erase them and load', word)
-            )
-          : null,
-        err
-      );
-      modal('Load a simulated year', body, [
+      modal(title, h('div', { class: 'stack' }, h('div', null, text), word ? field('Type ' + word + ' to confirm', input) : null, err), [
         {
           label: 'Cancel',
           onclick: function (m) {
@@ -16081,14 +16081,14 @@ VIEWS['estate.manage'] = function (root) {
           }
         },
         {
-          label: 'Load',
-          kind: 'primary',
+          label: okLabel,
+          kind: kind || 'danger',
           onclick: function (m, btn) {
             run(btn, function () {
-              return api('api_loadMock', { erase_tests: otherN > 0, confirm: word.value })
-                .then(function (r) {
+              return action(input.value)
+                .then(function () {
                   m.close();
-                  toast('Simulated year loaded');
+                  toast(doneToast);
                   return reload();
                 })
                 .catch(function (e) {
@@ -16099,123 +16099,47 @@ VIEWS['estate.manage'] = function (root) {
         }
       ]);
     }
-    function testDialog(st) {
-      const o = st.other,
-        word = h('input', { type: 'text', placeholder: 'DELETE TEST ENTRIES', 'aria-label': 'Confirmation', 'data-role': 'test-confirm' }),
-        err = h('div');
-      modal(
-        'Delete test entries',
-        h(
-          'div',
-          { class: 'stack' },
-          h(
-            'div',
-            null,
-            num(o.leaf, 0) + ' plucking records, ' + num(o.events, 0) + ' spray events and ' + num(o.lines, 0) + ' spray lines are not mock data (typed by hand). They are deleted for good. Mock data stays. This cannot be undone.'
-          ),
-          field('Type DELETE TEST ENTRIES to confirm', word),
-          err
-        ),
-        [
-          { label: 'Cancel', onclick: function (m) { m.close(); } },
-          {
-            label: 'Delete test entries',
-            kind: 'danger',
-            onclick: function (m, btn) {
-              run(btn, function () {
-                return api('api_eraseTestEntries', { confirm: word.value })
-                  .then(function () {
-                    m.close();
-                    toast('Test entries deleted');
-                    return reload();
-                  })
-                  .catch(function (e) {
-                    clear(err).appendChild(msgBox('err', e.message));
-                  });
-              });
-            }
-          }
-        ]
+    function loadDialog(st) {
+      const rng = st.range;
+      confirmDialog(
+        'Simulate the year',
+        'Simulated plucking, drone and manual spraying, drone days and released fields are added for ' + rng.from + ' to ' + rng.to + ' (' + num(rng.days, 0) + ' days). Nothing is dated today or later. An earlier simulation is replaced. It takes a minute or two.',
+        '',
+        function () {
+          return api('api_simLoad');
+        },
+        'Simulate',
+        'Simulation loaded',
+        'sim-load-confirm',
+        'primary'
       );
     }
-    function monthDialog() {
-      const err = h('div');
-      modal(
-        'Fill this month (mock)',
-        h(
-          'div',
-          { class: 'stack' },
-          h(
-            'div',
-            null,
-            'Adds simulated entries for this month up to yesterday: plucking on rounds of about 8 days (a field over 3 ha takes two days), with some fields complete, some part done and some not plucked, and about 70% of the foliar calendar blocks sprayed by drone. Mock entries of this month that are already there are replaced. Real entries of this month stop it. "Erase mock data" removes it again.'
-          ),
-          err
-        ),
-        [
-          {
-            label: 'Cancel',
-            onclick: function (m) {
-              m.close();
-            }
-          },
-          {
-            label: 'Fill this month',
-            kind: 'primary',
-            onclick: function (m, btn) {
-              run(btn, function () {
-                return api('api_loadMonthMock')
-                  .then(function (r) {
-                    m.close();
-                    toast('This month filled');
-                    return reload();
-                  })
-                  .catch(function (e) {
-                    clear(err).appendChild(msgBox('err', e.message));
-                  });
-              });
-            }
-          }
-        ]
+    function clearDialog(st) {
+      confirmDialog(
+        'Clear operation data',
+        'Every plucking record, spray event and spray line, drone day, manual plan line and field release (' +
+          num(st.real + st.sim, 0) +
+          ' rows, typed or simulated) is deleted for good. Users, roles, fields, divisions, the foliar plan and calendar, the cost rates and the audit log stay. This cannot be undone.',
+        'CLEAR OPERATION DATA',
+        function (w) {
+          return api('api_clearOperation', { confirm: w });
+        },
+        'Clear operation data',
+        'Operation data cleared',
+        'sim-clear-confirm'
       );
     }
     function eraseDialog() {
-      const word = h('input', { type: 'text', placeholder: 'ERASE', 'aria-label': 'Confirmation', 'data-role': 'mock-confirm' }),
-        err = h('div');
-      modal(
-        'Erase mock data',
-        h(
-          'div',
-          { class: 'stack' },
-          h('div', null, 'Every mock plucking record and spray event is deleted. Real entries stay. This cannot be undone.'),
-          field('Type ERASE to confirm', word),
-          err
-        ),
-        [
-          {
-            label: 'Cancel',
-            onclick: function (m) {
-              m.close();
-            }
-          },
-          {
-            label: 'Erase mock data',
-            kind: 'danger',
-            onclick: function (m, btn) {
-              run(btn, function () {
-                return api('api_eraseMock', { confirm: word.value })
-                  .then(function () {
-                    m.close();
-                    toast('Mock data erased');
-                    return reload();
-                  })
-                  .catch(function (e) {
-                    clear(err).appendChild(msgBox('err', e.message));
-                  });
-              });
-            }
-          }
-        ]
+      confirmDialog(
+        'Remove simulation',
+        'Every simulated row is deleted. Real entries stay. This cannot be undone.',
+        'ERASE',
+        function (w) {
+          return api('api_simErase', { confirm: w });
+        },
+        'Remove simulation',
+        'Simulation removed',
+        'sim-erase-confirm'
       );
     }
     reload();
