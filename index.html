@@ -23031,7 +23031,24 @@ VIEWS['history.view'] = function (root) {
     }
     return window.navigator.standalone === true; // iPhone
   }
+  var FLAG = 'fsx:installed'; // set when the app is opened from its icon or installed; the browser tab shares it with the installed app (same Chrome profile)
+  function flag(v) {
+    try {
+      if (v) localStorage.setItem(FLAG, '1');
+      else localStorage.removeItem(FLAG);
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function flagged() {
+    try {
+      return localStorage.getItem(FLAG) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
   if (standalone()) {
+    flag(true);
     boot();
     return;
   }
@@ -23047,6 +23064,7 @@ VIEWS['history.view'] = function (root) {
       !/Chrome\/|Firefox\/|EdgA\/|OPR\//.test(ua)); // a page opened inside another app (QR scanner, chat app) cannot install
   var deferred = null,
     installed = false,
+    remembered = flagged(), // installed before: said so once the browser has not offered the install
     copied = false;
   var waiting = !ios,
     waitMs = window.IG_WAIT_MS !== undefined ? window.IG_WAIT_MS : 5000; // Chrome offers the install a moment after the page opens: show "getting ready", not instructions
@@ -23106,24 +23124,18 @@ VIEWS['history.view'] = function (root) {
       card = el('div', 'ig-card');
     wrap.appendChild(card);
     root.appendChild(wrap);
-    if (installed) {
+    if (installed || (remembered && !deferred && !waiting)) {
       card.appendChild(el('div', 'ig-ok', '✓'));
-      card.appendChild(el('h1', '', 'App installed'));
-      card.appendChild(
-        el('p', '', 'Close this page and open "Foliar Spray" from the icon on your home screen. That is where you log in and use the app.')
-      );
+      card.appendChild(el('h1', '', 'App already installed'));
+      card.appendChild(el('p', '', 'Try on the installed app.'));
       return;
     }
     var img = el('img');
     img.src = 'icon-192.png';
     img.alt = '';
     card.appendChild(img);
-    card.appendChild(el('h1', '', 'Install the Foliar Spray app'));
-    card.appendChild(
-      el('p', '', 'To use this app you need to install it on your phone first. Once installed it opens from your home screen, even with no signal.')
-    );
+    card.appendChild(el('h1', '', 'Foliar Spray'));
     if (deferred) {
-      card.appendChild(el('p', '', 'Tap the green button, then tap "Install".'));
       var b = el('button', 'ig-btn', 'Install app');
       b.type = 'button';
       b.onclick = function () {
@@ -23131,26 +23143,26 @@ VIEWS['history.view'] = function (root) {
         deferred = null;
         d.prompt();
         Promise.resolve(d.userChoice).then(function (c) {
-          if (c && c.outcome === 'accepted') installed = true;
+          if (c && c.outcome === 'accepted') {
+            installed = true;
+            flag(true);
+          }
           render();
         }, render);
       };
       card.appendChild(b);
     } else if (waiting) {
       card.appendChild(el('div', 'ig-spin'));
-      card.appendChild(el('p', '', 'Getting the install ready…'));
+      card.appendChild(el('p', '', 'Getting ready…'));
     } else if (ios && iosSafari) {
       card.appendChild(
         steps([
-          ['Tap the Share button ', shareIcon(), ' at the bottom of the screen.'],
-          'Scroll down and tap "Add to Home Screen".',
-          'Tap "Add". Then open "Foliar Spray" from your home screen.'
+          ['Tap Share ', shareIcon(), ' at the bottom.'],
+          'Tap "Add to Home Screen", then "Add".'
         ])
       );
     } else if (ios) {
-      card.appendChild(
-        el('p', '', 'On an iPhone the app can only be installed from Safari. Open this same address in Safari, then follow the steps shown there.')
-      );
+      card.appendChild(el('p', '', 'Open this link in Safari to install.'));
       var c = el('button', 'ig-btn alt', copied ? 'Link copied' : 'Copy link');
       c.type = 'button';
       c.onclick = function () {
@@ -23165,7 +23177,7 @@ VIEWS['history.view'] = function (root) {
       };
       card.appendChild(c);
     } else if (inApp) {
-      card.appendChild(el('p', '', 'This page is open inside another app, which cannot install it. Open it in Google Chrome:'));
+      card.appendChild(el('p', '', 'Open this link in Chrome to install.'));
       var o = el('a', 'ig-btn', 'Open in Chrome');
       o.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
       card.appendChild(o);
@@ -23185,26 +23197,38 @@ VIEWS['history.view'] = function (root) {
     } else {
       card.appendChild(
         steps([
-          'Open the browser menu (the three dots at the top right).',
-          'Tap "Install app" (or "Add to Home screen").',
-          'Tap "Install". Then open "Foliar Spray" from your home screen.'
+          'Open the browser menu (three dots).',
+          'Tap "Install app" or "Add to Home screen".'
         ])
       );
-      card.appendChild(el('p', 'ig-note', 'Not seeing "Install app"? Open this address in Google Chrome.'));
     }
-    card.appendChild(el('p', 'ig-note', 'Already installed? Open it from the icon on your home screen.'));
   }
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
+    remembered = false; // the browser offers it: it is not installed (any old flag is stale)
+    flag(false);
     render();
   });
   window.addEventListener('appinstalled', function () {
     installed = true;
     deferred = null;
+    flag(true);
     render();
   });
+  try {
+    // Chrome on Android can say whether this app (see related_applications in the manifest) is installed
+    if (navigator.getInstalledRelatedApps)
+      navigator.getInstalledRelatedApps().then(function (apps) {
+        if (apps && apps.length && !deferred) {
+          installed = true;
+          render();
+        }
+      }, function () {});
+  } catch (e) {
+    /* ignore */
+  }
   if (waiting)
     setTimeout(function () {
       waiting = false;

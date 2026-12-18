@@ -7,6 +7,13 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://kavishka22024.github.io/foliar-spray-app/manifest.webmanifest"
+    }
+  ],
   "background_color": "#0e3a29",
   "theme_color": "#0e3a29",
   "icons": [
