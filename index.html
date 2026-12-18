@@ -7097,6 +7097,8 @@ td .rt-sees {
 .dn-card{display:grid;gap:10px;padding:12px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-md,12px);background:var(--surface,#fff)}
 .dn-card.open.division{grid-column:1/-1}
 .dn-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:0;text-align:left}
+.dn-top{display:grid;gap:10px;cursor:pointer;border-radius:var(--r-sm,10px)}
+.dn-top:hover .dn-t{text-decoration:underline}
 .dn-h svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
 .dn-h[aria-expanded="true"] svg{transform:rotate(90deg)}
 .dn-sides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -20625,24 +20627,21 @@ VIEWS['foliar.tomorrow'] = function (root) {
   }
   function dnCard(key, title, o, cls, count, inner) {
     const open = !!openDn[key];
+    const toggle = function () {
+      openDn[key] = !openDn[key];
+      const old = box.querySelector('[data-role=tp-done]');
+      if (old) old.replaceWith(completed()); // only this section is drawn again
+    };
     const head = h(
       'button',
-      {
-        type: 'button',
-        class: 'dn-h',
-        'aria-expanded': open ? 'true' : 'false',
-        'data-role': 'dn-toggle',
-        onclick: function () {
-          openDn[key] = !openDn[key];
-          const old = box.querySelector('[data-role=tp-done]');
-          if (old) old.replaceWith(completed()); // only this section is drawn again
-        }
-      },
+      { type: 'button', class: 'dn-h', 'aria-expanded': open ? 'true' : 'false', 'data-role': 'dn-toggle' },
       icon('right'),
       h('span', { class: 'dn-t' }, title),
       h('small', { class: 'dn-c' }, count + (count === 1 ? ' field' : ' fields'))
     );
-    return h('div', { class: 'dn-card ' + cls + (open ? ' open' : ''), 'data-key': key }, head, sidesOf(o), open ? inner() : null);
+    // the whole heading area (title row and the rings) opens / closes the card; a tap on the cards inside does not
+    const top = h('div', { class: 'dn-top', onclick: toggle }, head, sidesOf(o));
+    return h('div', { class: 'dn-card ' + cls + (open ? ' open' : ''), 'data-key': key }, top, open ? inner() : null);
   }
   const inDiv = function (d) {
     return data.all_fields.filter(function (f) {
