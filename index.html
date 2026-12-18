@@ -23062,6 +23062,8 @@ VIEWS['history.view'] = function (root) {
     (/; wv\)/.test(ua) ||
       /FBAN|FBAV|Instagram|Line\/|MicroMessenger|WhatsApp|Snapchat|GSA\/|Telegram/.test(ua) ||
       !/Chrome\/|Firefox\/|EdgA\/|OPR\//.test(ua)); // a page opened inside another app (QR scanner, chat app) cannot install
+  // Chrome, Edge and other Chromium browsers always offer the install of an installable page (event beforeinstallprompt). If a page that qualifies gets no offer, the app is already installed.
+  var chromium = /Chrome\//.test(ua) && !/Firefox\//.test(ua) && !ios;
   var deferred = null,
     installed = false,
     remembered = flagged(), // installed before: said so once the browser has not offered the install
@@ -23194,6 +23196,9 @@ VIEWS['history.view'] = function (root) {
         }
       };
       card.appendChild(c2);
+    } else if (chromium) {
+      installed = true; // no install offer after the wait: it is installed already (a late offer switches this page to the Install button)
+      render();
     } else {
       card.appendChild(
         steps([
@@ -23207,6 +23212,7 @@ VIEWS['history.view'] = function (root) {
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
+    installed = false;
     remembered = false; // the browser offers it: it is not installed (any old flag is stale)
     flag(false);
     render();
