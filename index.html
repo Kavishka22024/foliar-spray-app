@@ -40,10 +40,17 @@
   --drone-solid: #1a6aa6;
   --manual: #b2601a;
   --manual-soft: #fbecdb;
-  --manual-solid: #b4611a;
+  --manual-solid: #b2601a;
   --mixed: #6b4fa3;
   --mixed-soft: #ece6f7;
   --mixed-solid: #6b4fa3;
+  /* the colour language (one meaning each): drone = blue, manual = amber-brown, mixed = purple, brand / done / good = green, warning = ochre, problem = red, everything else = the greens-greys of ink and line.
+     Charts of MEASURES (never of a method) use --kd-*: yield = green, cost = graphite, labour = teal, gap = grey. On the dark side bars: --on-dark-*. */
+  --night: #14231b;
+  --on-dark-ok: #6fd9a4;
+  --on-dark-warn: #f2c66d;
+  --on-dark-info: #7cc4ff;
+  --on-dark-bad: #ff8a80;
   --good: #1d7a45;
   --good-soft: #e0f3e8;
   --warn: #8f5b00;
@@ -286,7 +293,7 @@ nav.tabs button.on::before {
   bottom: 9px;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: #6fd9a4;
+  background: var(--on-dark-ok);
 }
 nav.tabs button svg.ico {
   opacity: 0.9;
@@ -1035,8 +1042,8 @@ th.num {
   opacity: 0.7;
 }
 .subbar .btn.primary {
-  background: #46bd82;
-  border-color: #46bd82;
+  background: var(--on-dark-ok);
+  border-color: var(--on-dark-ok);
   color: #04180d;
 }
 .subbar .btn.primary[disabled] {
@@ -1342,7 +1349,7 @@ th.num {
   display: flex;
   gap: 10px;
   align-items: center;
-  background: #14231b;
+  background: var(--night);
   color: #fff;
   padding: 12px 18px;
   border-radius: 13px;
@@ -1353,7 +1360,7 @@ th.num {
   animation: pop 0.18s ease-out;
 }
 .toast.err {
-  background: #a8231b;
+  background: var(--bad);
 }
 
 /* ================= Login ================= */
@@ -1746,9 +1753,9 @@ th.nowrap {
   align-items: center;
   gap: 9px;
   padding: 7px 18px;
-  background: #fbf3df;
-  color: #6b4e0a;
-  border-bottom: 1px solid #efdcae;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-bottom: 1px solid var(--line-strong);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -1759,7 +1766,7 @@ th.nowrap {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #e0a82e;
+  background: var(--warn);
   flex: none;
 }
 .syncpill:hover {
@@ -1769,19 +1776,19 @@ th.nowrap {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #6fd9a4;
+  background: var(--on-dark-ok);
   flex: none;
 }
 .syncpill.offline .sdot {
-  background: #f2c66d;
+  background: var(--on-dark-warn);
 }
 .syncpill.wait .sdot,
 .syncpill.busy .sdot {
-  background: #7cc4ff;
+  background: var(--on-dark-info);
   animation: pulse 1s ease-in-out infinite;
 }
 .syncpill.problem .sdot {
-  background: #ff8a80;
+  background: var(--on-dark-bad);
 }
 @keyframes pulse {
   50% {
@@ -4051,7 +4058,7 @@ nav.tabs button.sub::after {
   background: var(--side-muted);
 }
 nav.tabs button.sub.on::after {
-  background: #6fd9a4;
+  background: var(--on-dark-ok);
 }
 
 /* ---- KPI cards with their graph attached (a dropper) ---- */
@@ -4229,7 +4236,7 @@ nav.tabs button.sub.on::after {
   --hc: var(--manual-solid);
 }
 .hm-card.today {
-  --hc: #7b5a12;
+  --hc: var(--warn);
 }
 .hm-top {
   display: flex;
@@ -4896,20 +4903,20 @@ nav.tabs button.sub.on::after {
 }
 /* ================= Dashboard: the research KPIs and the simulator (compact and visual) ================= */
 .kd {
-  --kd-cost: #7b4fb0;
+  --kd-cost: #34473b;
   --kd-labour: #0e8573;
-  --kd-leaf: #b9810a;
-  --kd-gap: #3f5247;
+  --kd-leaf: #1d6b47;
+  --kd-gap: #8a9a90;
   display: grid;
   gap: 12px;
   max-width: 1240px;
 }
 @media (prefers-color-scheme: dark) {
   .kd {
-    --kd-cost: #b79af0;
+    --kd-cost: #c5d4cb;
     --kd-labour: #5fd1bd;
-    --kd-leaf: #f0c25e;
-    --kd-gap: #b9cabf;
+    --kd-leaf: #5fbb8a;
+    --kd-gap: #7d8f84;
   }
 }
 .kd-bar-top {
@@ -7015,21 +7022,21 @@ td .rt-sees {
 @media (max-width:700px){.tp-top{grid-template-columns:1fr}}
 .tp-bx{border:2px dashed var(--line-strong,#cbd6cf);border-radius:14px;padding:10px 12px;display:grid;gap:8px;align-content:start;background:var(--surface-2,#f7f9f8)}
 .tp-bx.drone{border-color:var(--drone-solid,#1a6aa6)}
-.tp-bx.manual{border-color:var(--manual-solid,#b4611a)}
+.tp-bx.manual{border-color:var(--manual-solid,#b2601a)}
 .tp-bx-h{display:flex;align-items:center;gap:6px;font-weight:700}
 .tp-bx.drone .tp-bx-h{color:var(--drone-solid,#1a6aa6)}
-.tp-bx.manual .tp-bx-h{color:var(--manual-solid,#b4611a)}
+.tp-bx.manual .tp-bx-h{color:var(--manual-solid,#b2601a)}
 .tp-subs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tp-subs.one{grid-template-columns:1fr}
 .tp-sub{border:1px dashed var(--line-strong,#cbd6cf);border-radius:10px;padding:8px;background:var(--surface,#fff);min-height:84px;display:grid;gap:6px;align-content:start}
 .tp-sub-h{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600}
-.tp-sub-h small.over{color:#b42318}
+.tp-sub-h small.over{color:var(--bad)}
 .tp-cap{height:5px;border-radius:3px;background:var(--line,#e1e8e3);overflow:hidden}
 .tp-cap i{display:block;height:100%;background:var(--drone-solid,#1a6aa6)}
 .tp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .tp-chip{display:inline-flex;gap:6px;align-items:center;padding:3px 9px;border-radius:999px;border:0;font:inherit;font-size:.82rem;cursor:pointer;color:#fff}
 .tp-chip.drone{background:var(--drone-solid,#1a6aa6)}
-.tp-chip.manual{background:var(--manual-solid,#b4611a)}
+.tp-chip.manual{background:var(--manual-solid,#b2601a)}
 .tp-chip.done{background:var(--surface-2,#f1f4f2);color:var(--muted,#5a6b60);cursor:default;border:1px solid var(--line,#e1e8e3)}
 .tp-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .tp-sec{display:grid;gap:10px}
@@ -7046,7 +7053,7 @@ td .rt-sees {
 .tpb-seg{position:relative;border-radius:3px;overflow:hidden;background:var(--line,#e1e8e3)}
 .tpb-seg .fill{position:absolute;left:0;top:0;bottom:0}
 .tpb-seg.drone .fill{background:var(--drone-solid,#1a6aa6)}
-.tpb-seg.manual .fill{background:var(--manual-solid,#b4611a)}
+.tpb-seg.manual .fill{background:var(--manual-solid,#b2601a)}
 .tpb-seg .plan{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.35) 0 3px,transparent 3px 6px)}
 .tp-force-list{display:grid;gap:6px;max-height:50vh;overflow:auto}
 .tp-force-row{display:grid;gap:6px;padding:8px 12px;border:1px solid var(--line,#e1e8e3);border-radius:10px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit;text-align:left}
@@ -7055,39 +7062,39 @@ td .rt-sees {
 .pk.off{opacity:.45;pointer-events:none}
 .pk-t{font-weight:700}
 .pk.drone .pk-t{color:var(--drone-solid,#1a6aa6)}
-.pk.manual .pk-t{color:var(--manual-solid,#b4611a)}
+.pk.manual .pk-t{color:var(--manual-solid,#b2601a)}
 .pk-ha{font-size:1.5rem}
 .pk-bar{position:relative;height:26px;border-radius:8px;background:var(--line,#e1e8e3);overflow:hidden}
 .pk-bar .fill{position:absolute;left:0;top:0;bottom:0}
 .pk.drone .pk-bar .fill{background:var(--drone-solid,#1a6aa6)}
-.pk.manual .pk-bar .fill{background:var(--manual-solid,#b4611a)}
+.pk.manual .pk-bar .fill{background:var(--manual-solid,#b2601a)}
 .pk-bar input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pk-sub{display:flex;justify-content:space-between;font-size:.72rem;opacity:.65}
 .pk-btns,.pk-seg{display:flex;gap:6px}
 .pk-seg .btn.on{background:var(--drone-solid,#1a6aa6);color:#fff}
 .tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;background:var(--drone-solid,#1a6aa6);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
-.tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:24px;padding:1px 5px;border-radius:12px;background:var(--manual-solid,#b4611a);font-size:.72rem;text-align:center}
+.tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:24px;padding:1px 5px;border-radius:12px;background:var(--manual-solid,#b2601a);font-size:.72rem;text-align:center}
 .tp-panel{position:fixed;left:8px;right:8px;top:60px;z-index:59;max-width:760px;margin:0 auto;padding:12px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px;max-height:80vh;overflow:auto}
 .dn-key{display:flex;gap:12px;font-size:.75rem}
 .dn-key .drone{color:var(--drone-solid,#1a6aa6)}
-.dn-key .manual{color:var(--manual-solid,#b4611a)}
+.dn-key .manual{color:var(--manual-solid,#b2601a)}
 .dn-row{display:grid;grid-template-columns:110px 1fr 1fr;gap:10px;align-items:center;font-size:.85rem}
 .dn-bar{position:relative;height:14px;border-radius:7px;background:var(--line,#e1e8e3);overflow:hidden}
 .dn-bar i{position:absolute;left:0;top:0;bottom:0}
 .dn-bar.drone i{background:var(--drone-solid,#1a6aa6)}
-.dn-bar.manual i{background:var(--manual-solid,#b4611a)}
+.dn-bar.manual i{background:var(--manual-solid,#b2601a)}
 .dn-bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:.68rem;font-weight:700;mix-blend-mode:difference;color:#fff}
-.st-mv.auto{display:inline-flex;align-items:center;gap:2px;color:#b54708}.st-mv.auto b{font-size:.6rem;text-transform:uppercase}
-.pk-mark{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px dotted #111;pointer-events:none;z-index:1}
+.st-mv.auto{display:inline-flex;align-items:center;gap:2px;color:var(--warn)}.st-mv.auto b{font-size:.6rem;text-transform:uppercase}
+.pk-mark{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px dotted var(--ink);pointer-events:none;z-index:1}
 .pk-plk{font-size:.72rem}
 .mp-chips{display:flex;flex-wrap:wrap;gap:8px}
-.mp-chip{display:inline-flex;gap:8px;align-items:center;padding:5px 11px;border-radius:999px;background:var(--manual-soft,#fbecdb);border:1px solid var(--manual-solid,#b4611a);font-size:.85rem}
+.mp-chip{display:inline-flex;gap:8px;align-items:center;padding:5px 11px;border-radius:999px;background:var(--manual-soft,#fbecdb);border:1px solid var(--manual-solid,#b2601a);font-size:.85rem}
 .mp-chip.done{opacity:.55;text-decoration:line-through}
 .tp-chip.dflt{background:transparent;border:1.5px solid currentColor;cursor:default}
 .tp-sub .tp-chip.dflt{color:var(--drone-solid,#1a6aa6)}
-.tp-bx.manual .tp-chip.dflt{color:var(--manual-solid,#b4611a)}
+.tp-bx.manual .tp-chip.dflt{color:var(--manual-solid,#b2601a)}
 canvas.tp-pic{width:100%;max-width:560px;border:1px solid var(--line,#e1e8e3);border-radius:8px}
-.dv-man{font-weight:600;color:var(--manual-solid,#b4611a);font-size:.78em;white-space:nowrap}
+.dv-man{font-weight:600;color:var(--manual-solid,#b2601a);font-size:.78em;white-space:nowrap}
 
 /* Release fields */
 .rl{display:flex;flex-direction:column;gap:14px;max-width:760px}
@@ -7111,9 +7118,36 @@ canvas.tp-pic{width:100%;max-width:560px;border:1px solid var(--line,#e1e8e3);bo
 .rl-gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .rl-list{max-height:55vh;overflow:auto}
 .mp-chip.by-crew{outline:2px dashed var(--drone-solid,#1a6aa6)}
-.kd-rel{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px dashed var(--manual-solid,#b4611a);border-radius:10px;padding:8px 12px;margin:8px 0;background:#fffaf4}
+.kd-rel{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px dashed var(--manual-solid,#b2601a);border-radius:10px;padding:8px 12px;margin:8px 0;background:#fffaf4}
 .kd-rel-t{display:inline-flex;gap:6px;align-items:center}
 .rl-block{border:1.5px dashed var(--drone-solid,#1a6aa6);border-radius:12px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:8px;background:#f5f9fd}
+
+/* ---- Tomorrow's plan: the boxes division by division, with a hidden details grid per division ---- */
+.num,.tp-dg-c.n,.tp-dg-h.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tp-dvs{display:grid;gap:8px}
+.tp-dv{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
+.tp-dv:first-child{border-top:0;padding-top:0}
+.tp-dv-h{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;padding:2px 0;text-align:left}
+.tp-dv-h svg{width:14px;height:14px;transition:transform .15s;flex:none;color:var(--muted)}
+.tp-dv-h[aria-expanded="true"] svg{transform:rotate(90deg)}
+.tp-dv-n{flex:1}
+.tp-dv-s{font-weight:600;color:var(--ink)}
+.tp-dv-grid[hidden]{display:none}
+.tp-dg{display:grid;grid-template-columns:minmax(70px,1.4fr) repeat(4,minmax(0,1fr));column-gap:10px;row-gap:2px;font-size:.8rem;background:var(--surface-2);border-radius:var(--r-sm);padding:6px 8px}
+.tp-dg-h{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding-bottom:2px;border-bottom:1px solid var(--line)}
+.tp-dg-c{padding:2px 0}
+.tp-dg-c.strong{font-weight:700;color:var(--ink)}
+.tp-dg-c.dflt{font-style:italic;color:var(--muted)}
+.tp-none{color:var(--muted);font-size:.85rem}
+.tp-bx.drone .tp-dv-s{color:var(--drone)}
+.tp-bx.manual .tp-dv-s{color:var(--manual)}
+/* the number standard of the whole app: digits of equal width everywhere, so columns line up; a numeric table cell is right-aligned (class n / num) with the same decimals in the column */
+body{font-variant-numeric:tabular-nums}
+td.n,th.n,td.num,th.num,.num{text-align:right}
+.rl-dvs{display:grid;gap:8px}
+.rl-dg{grid-template-columns:minmax(80px,1fr) minmax(80px,1fr)}
+th.m-drone{color:var(--drone)}
+th.m-manual{color:var(--manual)}
 </style>
 
 </head>
@@ -7275,6 +7309,8 @@ const ICONS = {
   coin: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z', 'M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8', 'M12 18V6'],
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
   lock: ['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 8 0v4'],
+  share: ['M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M8.6 13.5l6.8 4', 'M15.4 6.5l-6.8 4'],
+  download: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M7 10l5 5 5-5', 'M12 15V3'],
   upload: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'M17 8l-5-5-5 5', 'M12 3v12'],
   info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 16v-4', 'M12 8h.01']
 };
@@ -7489,6 +7525,7 @@ function modal(title, body, buttons, opts) {
             b.onclick(api, ev.currentTarget);
           }
         },
+        b.icon ? icon(b.icon) : null,
         b.label
       )
     );
@@ -15755,8 +15792,8 @@ VIEWS['estate.manage'] = function (root) {
         { class: 'kpis four' },
         kpi('neutral', 'Estate', data.estate.name, data.divisions.length + ' divisions', 'leaf'),
         kpi('neutral', 'Fields', act.length, complete + ' filled in', 'map'),
-        kpi('drone', 'Drone spraying', num(haOf(dr, 'drone_ha'), 1) + ' ha', dr.length + ' fields have a drone part', 'wind'),
-        kpi('manual', 'Manual spraying', num(haOf(ma, 'manual_ha'), 1) + ' ha', ma.length + ' fields have a manual part', 'tractor')
+        kpi('drone', 'Drone spraying', num(haOf(dr, 'drone_ha'), 2) + ' ha', dr.length + ' fields have a drone part', 'wind'),
+        kpi('manual', 'Manual spraying', num(haOf(ma, 'manual_ha'), 2) + ' ha', ma.length + ' fields have a manual part', 'tractor')
       )
     );
     const grid = h('div', { class: 'divgrid' });
@@ -15796,7 +15833,7 @@ VIEWS['estate.manage'] = function (root) {
           h(
             'div',
             { class: 'mini' },
-            h('span', { class: 'muted' }, num(haOf(mine), 1) + ' ha'),
+            h('span', { class: 'muted' }, num(haOf(mine), 2) + ' ha'),
             drn ? badge(drn + ' Drone', 'drone') : null,
             mix ? badge(mix + ' Mixed', 'mixed') : null,
             man ? badge(man + ' Manual', 'manual') : null
@@ -17040,7 +17077,7 @@ VIEWS['users.manage'] = function (root) {
               { class: 'checkitem' + (f.complete ? '' : ' incomplete') },
               cb,
               ' ' + f.code + ' ',
-              h('span', { class: 'muted small' }, f.area_ha ? f.area_ha + ' ha' : 'not filled in'),
+              h('span', { class: 'muted small' }, f.area_ha ? num(f.area_ha, 2) + ' ha' : 'not filled in'),
               other ? h('span', { class: 'badge warn', title: 'Currently assigned to ' + f.afo_name }, f.afo_name) : null
             )
           );
@@ -18285,7 +18322,7 @@ function foliarCalendarCard() {
         'div',
         { class: 'fc-sechead' },
         h('span', null, half === 'AM' ? 'Morning' : 'Evening'),
-        h('span', { class: over ? 'over' : '' }, ha ? num(ha, 2) + ' / ' + data.block_max + ' ha' : '')
+        h('span', { class: over ? 'over' : '' }, ha ? num(ha, 2) + ' / ' + num(data.block_max, 2) + ' ha' : '')
       ),
       list.map(stampEl)
     );
@@ -18993,7 +19030,7 @@ function hmFieldCard(f, kind, ha, tag, extra) {
     h(
       'div',
       { class: 'r2' },
-      h('span', { class: 'ha' }, numf(ha, 1) + ' ha'),
+      h('span', { class: 'ha' }, numf(ha, 2) + ' ha'),
       extra ? h('span', { class: 'of' }, extra) : null,
       f.name ? h('span', { class: 'nm' }, f.name) : null
     )
@@ -19013,7 +19050,7 @@ function hmOpenFields(d, from) {
       'div',
       { class: 'hm-pop-sum' },
       h('span', { class: 'hm-pop-big' }, numf(st.fields, 0) + ' fields'),
-      h('span', { class: 'muted' }, numf(st.ha, 1) + ' ha in ' + d.divisions.length + ' divisions')
+      h('span', { class: 'muted' }, numf(st.ha, 2) + ' ha in ' + d.divisions.length + ' divisions')
     )
   );
   body.appendChild(
@@ -19034,7 +19071,7 @@ function hmOpenFields(d, from) {
           'div',
           { class: 'hm-divhead' },
           h('b', null, dv.name),
-          h('span', null, dv.fields.length + ' fields | ' + numf(hmSum(dv.fields, 'area_ha'), 1) + ' ha')
+          h('span', null, dv.fields.length + ' fields | ' + numf(hmSum(dv.fields, 'area_ha'), 2) + ' ha')
         ),
         dv.fields.length
           ? h(
@@ -19072,7 +19109,7 @@ function hmOpenMethod(d, kind, from) {
     h(
       'div',
       { class: 'hm-pop-sum' },
-      h('span', { class: 'hm-pop-big' }, numf(total, 1) + ' ha'),
+      h('span', { class: 'hm-pop-big' }, numf(total, 2) + ' ha'),
       h('span', { class: 'muted' }, 'sprayed by ' + word.toLowerCase() + ' on ' + d.stats[kind] + ' fields in ' + parts.length + ' divisions')
     )
   );
@@ -19080,14 +19117,14 @@ function hmOpenMethod(d, kind, from) {
     body.appendChild(
       hmBar(
         parts.map(function (p, i) {
-          return { pct: sumHa > 0 ? (p.ha / sumHa) * 100 : 0, color: hmTint(kind, i), label: p.dv.name + ' ' + numf(p.ha, 1) + ' ha' };
+          return { pct: sumHa > 0 ? (p.ha / sumHa) * 100 : 0, color: hmTint(kind, i), label: p.dv.name + ' ' + numf(p.ha, 2) + ' ha' };
         })
       )
     );
     body.appendChild(
       hmLegend(
         parts.map(function (p, i) {
-          return [kind, p.dv.name + ' ' + numf(p.ha, 1) + ' ha (' + hmPct(p.ha, sumHa) + '%)', hmTint(kind, i)];
+          return [kind, p.dv.name + ' ' + numf(p.ha, 2) + ' ha (' + hmPct(p.ha, sumHa) + '%)', hmTint(kind, i)];
         })
       )
     );
@@ -19103,14 +19140,14 @@ function hmOpenMethod(d, kind, from) {
           h('i', { class: 'sw ' + kind, style: 'background:' + hmTint(kind, i) }),
           h('b', null, p.dv.name),
           h('span', { class: 'grow' }, p.fields.length + ' fields'),
-          h('b', { class: 'hm-divha' }, numf(p.ha, 1) + ' ha'),
+          h('b', { class: 'hm-divha' }, numf(p.ha, 2) + ' ha'),
           h('span', null, hmPct(p.ha, sumHa) + '%')
         ),
         h(
           'div',
           { class: 'hm-fgrid' },
           p.fields.map(function (f) {
-            return hmFieldCard(f, kind, f[key], f.method === 'Mixed' ? 'Mixed' : '', f.method === 'Mixed' ? 'of ' + numf(f.area_ha, 1) : '');
+            return hmFieldCard(f, kind, f[key], f.method === 'Mixed' ? 'Mixed' : '', f.method === 'Mixed' ? 'of ' + numf(f.area_ha, 2) : '');
           })
         )
       )
@@ -19118,7 +19155,7 @@ function hmOpenMethod(d, kind, from) {
   });
   if (!parts.length) body.appendChild(emptyState('No field has a ' + word.toLowerCase() + ' part yet.', 'map'));
   modal(
-    hmTitle(kind === 'drone' ? 'wind' : 'tractor', word + ' spraying', 'Where the ' + numf(total, 1) + ' ha comes from, division by division'),
+    hmTitle(kind === 'drone' ? 'wind' : 'tractor', word + ' spraying', 'Where the ' + numf(total, 2) + ' ha comes from, division by division'),
     body,
     hmClose(),
     { from: from, wide: true }
@@ -19205,7 +19242,7 @@ function hmPart(kind, r, mixed) {
       h(
         'span',
         null,
-        Math.round(r.pct || 0) + '% of ' + (mixed ? 'the ' + r.method.toLowerCase() + ' part' : 'the field') + ' (' + numf(r.ext, 1) + ' ha)'
+        Math.round(r.pct || 0) + '% of ' + (mixed ? 'the ' + r.method.toLowerCase() + ' part' : 'the field') + ' (' + numf(r.ext, 2) + ' ha)'
       ),
       r.before > 0 ? h('span', null, Math.round(r.before) + '% done earlier') : null
     )
@@ -19248,7 +19285,7 @@ function hmEntryCard(f, items, kind) {
       h('b', null, f.code),
       f.name ? h('span', { class: 'nm' }, f.name) : null,
       h('span', { class: 'tag ' + (HM_KIND[f.method] || '') }, f.method || ''),
-      h('span', { class: 'fha' }, numf(f.area_ha, 1) + ' ha')
+      h('span', { class: 'fha' }, numf(f.area_ha, 2) + ' ha')
     ),
     h('div', { class: 'hm-ec-parts' }, rows),
     h(
@@ -19328,7 +19365,7 @@ function hmOpenToday(d, from) {
       'droplet',
       'Spray events entered today',
       st.spray_events
-        ? st.spray_events + (st.spray_events === 1 ? ' event' : ' events') + ' | ' + st.spray_fields + ' fields | ' + numf(st.spray_ha, 1) + ' ha'
+        ? st.spray_events + (st.spray_events === 1 ? ' event' : ' events') + ' | ' + st.spray_fields + ' fields | ' + numf(st.spray_ha, 2) + ' ha'
         : 'nothing yet',
       hmTodayList(d, d.spray_today, 'spray'),
       false
@@ -19461,7 +19498,7 @@ VIEWS['pilot.fields'] = function (root) {
           },
           h('b', null, String(list.length)),
           h('span', null, m + (m === 'All' ? ' fields' : '')),
-          h('small', null, r2(ha).toFixed(1) + ' ha')
+          h('small', null, r2(ha).toFixed(2) + ' ha')
         )
       );
     });
@@ -19496,7 +19533,7 @@ VIEWS['pilot.fields'] = function (root) {
             'div',
             { class: 'pf-head' },
             h('b', null, dv.division),
-            h('span', { class: 'muted small' }, mine.length + (mine.length === 1 ? ' field, ' : ' fields, ') + r2(ha).toFixed(1) + ' ha')
+            h('span', { class: 'muted small' }, mine.length + (mine.length === 1 ? ' field, ' : ' fields, ') + r2(ha).toFixed(2) + ' ha')
           ),
           list
         )
@@ -19566,7 +19603,7 @@ VIEWS['home'] = function (root) {
           'Fields',
           numf(st.fields, 0),
           '',
-          numf(st.ha, 1) + ' ha in ' + data.divisions.length + ' divisions',
+          numf(st.ha, 2) + ' ha in ' + data.divisions.length + ' divisions',
           h(
             'div',
             { class: 'hm-vis' },
@@ -19591,7 +19628,7 @@ VIEWS['home'] = function (root) {
           'drone',
           'wind',
           'Drone spraying',
-          numf(st.drone_ha, 1),
+          numf(st.drone_ha, 2),
           'ha',
           st.drone + ' fields have a drone part',
           h(
@@ -19608,7 +19645,7 @@ VIEWS['home'] = function (root) {
           'manual',
           'tractor',
           'Manual spraying',
-          numf(st.manual_ha, 1),
+          numf(st.manual_ha, 2),
           'ha',
           st.manual + ' fields have a manual part' + (st.mixed ? ' (' + st.mixed + ' with both)' : ''),
           h(
@@ -19638,7 +19675,7 @@ VIEWS['home'] = function (root) {
               h(
                 'span',
                 null,
-                st.spray_events + (st.spray_events === 1 ? ' spray event' : ' spray events') + ' | ' + numf(st.spray_ha, 1) + ' ha sprayed'
+                st.spray_events + (st.spray_events === 1 ? ' spray event' : ' spray events') + ' | ' + numf(st.spray_ha, 2) + ' ha sprayed'
               )
             )
           ),
@@ -20188,7 +20225,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
   // ---- the two boxes
   function chip(id, ha, cls) {
     const f = find(id);
-    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, (f.abbr ? f.abbr + ' ' : '') + f.code, h('b', null, ha1(ha) + ' ha'));
+    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, f.code, h('b', null, ha1(ha) + ' ha'));
   }
   /** The blocks of the default plan on tomorrow (not the SD's): shown outlined until the SD plans other fields (they move then). */
   function defaultsOf(key) {
@@ -20198,6 +20235,38 @@ VIEWS['foliar.tomorrow'] = function (root) {
           return b.half === half;
         })
       : [];
+  }
+  /** Division of a field: name and the order of the divisions on the page (the divisions of the candidate list first, as the SD sees them). */
+  function divOf(abbr) {
+    const hit = data.divisions.filter(function (d) {
+      return d.abbr === abbr;
+    })[0];
+    if (hit) return { abbr: abbr, name: hit.name };
+    const f = data.all_fields.filter(function (x) {
+      return x.abbr === abbr;
+    })[0];
+    return { abbr: abbr, name: f && f.division ? f.division : abbr || '-' };
+  }
+  const openDv = {}; // 'box|abbr' -> the details grid of that division is open
+  const sumOf = function (f, k) {
+    return Object.keys(f.parts).reduce(function (n, pn) {
+      return n + (Number(f.parts[pn][k]) || 0);
+    }, 0);
+  };
+  /** The hidden row of a division: a grid, one line per field, every number right-aligned with the same decimals so the digits line up. */
+  function dvGrid(rows) {
+    const head = ['Field', 'Area', 'Plucked', 'Sprayed', 'Tomorrow'];
+    const g = h('div', { class: 'tp-dg', role: 'table' });
+    head.forEach(function (t, i) {
+      g.appendChild(h('span', { class: 'tp-dg-h' + (i ? ' n' : ''), role: 'columnheader' }, t));
+    });
+    rows.forEach(function (r) {
+      const f = r.f;
+      [r.code + (r.dflt ? ' (default)' : ''), f ? numf(f.area_ha, 2) : '', f ? numf(sumOf(f, 'plucked_ha'), 2) : '', f ? numf(sumOf(f, 'sprayed_ha'), 2) : '', numf(r.ha, 2)].forEach(function (t, i) {
+        g.appendChild(h('span', { class: 'tp-dg-c' + (i ? ' n' : '') + (i === 4 ? ' strong' : '') + (r.dflt ? ' dflt' : ''), role: 'cell' }, t));
+      });
+    });
+    return g;
   }
   function sub(title, key, cap) {
     const ids = Object.keys(sel).filter(function (id) {
@@ -20212,17 +20281,80 @@ VIEWS['foliar.tomorrow'] = function (root) {
           return n + b.ha;
         }, 0)
     );
+    // group by division, in the order of the divisions on the page
+    const groups = {};
+    const put = function (abbr, item) {
+      (groups[abbr] = groups[abbr] || []).push(item);
+    };
+    ids.forEach(function (id) {
+      const f = find(id);
+      put(f.abbr || '', { id: id, f: f, code: f.code, ha: sel[id][key] });
+    });
+    dflt.forEach(function (b) {
+      put(b.abbr || '', { id: b.field_id, f: find(b.field_id), code: b.code, ha: b.ha, dflt: true, b: b });
+    });
+    const order = data.divisions.map(function (d) {
+      return d.abbr;
+    });
+    Object.keys(groups).forEach(function (a) {
+      if (order.indexOf(a) < 0) order.push(a);
+    });
+    const body = h('div', { class: 'tp-dvs' });
+    order.forEach(function (abbr) {
+      const list = groups[abbr];
+      if (!list) return;
+      const dk = title.toLowerCase() + '|' + abbr,
+        d = divOf(abbr),
+        isOpen = !!openDv[dk],
+        sum = r(
+          list.reduce(function (n, x) {
+            return n + x.ha;
+          }, 0)
+        );
+      const panel = h('div', { class: 'tp-dv-grid', hidden: isOpen ? null : 'hidden' }, dvGrid(list));
+      const head = h(
+        'button',
+        {
+          type: 'button',
+          class: 'tp-dv-h',
+          'aria-expanded': isOpen ? 'true' : 'false',
+          'data-role': 'tp-dv-toggle',
+          onclick: function () {
+            openDv[dk] = !openDv[dk];
+            head.setAttribute('aria-expanded', openDv[dk] ? 'true' : 'false');
+            if (openDv[dk]) panel.removeAttribute('hidden');
+            else panel.setAttribute('hidden', 'hidden');
+          }
+        },
+        icon('right'),
+        h('span', { class: 'tp-dv-n' }, d.name),
+        h('span', { class: 'tp-dv-s num' }, numf(sum, 2) + ' ha')
+      );
+      body.appendChild(
+        h(
+          'div',
+          { class: 'tp-dv', 'data-division': abbr },
+          head,
+          h(
+            'div',
+            { class: 'tp-chips' },
+            list.map(function (x) {
+              return x.dflt
+                ? h('span', { class: 'tp-chip dflt', 'data-default': x.id, title: 'Default plan' }, x.code, h('b', null, ha1(x.ha) + ' ha'))
+                : chip(x.id, x.ha, key === 'man' ? 'manual' : 'drone');
+            })
+          ),
+          panel
+        )
+      );
+    });
+    if (!order.some(function (a) { return groups[a]; })) body.appendChild(h('div', { class: 'tp-none' }, '-'));
     return h(
       'div',
       { class: 'tp-sub', 'data-box': title.toLowerCase() },
-      h('div', { class: 'tp-sub-h' }, h('span', null, title), cap ? h('small', { class: tot > cap + 1e-9 ? 'over' : '' }, ha1(tot) + ' / ' + cap + ' ha') : h('small', null, ha1(tot) + ' ha')),
+      h('div', { class: 'tp-sub-h' }, h('span', null, title), cap ? h('small', { class: 'num' + (tot > cap + 1e-9 ? ' over' : '') }, numf(tot, 2) + ' / ' + numf(cap, 2) + ' ha') : h('small', { class: 'num' }, numf(tot, 2) + ' ha')),
       cap ? h('div', { class: 'tp-cap' }, h('i', { style: 'width:' + Math.min(100, (tot / cap) * 100) + '%' })) : null,
-      h(
-        'div',
-        { class: 'tp-chips' },
-        ids.map(function (id) { return chip(id, sel[id][key], key === 'man' ? 'manual' : 'drone'); }),
-        dflt.map(function (b) { return h('span', { class: 'tp-chip dflt', 'data-default': b.field_id, title: 'Default plan' }, b.abbr + ' ' + b.code, h('b', null, ha1(b.ha) + ' ha')); })
-      )
+      body
     );
   }
   function boxes() {
@@ -20239,8 +20371,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
       'div',
       { class: 'tp-actions' },
       h('button', { type: 'button', class: 'btn', 'data-role': 'tp-force', onclick: forceWindow }, icon('plus'), 'Add a field'),
-      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-pic-tomorrow', onclick: function () { picture('tomorrow'); } }, icon('upload'), 'Tomorrow picture'),
-      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-pic-today', onclick: function () { picture('today'); } }, icon('upload'), 'Today picture'),
+      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-pic-tomorrow', onclick: function () { picture(); } }, icon('share'), "Share tomorrow's plan"),
       h(
         'button',
         {
@@ -20309,7 +20440,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     paintPanel();
   }
 
-  // ---- the picture of the boxes (download, or share to WhatsApp and the like)
+  // ---- the picture of tomorrow's plan (share to WhatsApp, or download). Only tomorrow's plan can be shared from here.
   function tomorrowModel() {
     const items = function (key) {
       const out = Object.keys(sel)
@@ -20318,65 +20449,66 @@ VIEWS['foliar.tomorrow'] = function (root) {
         })
         .map(function (id) {
           const f = find(id);
-          return { label: (f.abbr ? f.abbr + ' ' : '') + f.code, ha: sel[id][key] };
+          return { label: f.code, abbr: f.abbr || '', div: divOf(f.abbr || '').name, ha: sel[id][key] };
         });
       return out.concat(
         defaultsOf(key).map(function (b) {
-          return { label: b.abbr + ' ' + b.code, ha: b.ha, dflt: true };
+          return { label: b.code, abbr: b.abbr || '', div: divOf(b.abbr || '').name, ha: b.ha, dflt: true };
         })
       );
     };
-    return { title: "Tomorrow's foliar plan", date: fullDate(data.tomorrow), am: items('am'), pm: items('pm'), man: items('man'), cap: data.limits.block_max };
-  }
-  function picture(which) {
-    const open = function (model) {
-      const canvas = tpDrawImage(model);
-      if (!canvas) return toast('This browser cannot make the picture.', true);
-      const name = (which === 'today' ? 'foliar-today-' : 'foliar-tomorrow-plan-') + (which === 'today' ? model.iso : data.tomorrow) + '.png';
-      const blobOf = function () {
-        return new Promise(function (res) {
-          canvas.toBlob(res, 'image/png');
-        });
-      };
-      const download = function () {
-        return blobOf().then(function (b) {
-          if (!b) throw new Error('The picture could not be made.');
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(b);
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-        });
-      };
-      const share = function () {
-        return blobOf().then(function (b) {
-          if (!b) throw new Error('The picture could not be made.');
-          const file = new File([b], name, { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: model.title + ' ' + model.date }).catch(function () {});
-          toast('Sharing is not available here: the picture was saved. Attach it in WhatsApp.');
-          return download();
-        });
-      };
-      canvas.className = 'tp-pic';
-      modal(model.title, h('div', { class: 'stack' }, canvas), [
-        { label: 'Close', onclick: function (m) { m.close(); } },
-        { label: 'Download', onclick: function (m, b) { run(b, download); } },
-        { label: 'Share', kind: 'primary', onclick: function (m, b) { run(b, share); } }
-      ]);
+    return {
+      title: "Tomorrow's foliar plan",
+      date: fullDate(data.tomorrow),
+      am: items('am'),
+      pm: items('pm'),
+      man: items('man'),
+      cap: data.limits.block_max,
+      order: data.divisions.map(function (d) {
+        return d.name;
+      })
     };
-    if (which === 'tomorrow') return open(tomorrowModel());
-    api('api_dayFoliar', data.today).then(function (d) {
-      const ls = function (l) {
-        return l.map(function (x) {
-          return { label: x.abbr + ' ' + x.code, ha: x.ha };
+  }
+  function picture() {
+    const model = tomorrowModel();
+    const canvas = tpDrawImage(model);
+    if (!canvas) return toast('This browser cannot make the picture.', true);
+    const name = 'foliar-tomorrow-plan-' + data.tomorrow + '.png';
+    const blobOf = function () {
+      return new Promise(function (res) {
+        canvas.toBlob(res, 'image/png');
+      });
+    };
+    const download = function () {
+      return blobOf().then(function (b) {
+        if (!b) throw new Error('The picture could not be made.');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      });
+    };
+    const whatsapp = function () {
+      return blobOf().then(function (b) {
+        if (!b) throw new Error('The picture could not be made.');
+        const file = new File([b], name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: model.title + ' ' + model.date }).catch(function () {});
+        // no share sheet (a computer): keep the picture and open WhatsApp, the person attaches it
+        toast('The picture was saved. Attach it in WhatsApp.');
+        return download().then(function () {
+          window.open('https://wa.me/?text=' + encodeURIComponent(model.title + ' - ' + model.date), '_blank', 'noopener');
         });
-      };
-      open({ title: "Today's foliar spraying", date: fullDate(d.date), iso: d.date, am: ls(d.am), pm: ls(d.pm), man: ls(d.man), cap: data.limits.block_max, actual: true });
-    }, function (e) {
-      toast(e.message, true);
-    });
+      });
+    };
+    canvas.className = 'tp-pic';
+    modal(model.title, h('div', { class: 'stack' }, canvas), [
+      { label: 'Close', onclick: function (m) { m.close(); } },
+      { label: 'Download', icon: 'download', onclick: function (m, b) { run(b, download); } },
+      { label: 'WhatsApp', icon: 'share', kind: 'primary', onclick: function (m, b) { run(b, whatsapp); } }
+    ]);
   }
 
   // ---- adding any field by force
@@ -20474,7 +20606,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
   load();
 };
 
-/** Draw the picture of the boxes (Drone: morning, evening; Manual) on a canvas: field with its division letters and the ha. Returns null when the browser has no canvas. */
+/** Draw the picture of tomorrow's plan on a canvas: Drone (Morning | Evening) and Manual, every box division by division, one line per field, the hectares right-aligned with the same
+ *  decimals so the digits line up. Items: {label (field code), div (division name), ha, dflt}. Returns null when the browser has no canvas. */
 function tpDrawImage(m) {
   const cv = document.createElement('canvas');
   const ctx = cv.getContext && cv.getContext('2d');
@@ -20483,29 +20616,55 @@ function tpDrawImage(m) {
     PAD = 28,
     SC = 2,
     F = 'Inter, Segoe UI, Arial, sans-serif';
-  const chipsH = function (list, w) {
-    // rows needed for the chips in a box of width w
-    let x = 0,
-      rows = 1;
+  // the colour language of the app (see Styles.html tokens): drone = blue, manual = amber; ink and grey for the rest. A picture is always light.
+  const C = { drone: '#1a6aa6', manual: '#b2601a', ink: '#13221a', muted: '#5a6b60', line: '#e1e8e3', paper: '#ffffff' };
+  const ROW = 30,
+    DVH = 36,
+    HEAD = 46;
+  // group an item list by division, in the order of m.order, then the rest
+  const group = function (list) {
+    const g = {},
+      names = [];
     list.forEach(function (c) {
-      ctx.font = '600 20px ' + F;
-      const cw = ctx.measureText(c.label + '  ' + numf(c.ha, 1) + ' ha').width + 28;
-      if (x + cw > w) {
-        rows++;
-        x = 0;
+      const k = c.div || '';
+      if (!g[k]) {
+        g[k] = [];
+        names.push(k);
       }
-      x += cw + 8;
+      g[k].push(c);
     });
-    return rows * 40 + 8;
+    const ord = m.order || [];
+    names.sort(function (a, b) {
+      const ia = ord.indexOf(a) < 0 ? 99 : ord.indexOf(a),
+        ib = ord.indexOf(b) < 0 ? 99 : ord.indexOf(b);
+      return ia - ib;
+    });
+    return names.map(function (k) {
+      return { name: k, items: g[k], ha: g[k].reduce(function (n, c) { return n + c.ha; }, 0) };
+    });
+  };
+  const gh = function (grp) {
+    return DVH + grp.items.length * ROW + 8;
+  };
+  // the groups of a box go into `cols` columns, each to the shortest one
+  const layout = function (list, cols) {
+    const cs = [];
+    for (let i = 0; i < cols; i++) cs.push({ h: 0, groups: [] });
+    group(list).forEach(function (grp) {
+      const c = cs.reduce(function (a, b) { return b.h < a.h ? b : a; });
+      c.groups.push(grp);
+      c.h += gh(grp);
+    });
+    return { cols: cs, h: Math.max(60, cs.reduce(function (n, c) { return Math.max(n, c.h); }, 0)) };
   };
   const boxW = (W - PAD * 3) / 2;
-  const heights = [chipsH(m.am, boxW - 24), chipsH(m.pm, boxW - 24), chipsH(m.man, W - PAD * 2 - 24)];
-  const H = 150 + 60 + Math.max(heights[0], heights[1], 80) + 40 + 60 + Math.max(heights[2], 80) + 70;
+  const L = [layout(m.am, 1), layout(m.pm, 1), layout(m.man, 2)];
+  const dh = HEAD + Math.max(L[0].h, L[1].h) + 14;
+  const mh = HEAD + L[2].h + 14;
+  const H = 112 + 40 + dh + 50 + mh + 54;
   cv.width = W * SC;
   cv.height = H * SC;
   ctx.scale(SC, SC);
-  const drone = '#1a6aa6',
-    manual = '#b4611a';
   const rr = function (x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -20515,78 +20674,87 @@ function tpDrawImage(m) {
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   };
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = C.paper;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#1b2b21';
+  ctx.fillStyle = C.ink;
   ctx.font = '700 32px ' + F;
   ctx.fillText(m.title, PAD, 52);
-  ctx.fillStyle = '#5a6b60';
+  ctx.fillStyle = C.muted;
   ctx.font = '500 20px ' + F;
   ctx.fillText(m.date, PAD, 84);
-  const total = function (l) {
-    return l.reduce(function (n, c) {
-      return n + c.ha;
-    }, 0);
+  const sum = function (l) {
+    return l.reduce(function (n, c) { return n + c.ha; }, 0);
   };
-  const box = function (x, y, w, hh, title, color, list, note) {
+  const box = function (x, y, w, hh, title, color, list, lay, note) {
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
     rr(x, y, w, hh, 14);
     ctx.stroke();
-    ctx.setLineDash([]);
     ctx.fillStyle = color;
     ctx.font = '700 22px ' + F;
-    ctx.fillText(title, x + 14, y + 34);
-    ctx.textAlign = 'right';
-    ctx.font = '600 18px ' + F;
-    ctx.fillText(numf(total(list), 1) + ' ha' + (note || ''), x + w - 14, y + 34);
     ctx.textAlign = 'left';
-    let cx = x + 12,
-      cy = y + 52;
-    list.forEach(function (c) {
-      ctx.font = '600 20px ' + F;
-      const txt = c.label + '  ' + numf(c.ha, 1) + ' ha',
-        cw = ctx.measureText(txt).width + 28;
-      if (cx + cw > x + w - 12) {
-        cx = x + 12;
-        cy += 40;
-      }
-      rr(cx, cy, cw, 32, 16);
-      if (c.dflt) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = color;
-      } else {
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-      }
-      ctx.fillText(txt, cx + 14, cy + 22);
-      cx += cw + 8;
-    });
+    ctx.fillText(title, x + 16, y + 32);
+    ctx.textAlign = 'right';
+    ctx.font = '600 20px ' + F;
+    ctx.fillText(numf(sum(list), 2) + ' ha' + (note || ''), x + w - 16, y + 32);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.line;
+    ctx.fillRect(x + 16, y + 42, w - 32, 1);
     if (!list.length) {
-      ctx.fillStyle = '#9aa7a0';
+      ctx.fillStyle = C.muted;
       ctx.font = '500 18px ' + F;
-      ctx.fillText('-', x + 14, y + 66);
+      ctx.fillText('-', x + 16, y + HEAD + 24);
+      return;
     }
+    const cw = (w - 32 - (lay.cols.length - 1) * 24) / lay.cols.length;
+    lay.cols.forEach(function (col, ci) {
+      const cx = x + 16 + ci * (cw + 24);
+      let cy = y + HEAD;
+      col.groups.forEach(function (grp) {
+        ctx.fillStyle = C.ink;
+        ctx.font = '700 17px ' + F;
+        ctx.textAlign = 'left';
+        ctx.fillText(grp.name.toUpperCase(), cx, cy + 24);
+        ctx.fillStyle = color;
+        ctx.textAlign = 'right';
+        ctx.fillText(numf(grp.ha, 2), cx + cw, cy + 24);
+        cy += DVH;
+        grp.items.forEach(function (c) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = C.ink;
+          ctx.font = '600 20px ' + F;
+          ctx.fillText(c.label, cx + 10, cy + 21);
+          if (c.dflt) {
+            const lw = ctx.measureText(c.label).width; // (measured in the field font, before the small one is set)
+            ctx.fillStyle = C.muted;
+            ctx.font = 'italic 500 15px ' + F;
+            ctx.fillText('default', cx + 10 + lw + 12, cy + 21);
+          }
+          ctx.textAlign = 'right';
+          ctx.fillStyle = C.ink;
+          ctx.font = '600 20px ' + F;
+          ctx.fillText(numf(c.ha, 2), cx + cw, cy + 21);
+          cy += ROW;
+        });
+        cy += 8;
+      });
+    });
+    ctx.textAlign = 'left';
   };
-  const top = 110;
-  const dh = Math.max(heights[0], heights[1], 80) + 60;
-  ctx.fillStyle = drone;
-  ctx.font = '700 24px ' + F;
+  const top = 122;
+  ctx.fillStyle = C.drone;
+  ctx.font = '700 22px ' + F;
   ctx.fillText('DRONE', PAD, top + 6);
-  box(PAD, top + 18, boxW, dh, 'Morning', drone, m.am, m.actual ? '' : ' / ' + m.cap);
-  box(PAD * 2 + boxW, top + 18, boxW, dh, 'Evening', drone, m.pm, m.actual ? '' : ' / ' + m.cap);
+  box(PAD, top + 18, boxW, dh, 'Morning', C.drone, m.am, L[0], ' / ' + numf(m.cap, 2));
+  box(PAD * 2 + boxW, top + 18, boxW, dh, 'Evening', C.drone, m.pm, L[1], ' / ' + numf(m.cap, 2));
   const my = top + 18 + dh + 40;
-  ctx.fillStyle = manual;
-  ctx.font = '700 24px ' + F;
+  ctx.fillStyle = C.manual;
+  ctx.font = '700 22px ' + F;
   ctx.fillText('MANUAL', PAD, my);
-  box(PAD, my + 12, W - PAD * 2, Math.max(heights[2], 80) + 60 - 8, 'Fields', manual, m.man, '');
-  ctx.fillStyle = '#9aa7a0';
+  box(PAD, my + 12, W - PAD * 2, mh, 'Fields', C.manual, m.man, L[2], '');
+  ctx.fillStyle = C.muted;
   ctx.font = '500 16px ' + F;
-  ctx.fillText(m.actual ? 'What was sprayed' : 'Outlined = default plan', PAD, H - 22);
+  ctx.fillText('Hectares to spray. "default" = the default plan.', PAD, H - 22);
   return cv;
 }
 </script>
@@ -20606,8 +20774,56 @@ VIEWS['foliar.release'] = function (root) {
     to = '';
 
   const lab = function (f) {
-    return (f.abbr ? f.abbr + ' ' : '') + f.code;
+    return f.code; // (the division is the heading above: fields are always shown division by division)
   };
+  /** Chips division by division: the division's name with its hectares, then its field chips, then a hidden grid (tap the name) with every number right-aligned, 2 decimals. */
+  const openDv = {};
+  function byDivision(key, items, mk, haOf, extra) {
+    const groups = [],
+      at = {};
+    items.forEach(function (f) {
+      const k = f.division || f.abbr || '-';
+      if (at[k] === undefined) {
+        at[k] = groups.length;
+        groups.push({ name: k, items: [] });
+      }
+      groups[at[k]].items.push(f);
+    });
+    const out = h('div', { class: 'rl-dvs' });
+    groups.forEach(function (g) {
+      const dk = key + '|' + g.name,
+        sum = g.items.reduce(function (n, f) {
+          return n + (Number(haOf(f)) || 0);
+        }, 0),
+        grid = h('div', { class: 'tp-dv-grid', hidden: openDv[dk] ? null : 'hidden' }, h('div', { class: 'tp-dg rl-dg', role: 'table' },
+          h('span', { class: 'tp-dg-h', role: 'columnheader' }, 'Field'),
+          h('span', { class: 'tp-dg-h n', role: 'columnheader' }, 'Drone ha'),
+          g.items.map(function (f) {
+            return [h('span', { class: 'tp-dg-c', role: 'cell' }, f.code), h('span', { class: 'tp-dg-c n strong', role: 'cell' }, numf(haOf(f), 2))];
+          })
+        ));
+      const head = h(
+        'button',
+        {
+          type: 'button',
+          class: 'tp-dv-h',
+          'aria-expanded': openDv[dk] ? 'true' : 'false',
+          'data-role': 'rl-dv-toggle',
+          onclick: function () {
+            openDv[dk] = !openDv[dk];
+            head.setAttribute('aria-expanded', openDv[dk] ? 'true' : 'false');
+            if (openDv[dk]) grid.removeAttribute('hidden');
+            else grid.setAttribute('hidden', 'hidden');
+          }
+        },
+        icon('right'),
+        h('span', { class: 'tp-dv-n' }, g.name),
+        h('span', { class: 'tp-dv-s num' }, numf(sum, 2) + ' ha')
+      );
+      out.appendChild(h('div', { class: 'tp-dv', 'data-division': g.name }, head, h('div', { class: 'rl-chips' }, g.items.map(mk), (extra && extra(g)) || null), grid));
+    });
+    return out;
+  }
   const byId = function (id) {
     return data.fields.filter(function (f) {
       return f.field_id === id;
@@ -20666,12 +20882,15 @@ VIEWS['foliar.release'] = function (root) {
       return wrap;
     }
     wrap.appendChild(
-      h(
-        'div',
-        { class: 'rl-chips' },
-        data.plan.map(function (p) {
+      byDivision(
+        'plan',
+        data.plan,
+        function (p) {
           return chip(p, p.ha, !!picked[p.field_id], function () { toggle(p.field_id); });
-        })
+        },
+        function (p) {
+          return p.ha;
+        }
       )
     );
     return wrap;
@@ -20685,16 +20904,20 @@ VIEWS['foliar.release'] = function (root) {
       return planIds.indexOf(id) < 0 && byId(id);
     });
     const wrap = h('div', { class: 'rl-sec', 'data-role': 'rl-extra' }, h('h3', null, 'Other fields'));
-    wrap.appendChild(
-      h(
-        'div',
-        { class: 'rl-chips' },
-        extra.map(function (id) {
-          return chip(byId(id), byId(id).drone_ha, true, function () { toggle(id); });
-        }),
-        h('button', { type: 'button', class: 'rl-chip add', 'data-role': 'rl-add', onclick: addWindow }, icon('plus'), 'Add fields')
-      )
-    );
+    if (extra.length)
+      wrap.appendChild(
+        byDivision(
+          'extra',
+          extra.map(byId),
+          function (f) {
+            return chip(f, f.drone_ha, true, function () { toggle(f.field_id); });
+          },
+          function (f) {
+            return f.drone_ha;
+          }
+        )
+      );
+    wrap.appendChild(h('div', { class: 'rl-chips' }, h('button', { type: 'button', class: 'rl-chip add', 'data-role': 'rl-add', onclick: addWindow }, icon('plus'), 'Add fields')));
     return wrap;
   }
 
@@ -21074,8 +21297,8 @@ function kdAllTable(points) {
   });
   const head = h('tr', null, h('th', null, 'Period'));
   cols.forEach(function (c) {
-    head.appendChild(h('th', null, c[0]));
-    head.appendChild(h('th', null, c[1]));
+    head.appendChild(h('th', { class: 'num m-drone' }, c[0]));
+    head.appendChild(h('th', { class: 'num m-manual' }, c[1]));
   });
   const tb = h('tbody');
   rows.forEach(function (p) {
@@ -21083,7 +21306,7 @@ function kdAllTable(points) {
     cols.forEach(function (c) {
       ['drone', 'manual'].forEach(function (m) {
         const v = p[m][c[2]];
-        tr.appendChild(h('td', null, v === null ? '-' : c[3](v)));
+        tr.appendChild(h('td', { class: 'num' }, v === null ? '-' : c[3](v)));
       });
     });
     tb.appendChild(tr);
@@ -21175,10 +21398,10 @@ VIEWS['monitor.daily'] = function (root) {
     return m.released_days ? ' (' + m.released_days + (m.released_days === 1 ? ' released day' : ' released days') + ')' : '';
   };
   const sprayDetail = function (m) {
-    return numf(m.events, 0) + ' events, ' + numf(m.spray_ha, 1) + ' ha' + relTag(m);
+    return numf(m.events, 0) + ' events, ' + numf(m.spray_ha, 2) + ' ha' + relTag(m);
   };
   const yieldDetail = function (m) {
-    return numf(m.fields, 0) + ' fields, ' + numf(m.pluck_ha, 1) + ' ha' + relTag(m);
+    return numf(m.fields, 0) + ' fields, ' + numf(m.pluck_ha, 2) + ' ha' + relTag(m);
   };
   const signed = function (v) {
     return (v > 0 ? '+' : '') + numf(v, 1) + '%';
