@@ -7148,6 +7148,9 @@ td.n,th.n,td.num,th.num,.num{text-align:right}
 .rl-dg{grid-template-columns:minmax(80px,1fr) minmax(80px,1fr)}
 th.m-drone{color:var(--drone)}
 th.m-manual{color:var(--manual)}
+.login-known{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.login-known .chip{border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.login-known .chip:hover{background:var(--hover)}
 </style>
 
 </head>
@@ -7822,6 +7825,55 @@ function showLogin(message) {
   const pw = h('input', { type: 'password', autocomplete: 'current-password', maxlength: '100', placeholder: 'Password or PIN' });
   const box = h('div');
   const btn = h('button', { class: 'btn primary big', style: 'width:100%;margin-top:6px', type: 'submit' }, 'Log in');
+  // without signal: say so, and say who can log in (the people who logged in on this phone with signal). Picking a name fills it in.
+  const known = OfflineAuth.known().slice(0, 4);
+  const sig = h('div', { class: 'msg warn', 'data-role': 'login-signal', hidden: 'hidden' });
+  const paintSignal = function () {
+    const off = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (!off) {
+      sig.setAttribute('hidden', 'hidden');
+      return;
+    }
+    sig.textContent = known.length
+      ? 'No signal. You can log in with the password you used on this phone before.'
+      : 'No signal. The first login on a phone needs signal.';
+    sig.removeAttribute('hidden');
+  };
+  paintSignal();
+  const onNet = function () {
+    if (!document.body.contains(sig)) {
+      window.removeEventListener('online', onNet);
+      window.removeEventListener('offline', onNet);
+      return;
+    }
+    paintSignal();
+  };
+  window.addEventListener('online', onNet);
+  window.addEventListener('offline', onNet);
+  const who = known.length
+    ? h(
+        'div',
+        { class: 'login-known', 'data-role': 'login-known' },
+        h('span', { class: 'muted small' }, 'On this phone'),
+        known.map(function (k) {
+          return h(
+            'button',
+            {
+              type: 'button',
+              class: 'chip',
+              'data-user': k.username,
+              onclick: function () {
+                user.value = k.username;
+                pw.focus();
+              }
+            },
+            k.display || k.username
+          );
+        })
+      )
+    : null;
+  const lastUser = OfflineAuth.lastUser();
+  if (lastUser) user.value = (known.filter(function (k) { return k.key === lastUser; })[0] || { username: lastUser }).username;
   const form = h(
     'form',
     {
@@ -7838,6 +7890,7 @@ function showLogin(message) {
                 S.token = d.token;
                 S.me = d.me;
                 OfflineAuth.remember(typedName, typedPw, d.token, d.me); // so the same password also works without signal
+                OfflineAuth.setLastUser(typedName);
                 pw.value = '';
                 return enterApp();
               },
@@ -7847,6 +7900,7 @@ function showLogin(message) {
                   // no signal: the phone checks the password itself
                   S.token = acct.token;
                   S.me = acct.me;
+                  OfflineAuth.setLastUser(typedName);
                   pw.value = '';
                   return enterApp();
                 });
@@ -7860,26 +7914,29 @@ function showLogin(message) {
     },
     h('div', null, h('h1', null, 'Welcome back')),
     message ? msgBox('warn', message) : null,
+    sig,
+    who,
     field('Username', user),
     field('Password or PIN', pw),
     box,
     btn
   );
   authScreen(form);
-  user.focus();
+  (user.value ? pw : user).focus();
 }
 function sessionEnded(message) {
   if (document.getElementById('app').querySelector('.login')) return; // already on the login screen
   if (
     S.me &&
-    typeof Sync !== 'undefined' &&
-    Sync.items().some(function (i) {
-      return !i.failed;
-    })
+    ((typeof Sync !== 'undefined' &&
+      Sync.items().some(function (i) {
+        return !i.failed;
+      })) ||
+      (typeof Phone !== 'undefined' && Phone.ready))
   ) {
     OfflineAuth.reauth(message);
     return;
-  } // entries are waiting: log in again right here, nothing is lost
+  } // entries are waiting, or the phone has its own copy of the data (a login made without signal ends after a few hours): log in again right here, on top of the open screen. Nothing is lost.
   showLogin(message || 'Your session has ended. Please log in again.');
 }
 
@@ -9541,6 +9598,25 @@ const Offline = {
 /* ----- Login without signal */
 const OfflineAuth = {
   ITER: 100000,
+  MAX_DAYS: 30, // a password checked on the phone is trusted for this long after the last time the SERVER checked it (a login with signal); then a login with signal is needed again
+  /** The people who can log in on this phone without signal, newest first: [{username, display, days}] (days = since the server last checked their password). */
+  known: function () {
+    const a = this.accounts();
+    return Object.keys(a)
+      .map(function (u) {
+        const t = Date.parse(a[u].saved || '') || 0;
+        return { key: u, username: (a[u].me && a[u].me.username) || u, display: (a[u].me && a[u].me.display_name) || u, at: t, days: Math.floor((Date.now() - t) / 86400000) };
+      })
+      .sort(function (x, y) {
+        return y.at - x.at;
+      });
+  },
+  lastUser: function () {
+    return Local.get('fsx:lastuser', '') || '';
+  },
+  setLastUser: function (u) {
+    Local.set('fsx:lastuser', this.norm(u));
+  },
   supported: function () {
     return typeof crypto !== 'undefined' && !!crypto.subtle && typeof TextEncoder !== 'undefined';
   },
@@ -9616,6 +9692,10 @@ const OfflineAuth = {
     });
     if (hit) Local.set('fsx:accts', a);
   },
+  /** The server no longer accepts this phone / this person (key revoked, account closed): the saved password check is dropped, the next login must be with signal. */
+  forgetMe: function () {
+    if (S.me && S.me.username) this.forget(S.me.username);
+  },
   forget: function (typedName) {
     const a = this.accounts();
     delete a[this.norm(typedName)];
@@ -9635,6 +9715,11 @@ const OfflineAuth = {
     if (lock.until > Date.now())
       return fail('Too many wrong tries. Wait ' + Math.ceil((lock.until - Date.now()) / 60000) + ' minute(s), or log in with signal.');
     const acct = self.accounts()[u];
+    if (acct && (Date.now() - (Date.parse(acct.saved || '') || 0)) / 86400000 > self.MAX_DAYS)
+      return fail(
+        'This phone has not checked your password with the server for over ' + self.MAX_DAYS + ' days. Log in once with signal; after that it works without signal again.',
+        'OFFLINE_EXPIRED'
+      );
     if (!self.supported() || !acct)
       return fail(
         'No signal. This phone has not logged in as this user before, so it cannot check the password. Log in once with signal; after that it works without signal.',
@@ -9926,6 +10011,7 @@ const Phone = {
       if (r && r.ok) return r.data;
       const e = new Error((r && r.error) || 'Request failed');
       e.code = r && r.code;
+      if (e.code === 'DEVICE_REVOKED' && typeof OfflineAuth !== 'undefined') OfflineAuth.forgetMe(); // the server closed this phone / account: no more password checks on the phone, the next login needs signal
       throw e;
     });
   },
@@ -10333,6 +10419,7 @@ const Phone = {
           if (code === 'DEVICE_REVOKED' || code === 'NO_SESSION' || code === 'SESSION_EXPIRED') {
             self.key = '';
             Kv.del('device:' + self.uid);
+            if (code === 'DEVICE_REVOKED' && typeof OfflineAuth !== 'undefined') OfflineAuth.forgetMe(); // the server closed this phone / account: the saved password check goes too, the next login needs signal
             return; // log in again: the operations wait
           }
           if (code === 'BUSY' || code === 'UNEXPECTED') return; // the server could not do it now: try again at the next sync
