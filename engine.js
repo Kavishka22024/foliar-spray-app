@@ -581,8 +581,9 @@ const SCHEMA = {
     'active',
     'created_at',
     'updated_at',
-    'drone_ha'
-  ],
+    'drone_ha',
+    'sample'
+  ], // sample: TRUE on the ONE field of its division picked for the yield sample (its drone part and its manual part each hold a 1 ha plot whose green leaf is weighed); see Estate.gs api_setSampleField
   Parameters: ['param_id', 'key', 'value', 'effective_from', 'note', 'set_by', 'set_at', 'effective_to'], // effective_to: the last day the value applies (blank = until a later entry takes over)
   SprayRecords: [
     'record_id',
@@ -743,7 +744,7 @@ const NUMERIC_COLS = [
 ];
 /** Starting password for every non-Admin account (new, seeded or reset). The user must choose their own at first login. */
 const DEFAULT_PASSWORD = '1111';
-const BOOL_COLS = ['active', 'must_change', 'is_admin'];
+const BOOL_COLS = ['active', 'must_change', 'is_admin', 'sample'];
 const DATE_COLS = ['date', 'effective_from', 'effective_to', 'last_prune_date', 'prune_date', 'orig_date', 'date_from', 'date_to'];
 const TIME_COLS = ['start_time', 'end_time'];
 
@@ -1696,7 +1697,8 @@ function checkPluckingRecords_(c, rep) {
     if (!f) return bad('plucking record on an unknown field', tag);
     if (METHODS.indexOf(r.method) < 0) bad('plucking record without a method', tag);
     else if (partHa_(f, r.method) < MIN_LINE_HA) bad('plucking record on a method the field does not have', tag + ' ' + r.method);
-    if (!(r.kg > 0)) bad('plucking record without kg', tag);
+    if (r.kg !== '' && r.kg !== undefined && Number(r.kg) < 0) bad('plucking record with a negative weight', tag);
+    if (r.kg > 0 && !f.sample) rep.warn('plucking weight on a field that is not a yield sample field now', tag); // (a field that WAS the sample keeps its old weights)
     if (!(r.area_ha > 0)) bad('plucking record without hectares', tag);
     else if (METHODS.indexOf(r.method) >= 0 && r.area_ha > partHa_(f, r.method) + ROUND_TOL)
       bad('plucking record above the area of its field part', tag + ' ' + r.area_ha + ' ha of ' + partHa_(f, r.method));
@@ -2910,7 +2912,7 @@ function dayView_(date, c) {
     };
     const out = { date: d, today: today, pluck: {}, spray: {}, cost: {}, warnings: [] };
     ['Drone', 'Manual'].forEach(function (m) {
-      out.pluck[m.toLowerCase()] = dayGroup_(rowsOf(leaf, m, true), idx, true);
+      out.pluck[m.toLowerCase()] = dayGroup_(rowsOf(leaf, m, false), idx, false); // plucked hectares only: weights are not part of the daily results
       out.spray[m.toLowerCase()] = dayGroup_(rowsOf(spray, m, false), idx, false);
     });
 
@@ -3212,12 +3214,10 @@ function api_divisionDay(token, date) {
       const p = divs[f.division_id].pluck,
         row =
           p.byField[r.field_id] ||
-          (p.byField[r.field_id] = { field_id: r.field_id, code: f.code, name: f.name || '', field_ha: f.area_ha, ha: 0, kg: 0, parts: 0 });
+          (p.byField[r.field_id] = { field_id: r.field_id, code: f.code, name: f.name || '', field_ha: f.area_ha, ha: 0, parts: 0 });
       row.ha += Number(r.area_ha) || 0;
-      row.kg += Number(r.kg) || 0;
       row.parts++;
       p.ha += Number(r.area_ha) || 0;
-      p.kg += Number(r.kg) || 0;
     });
     // spraying of the day: the events (crew) and their lines (fields, ha, chemicals)
     const events = dbAll_(SHEETS.SPRAY_EVENTS).filter(function (e) {
@@ -3257,9 +3257,7 @@ function api_divisionDay(token, date) {
               code: r.code,
               name: r.name,
               field_ha: round_(r.field_ha, 3),
-              ha: round_(r.ha, 3),
-              kg: round_(r.kg, 1),
-              kg_per_ha: r.ha > 0 ? round_(r.kg / r.ha, 0) : null
+              ha: round_(r.ha, 3)
             };
           })
           .sort(function (a, b) {
@@ -3279,8 +3277,6 @@ function api_divisionDay(token, date) {
             reported: rows.length > 0,
             fields: rows.length,
             ha: round_(d.pluck.ha, 3),
-            kg: round_(d.pluck.kg, 1),
-            kg_per_ha: d.pluck.ha > 0 ? round_(d.pluck.kg / d.pluck.ha, 0) : null,
             rows: rows
           },
           spray: { Manual: divShapeBlock_(d.spray.Manual), Drone: divShapeBlock_(d.spray.Drone) }
@@ -3330,6 +3326,12 @@ function fieldsAll_() {
 function partHa_(f, method) {
   const v = method === 'Drone' ? f.drone_ha : f.manual_ha;
   return v > 0 ? v : 0;
+}
+/** The size of the plot whose green leaf is weighed in each part (drone / manual) of a yield sample field: exactly 1 ha, so the kg weighed is kg per ha for that plucking round. */
+const SAMPLE_PLOT_HA = 1;
+/** A field can be the yield sample of its division when it is active and BOTH its drone part and its manual part hold the 1 ha plot (each part is at least 1 ha). */
+function sampleEligible_(f) {
+  return !!(f && f.active && partHa_(f, 'Drone') >= SAMPLE_PLOT_HA - AREA_TOL && partHa_(f, 'Manual') >= SAMPLE_PLOT_HA - AREA_TOL);
 }
 /** The whole divisions assigned to a user account (a comma list in Users.division_ids). */
 function userDivisions_(u) {
@@ -3485,6 +3487,8 @@ function api_getEstate(token) {
           afo_name: f.afo_name,
           afo_active: f.afo_active,
           active: f.active,
+          sample: !!f.sample,
+          sample_ok: sampleEligible_(f),
           complete: fieldComplete_(f)
         };
       })
@@ -3617,6 +3621,7 @@ function api_addFields(token, divisionId, count) {
           method: '',
           drone_ha: '',
           afo_user_id: '',
+          sample: false,
           active: true,
           created_at: now,
           updated_at: now
@@ -3674,6 +3679,7 @@ function api_addField(token, divisionId, r) {
           method: '',
           afo_user_id: '',
           drone_ha: cl.drone_ha,
+          sample: false,
           active: true,
           created_at: now,
           updated_at: now
@@ -3686,6 +3692,56 @@ function api_addField(token, divisionId, r) {
 }
 
 /** A field leaves the drone plan (deleted or made inactive): its template blocks and its stamps go too. Ticking Active again does not bring them back: load the plan file again. */
+/** YIELD SAMPLE FIELDS: the admin picks ONE field in each division (fieldId '' = none). Its drone part and its manual part must each hold the 1 ha plot (>= 1 ha). The AFO(s) who record plucking
+ *  on that field then also enter the green leaf weight of the plot: the kg of the 1 ha plot of a plucking round, i.e. the yield per ha of that round, for the drone part or the manual part. */
+function api_setSampleField(token, divisionId, fieldId) {
+  return wrap_(function () {
+    const c = authz_(token, ['estate.manage']);
+    return withLock_(function () {
+      const div = dbAll_(SHEETS.DIVISIONS).filter(function (d) {
+        return d.division_id === String(divisionId || '');
+      })[0];
+      if (!div) fail_('Division not found.', 'VALIDATION');
+      const fields = fieldsAll_().filter(function (f) {
+        return f.division_id === div.division_id;
+      });
+      const pick = String(fieldId || '');
+      let target = null;
+      if (pick) {
+        target = fields.filter(function (f) {
+          return f.field_id === pick;
+        })[0];
+        if (!target) fail_('That field is not in ' + div.name + '.', 'VALIDATION');
+        if (!sampleEligible_(target))
+          fail_(
+            'Field ' + target.code + ' cannot be the yield sample: its drone part (' + (partHa_(target, 'Drone') || 0) + ' ha) and its manual part (' + (partHa_(target, 'Manual') || 0) +
+              ' ha) must each be at least ' + SAMPLE_PLOT_HA + ' ha.',
+            'VALIDATION'
+          );
+      }
+      const patches = [];
+      fields.forEach(function (f) {
+        const want = !!target && f.field_id === target.field_id;
+        if (!!f.sample !== want) patches.push({ row: f._row, patch: { sample: want, updated_at: nowIso_() } });
+      });
+      if (patches.length) {
+        ensureFieldsHeader_();
+        dbUpdateMany_(SHEETS.FIELDS, patches);
+      }
+      audit_(c.user.username, 'SAMPLE_FIELD', 'division', div.division_id, { division: div.name, field: target ? target.code : '' });
+      return { division_id: div.division_id, field_id: target ? target.field_id : '' };
+    });
+  });
+}
+/** The Fields sheet may have been made before the `sample` column existed: give its header cell a name (cosmetic; the app reads columns by position). */
+function ensureFieldsHeader_() {
+  const sh = sheet_(SHEETS.FIELDS),
+    i = SCHEMA.Fields.indexOf('sample') + 1;
+  if (sh.getMaxColumns() < i) sh.insertColumnsAfter(sh.getMaxColumns(), i - sh.getMaxColumns());
+  const cell = sh.getRange(1, i, 1, 1);
+  if (cell.getValues()[0][0] === '') cell.setValues([['sample']]).setFontWeight('bold');
+}
+
 function retirePlanBlocks_(fieldId, status) {
   [SHEETS.TEMPLATE, SHEETS.STAMPS].forEach(function (name) {
     dbUpdateMany_(
@@ -3720,7 +3776,7 @@ function api_removeField(token, fieldId) {
         });
       retirePlanBlocks_(f.field_id, used ? 'Voided' : 'Removed');
       if (used) {
-        dbUpdate_(SHEETS.FIELDS, f._row, { active: false, updated_at: nowIso_() });
+        dbUpdate_(SHEETS.FIELDS, f._row, { active: false, sample: false, updated_at: nowIso_() }); // (a retired field is no longer a yield sample)
         audit_(c.user.username, 'FIELD_REMOVE', 'field', f.field_id, { code: f.code, deleted: false });
         return { deleted: false };
       }
@@ -3824,6 +3880,19 @@ function api_saveFields(token, divisionId, rows) {
         if (hasRecords[a.field_id] && (moved(a.area_ha, b.area_ha) || moved(a.drone_ha, b.drone_ha)))
           fail_(
             'Field ' + (a.code || '') + ' already has spray or plucking entries, worked out from its present area (' + a.area_ha + ' ha, drone ' + (a.drone_ha || 0) + ' ha). Its area or drone area cannot be changed while they exist: void those entries first.',
+            'VALIDATION'
+          );
+      });
+      // the yield sample field of a division keeps its two 1 ha plots: its areas cannot shrink below them and it cannot be made inactive while it is the sample
+      clean.forEach(function (x) {
+        if (!x.cur.sample) return;
+        const b = x.cl,
+          nf = normField_({ area_ha: b.area_ha, drone_ha: b.drone_ha, method: '' });
+        const ok = b.active && partHa_(nf, 'Drone') >= SAMPLE_PLOT_HA - AREA_TOL && partHa_(nf, 'Manual') >= SAMPLE_PLOT_HA - AREA_TOL;
+        if (!ok)
+          fail_(
+            'Field ' + x.cur.code + ' is the yield sample of its division: it must stay active with a drone part and a manual part of at least ' + SAMPLE_PLOT_HA +
+              ' ha each. Choose another sample field first (Estate setup, Yield sample fields).',
             'VALIDATION'
           );
       });
@@ -4970,11 +5039,11 @@ function api_homeSummary(token) {
           return f.method === 'Mixed';
         }).length,
         plucked_fields: uniq(leaf),
-        kg_today: round_(
+        ha_today: round_(
           leaf.reduce(function (s, r) {
-            return s + r.kg;
+            return s + r.ha;
           }, 0),
-          0
+          2
         ),
         spray_events: Object.keys(
           spray.reduce(function (o, r) {
@@ -5004,31 +5073,87 @@ function api_homeSummary(token) {
  *  A total over a total, never an average of averages, so a bigger week or month weighs more. A period with no records of a method is a gap (null), not 0.
  *    COST    = (application cost + foliar material cost) / ha sprayed         LKR per ha per spray round       (every spray event on the estate)
  *    LABOUR  = man hours / ha sprayed                                          man hours per ha per spray round (manual: men x hours; drone: the HELPERS x hours, the pilot is hired)
- *    YIELD   = kg of green leaf / ha plucked                                   kg per ha per plucking round     (the PAIRS only: mixed fields whose drone part AND manual part are each at least PAIR_MIN_HA)
+ *    YIELD   = kg of green leaf of the 1 ha plot                               kg per ha per plucking round     (the YIELD SAMPLE fields only: one field per division, its drone part and its manual part each hold a 1 ha plot that is weighed
+ *              in every plucking round; see Estate.gs api_setSampleField. The weight IS kg per ha, so there is no division. A round's yield = the mean of its weighings; the dashboard shows it round by round.)
  *  The spray measures come from the daily cost model (DayCosts.gs dayCosts_, the `actual` scenario of each day), so the pay rule, the drone charge, the helper wage, the fuel and the
  *  compound prices are exactly those of the day they were incurred (dated parameters).
  *  One call returns every period size (week, month, 2 months, 3 months) and the whole period, so the screen switches between them without asking again. */
-
-/** A mixed field is a PAIR (drone part against manual part of the same land) for the yield comparison when each part has at least this many hectares (a smaller part gives a weight too small to trust). */
-const PAIR_MIN_HA = 1;
 
 /** The man hours the estate's own norm needs to pluck one hectare once (8 men for an 8 hour day): the default of the simulator, which can change both. */
 const PLUCK_NORM_MEN_PER_HA = 8;
 const PLUCK_NORM_HOURS_PER_DAY = 8;
 
-/** The fields that are pairs: {field_id: {label, drone_ha, manual_ha}}. */
-function kpiPairs_() {
-  const out = {};
+/** The yield sample fields, one per division: [{division_id, division, abbr, field_id, code, label, drone_ha, manual_ha}]. */
+function kpiSamples_() {
   const idx = fieldIndex_();
-  Object.keys(idx).forEach(function (id) {
-    const f = idx[id],
-      area = Number(f.area_ha) || 0,
-      drone = Number(f.drone_ha) || 0,
-      manual = Math.round((area - drone) * 1000) / 1000;
-    if (f.active && drone >= PAIR_MIN_HA - 1e-9 && manual >= PAIR_MIN_HA - 1e-9)
-      out[id] = { field_id: id, label: fieldLabel_(f), drone_ha: round_(drone, 3), manual_ha: round_(manual, 3) };
+  return Object.keys(idx)
+    .map(function (k) {
+      return idx[k];
+    })
+    .filter(function (f) {
+      return f.sample && f.active;
+    })
+    .sort(function (a, b) {
+      return a.division_seq - b.division_seq;
+    })
+    .map(function (f) {
+      return {
+        division_id: f.division_id,
+        division: f.division,
+        abbr: divAbbr_(f.division),
+        field_id: f.field_id,
+        code: f.code,
+        label: fieldLabel_(f),
+        drone_ha: round_(partHa_(f, 'Drone'), 3),
+        manual_ha: round_(partHa_(f, 'Manual'), 3)
+      };
+    });
+}
+
+/** THE YIELD, from the sample plots. For each division's sample field and each part (Drone / Manual) the plucking records are walked in date order into ROUNDS (the same rounds as the entry
+ *  screen: a part's round ends when its slider reached 100%, or is left unfinished too long). Every record that carries a weight (the kg of the 1 ha plot) belongs to its round; a round's yield
+ *  is the mean of its weighings (kg per ha). A round without a weighing is not a point. Returns
+ *    {divisions: [{division_id, division, abbr, field, Drone: [point], Manual: [point]}]} with point = {round, date (first weighing), start, end, kg, n}
+ *    and `whole`: {Drone: {kg, n}, Manual: {kg, n}} (the mean of every weighing of that part of every sample field). A weight on a field that is no longer the sample is kept in the records but not drawn. */
+function kpiYield_(today) {
+  const samples = kpiSamples_(),
+    reset = resetDays_('pluck'),
+    byField = {};
+  dbAll_(SHEETS.LEAF).forEach(function (r) {
+    if (r.status !== 'Active' || !isDate_(r.date) || r.date > today) return;
+    (byField[r.field_id] = byField[r.field_id] || []).push(r);
   });
-  return out;
+  const idx = fieldIndex_();
+  const whole = { Drone: { sum: 0, n: 0 }, Manual: { sum: 0, n: 0 } };
+  const divisions = samples.map(function (sm) {
+    const f = idx[sm.field_id],
+      o = { division_id: sm.division_id, division: sm.division, abbr: sm.abbr, field_id: sm.field_id, field: sm.code, Drone: [], Manual: [] };
+    METHODS.forEach(function (m) {
+      const recs = (byField[f.field_id] || []).filter(function (r) {
+        return r.method === m;
+      });
+      buildRounds_(recs, partExt_(f, m), reset).forEach(function (rd) {
+        const w = rd.records.filter(function (r) {
+          return Number(r.kg) > 0;
+        });
+        if (!w.length) return;
+        const sum = w.reduce(function (t, r) {
+          return t + Number(r.kg);
+        }, 0);
+        w.sort(function (a, b) {
+          return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+        });
+        o[m].push({ round: rd.no, date: w[0].date, start: rd.start, end: rd.complete ? rd.end : rd.last, complete: rd.complete, kg: round_(sum / w.length, 2), n: w.length });
+        whole[m].sum += sum;
+        whole[m].n += w.length;
+      });
+    });
+    return o;
+  });
+  const mean = function (x) {
+    return x.n > 0 ? { kg: round_(x.sum / x.n, 2), n: x.n } : { kg: null, n: 0 };
+  };
+  return { divisions: divisions, whole: { Drone: mean(whole.Drone), Manual: mean(whole.Manual) } };
 }
 
 /** The first day of the period that holds `date` for a period size. Weeks run Monday to Sunday; months are calendar months; "2 months" and "3 months" are blocks of calendar months counted from `anchor` (the first month with data). */
@@ -5058,13 +5183,7 @@ function kpiBlank_() {
     app: 0,
     mat: 0,
     mh: 0,
-    estimated: false, // a drone day that used the usual helpers or km (the officer did not say)
-    kg: 0,
-    pluck_ha: 0,
-    fields: {},
-    kg_x: 0, // the same plucking WITHOUT the days the manual crew sprayed drone fields (the dashboard's option)
-    pluck_ha_x: 0,
-    fields_x: {}
+    estimated: false // a drone day that used the usual helpers or km (the officer did not say)
   };
 }
 /** The measures of a sums record (null where there is nothing to divide by). */
@@ -5082,14 +5201,7 @@ function kpiMeasures_(s) {
     mat: per(s.mat, s.spray_ha),
     mh: per(s.mh, s.spray_ha),
     man_hours: round_(s.mh, 2),
-    total_cost: round_(s.app + s.mat, 2),
-    pluck_ha: round_(s.pluck_ha, 3),
-    kg: round_(s.kg, 1),
-    yield_kg: per(s.kg, s.pluck_ha),
-    fields: Object.keys(s.fields).length,
-    pluck_ha_excl: round_(s.pluck_ha_x, 3),
-    yield_kg_excl: per(s.kg_x, s.pluck_ha_x),
-    fields_excl: Object.keys(s.fields_x).length
+    total_cost: round_(s.app + s.mat, 2)
   };
 }
 
@@ -5108,18 +5220,6 @@ function api_kpis(token) {
       if (isByManual_(e)) releasedDays[e.date] = true;
     });
     const events = costEvents_(rawEvents);
-    const pairs = kpiPairs_();
-    const leaf = dbAll_(SHEETS.LEAF).filter(function (r) {
-      return (
-        r.status === 'Active' &&
-        isDate_(r.date) &&
-        r.date <= today &&
-        pairs[r.field_id] &&
-        (r.method === 'Drone' || r.method === 'Manual') &&
-        Number(r.area_ha) > 0
-      );
-    });
-
     // ---- one record per day and method, with its sums
     const days = {}; // date -> {Drone: sums, Manual: sums}
     const get = function (date) {
@@ -5174,18 +5274,6 @@ function api_kpis(token) {
         if (dc.drone_day && (dc.drone_day.km_estimated || dc.drone_day.workers_estimated)) s.estimated = true;
       }
     });
-    leaf.forEach(function (r) {
-      const s = get(r.date)[r.method];
-      s.kg += Number(r.kg) || 0;
-      s.pluck_ha += Number(r.area_ha) || 0;
-      s.fields[r.field_id] = true;
-      if (!releasedDays[r.date]) {
-        s.kg_x += Number(r.kg) || 0;
-        s.pluck_ha_x += Number(r.area_ha) || 0;
-        s.fields_x[r.field_id] = true;
-      }
-    });
-
     // ---- add the days into periods
     const all = Object.keys(days).sort();
     const add = function (into, from) {
@@ -5196,16 +5284,6 @@ function api_kpis(token) {
       into.mat += from.mat;
       into.mh += from.mh;
       into.estimated = into.estimated || from.estimated;
-      into.kg += from.kg;
-      into.pluck_ha += from.pluck_ha;
-      into.kg_x += from.kg_x;
-      into.pluck_ha_x += from.pluck_ha_x;
-      Object.keys(from.fields).forEach(function (k) {
-        into.fields[k] = true;
-      });
-      Object.keys(from.fields_x).forEach(function (k) {
-        into.fields_x[k] = true;
-      });
     };
     const whole = { Drone: kpiBlank_(), Manual: kpiBlank_() };
     all.forEach(function (d) {
@@ -5213,7 +5291,6 @@ function api_kpis(token) {
       add(whole.Manual, days[d].Manual);
     });
     const releasedList = Object.keys(releasedDays).sort();
-    // a released day with plucking but no other record is a day of the dashboard too (its plucking counts when the option is on)
     const first = all[0] || today;
     const grains = {};
     ['week', 'month', 'm2', 'm3'].forEach(function (size) {
@@ -5248,18 +5325,20 @@ function api_kpis(token) {
       });
     });
 
+    const yld = kpiYield_(today);
     const p = getParams_(today);
     const leafPrice = (Number(p.mt_outturn) || 0) * (Number(p.nsa_per_kg) || 0);
     return {
       today: today,
       from: all[0] || null,
       to: all.length ? all[all.length - 1] : null,
-      released_days: releasedList, // the days the manual crew sprayed drone fields: their cost, labour and hectares are left out; the yield of those days can be left out too (yield_kg_excl)
-      pair_min_ha: PAIR_MIN_HA,
-      pairs: Object.keys(pairs).map(function (k) {
-        return pairs[k];
-      }),
-      whole: { drone: kpiMeasures_(whole.Drone), manual: kpiMeasures_(whole.Manual) },
+      released_days: releasedList, // the days the manual crew sprayed drone fields: their cost, labour and hectares are left out
+      samples: kpiSamples_(), // the yield sample fields (one per division)
+      yield: yld,
+      whole: {
+        drone: Object.assign(kpiMeasures_(whole.Drone), { yield_kg: yld.whole.Drone.kg, yield_n: yld.whole.Drone.n }), // the yield of the simulator: the mean weighing of the sample plots
+        manual: Object.assign(kpiMeasures_(whole.Manual), { yield_kg: yld.whole.Manual.kg, yield_n: yld.whole.Manual.n })
+      },
       grains: grains,
       sim: {
         leaf_price: round_(leafPrice, 2),
@@ -5286,11 +5365,22 @@ function shapeRounds_(type, f, m, recs, reset, target, today, withEntries) {
   const names = withEntries ? userNames_() : null;
   const shaped = rounds.map(function (rd, i) {
     let kg = 0,
-      events = {};
+      events = {},
+      plots = [];
     rd.records.forEach(function (r) {
-      kg += (type === 'spray' ? r.kg_applied : r.kg) || 0;
+      if (type === 'spray') kg += r.kg_applied || 0;
+      else if (r.kg > 0) plots.push(Number(r.kg)); // plucking: only the weights of the 1 ha plot of a yield sample field exist
       if (r.event_id) events[r.event_id] = true;
     });
+    // plucking: the yield of the round = the mean weight of its 1 ha plot weighings (kg per ha); '' when the round has none
+    const plotKg = plots.length
+      ? round_(
+          plots.reduce(function (t, x) {
+            return t + x;
+          }, 0) / plots.length,
+          1
+        )
+      : '';
     const expired = rd.expired || (!rd.complete && daysBetween_(rd.last, today) > reset);
     const prev = rounds[i - 1],
       gap = prev ? daysBetween_(prev.start, rd.start) : '';
@@ -5302,8 +5392,8 @@ function shapeRounds_(type, f, m, recs, reset, target, today, withEntries) {
       complete: rd.complete,
       expired: expired,
       events: Object.keys(events).length,
-      kg: round_(kg, 1),
-      kg_per_ha: rd.done_ha > 0 ? round_(kg / rd.done_ha, 1) : '',
+      kg: type === 'spray' ? round_(kg, 1) : '',
+      kg_per_ha: type === 'spray' ? (rd.done_ha > 0 ? round_(kg / rd.done_ha, 1) : '') : plotKg,
       done_ha: round_(rd.done_ha, 2),
       ha: round_(ext, 3),
       percent: rd.complete ? 100 : ext > 0 ? Math.min(99, Math.round((rd.done_ha / ext) * 100)) : 0,
@@ -5317,7 +5407,7 @@ function shapeRounds_(type, f, m, recs, reset, target, today, withEntries) {
         const e = {
           date: r.date,
           ha: round_(r.area_ha, 2),
-          kg: round_(type === 'spray' ? r.kg_applied : r.kg, 2),
+          kg: type === 'spray' ? round_(r.kg_applied, 2) : r.kg > 0 ? round_(r.kg, 2) : '',
           reached: ext > 0 ? (cum >= ext - ROUND_TOL ? 100 : Math.min(99, Math.round((cum / ext) * 100))) : 0,
           by: names[r.entered_by] || r.entered_by
         };
@@ -5920,6 +6010,7 @@ function api_entryFields(token, type, date) {
           manual_ha: f.manual_ha,
           parts: parts,
           tea_type: f.tea_type,
+          sample: type === 'pluck' && !!f.sample, // the yield sample field of its division: its plucking also takes the weight of the 1 ha plot of each part
           recorded: !!done[f.field_id],
           last_date: last[f.field_id] || '',
           progress: p
@@ -5930,13 +6021,17 @@ function api_entryFields(token, type, date) {
 }
 
 // ---------------------------------------------------------------- saving (new entry, or REPLACE the record for that field and day)
-function pluckLine_(line, f, params, doneBefore) {
-  const kg = cleanNum_(line.kg, 'Green leaf weight', { required: true, gt: 0, max: 1000000 });
+/** One plucking line of a part of a field. The area is always entered (the slider). The GREEN LEAF WEIGHT is entered only on the yield sample field of a division (`sample` true), and then it is the
+ *  weight of the 1 ha plot of that part, i.e. kg per ha for this plucking round; it may be left out. On any other field a weight is not kept (an older phone that still sends one is not refused). */
+function pluckLine_(line, f, params, doneBefore, sample) {
+  let kg = '';
+  const raw = line.kg;
+  if (sample && raw !== undefined && raw !== null && String(raw).trim() !== '') kg = round_(cleanNum_(raw, 'Green leaf weight of the 1 ha plot', { gt: 0, max: 1000000 }), 3);
   const area = areaFor_(line, f, doneBefore, 'Plucked area');
   const flags = [];
   const mx = params.leaf_kg_per_ha_max;
-  if (mx !== '' && mx !== undefined && kg / area > mx) flags.push('KG/HA HIGH (' + round_(kg / area, 1) + ')');
-  return { kg: round_(kg, 3), area_ha: round_(area, 3), flags: flags.join('; ') };
+  if (kg !== '' && mx !== '' && mx !== undefined && kg > mx) flags.push('KG/HA HIGH (' + round_(kg, 1) + ')');
+  return { kg: kg, area_ha: round_(area, 3), flags: flags.join('; ') };
 }
 
 /** The lines of one field in an entry: one for a field with one method; for a Mixed field a `parts` list, one item per part (Drone / Manual). */
@@ -6001,7 +6096,7 @@ function savePluckLines_(c, p) {
           const pp = partProgress_(f, it.part, prog),
             ext = pp.ext,
             doneBefore = pp.done;
-          const vals = pluckLine_(it.line, { area_ha: ext }, params, doneBefore);
+          const vals = pluckLine_(it.line, { area_ha: ext }, params, doneBefore, !!f.sample);
           const prev = existing[it.key];
           if (prev) updates.push({ prev: prev, vals: vals, f: f });
           else
@@ -6104,8 +6199,9 @@ function shapeRecord_(type, r, idx, c, params, today) {
     o.kg_applied = r.kg_applied;
     o.pct_total = r.pct_total;
   } else {
-    o.kg = r.kg;
-    o.kg_per_ha = r.area_ha ? round_(r.kg / r.area_ha, 1) : '';
+    o.kg = r.kg > 0 ? r.kg : ''; // the weight of the 1 ha plot (yield sample fields only): kg per ha for this plucking round
+    o.kg_per_ha = r.kg > 0 ? round_(r.kg, 1) : '';
+    o.sample = !!(f && f.sample);
   }
   o.field_area_ha = f ? f.area_ha : '';
   o.can_void = canVoid_(c, r, f, params, today);
@@ -6273,7 +6369,7 @@ function api_editRecord(token, type, id, patch) {
       const fieldLike = { method: rec.method, area_ha: pp.ext };
       const doneBefore = pp.done;
       const before = { kg: rec.kg, area: rec.area_ha };
-      const upd = pluckLine_({ kg: patch.kg, area_ha: patch.area_ha }, fieldLike, params, doneBefore);
+      const upd = pluckLine_({ kg: patch.kg, area_ha: patch.area_ha }, fieldLike, params, doneBefore, !!f.sample);
       upd.edited_by = c.user.username;
       upd.edited_at = nowIso_();
       const active = dbAll_(recSheet_(type)).filter(function (r) {
@@ -8978,11 +9074,11 @@ function api_setupStatus(token) {
         return r.status === 'Active' && r.date === today;
       }).length,
       pluck_today: plToday.length,
-      kg_today: round_(
+      ha_today: round_(
         plToday.reduce(function (s, r) {
-          return s + r.kg;
+          return s + (Number(r.area_ha) || 0);
         }, 0),
-        0
+        2
       )
     };
     return {

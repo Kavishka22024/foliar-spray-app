@@ -4963,6 +4963,15 @@ nav.tabs button.sub.on::after {
 .kd-bar-top .kd-seg {
   margin-left: auto;
 }
+.kd-ysel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.kd-ysel button {
+  min-width: 44px;
+}
 .kd-legend {
   display: flex;
   gap: 4px 14px;
@@ -12795,8 +12804,10 @@ function openSprayEvent(o) {
 
 // ---------------------------------------------------------------- Plucking
 // A field sprayed partly by drone and partly by hand is plucked in TWO PARTS, entered side by side: left = the drone part (blue), right = the manual
-// part (orange). Each part has its own green leaf weight and its own slider (hectares of that part). Data for such a field: {parts: {Drone: {kg, area_ha,
-// complete}, Manual: {...}}}; the line sent to the server: {field_id, parts: [{part, kg, area_ha, complete}]}. A field with one method is as before.
+// part (orange). Each part has its own slider (hectares of that part). Data for such a field: {parts: {Drone: {kg, area_ha, complete}, Manual: {...}}}; the line sent to the server:
+// {field_id, parts: [{part, kg, area_ha, complete}]}. A field with one method is as before.
+// THE WEIGHT: the AFO enters only the plucked area (the slider). The green leaf weight is asked ONLY on the yield sample field of a division (f.sample): there each part holds a 1 ha plot
+// and the weight (kg) is that plot's green leaf of the round, i.e. kg per ha. It may be left out; the slider area is independent of it (a part can be plucked over several days and be larger than 1 ha).
 const PLUCK_PARTS = ['Drone', 'Manual'];
 /** One part of what was entered for a field (a draft's data has parts as an object, a queued line as a list). */
 function plotPart(d, part) {
@@ -12845,22 +12856,10 @@ function mixedPluckPopup(f, existing, ctl) {
       );
       return;
     }
-    const kg = numInput(e ? e.kg : '', {
-      step: '0.1',
-      class: 'bignum',
-      placeholder: '0',
-      'aria-label': 'Green leaf kg, ' + part.toLowerCase() + ' part'
-    });
+    const kg = f.sample
+      ? numInput(e && e.kg > 0 ? e.kg : '', { step: '0.1', class: 'bignum', placeholder: '0', 'aria-label': 'Green leaf kg of the 1 ha plot, ' + part.toLowerCase() + ' part' })
+      : null;
     const sl = roundSlider(pp.ha, pp.done_ha, e ? e.area_ha : 0);
-    const live = h('div', { class: 'live' });
-    function upd() {
-      const v = Number(kg.value),
-        a = sl.get().area;
-      live.textContent = v > 0 && a > 0 ? r2(v / a) + ' kg per plucked ha' : 'Enter the weight and move the slider.';
-    }
-    kg.addEventListener('input', upd);
-    sl.onChange(upd);
-    upd();
     panels[part] = { kg: kg, sl: sl };
     row.appendChild(
       h(
@@ -12872,9 +12871,9 @@ function mixedPluckPopup(f, existing, ctl) {
           { class: 'pp-note' },
           pp.done_ha > 0 ? 'Earlier days of this round: ' + r2(pp.done_ha) + ' of ' + r2(pp.ha) + ' ha' + (pp.last ? ', ' + lastOn(pp) : '') : 'Round ' + pp.round + ': not started'
         ),
-        field('Green leaf (kg)', kg),
-        field('Area plucked', sl.node),
-        live
+        kg ? field('Green leaf of the 1 ha plot (kg)', kg) : null,
+        kg ? h('div', { class: 'live' }, 'Weigh the leaf of the ' + part.toLowerCase() + ' 1 ha plot only. You can leave it out and enter it later.') : null,
+        field('Area plucked', sl.node)
       )
     );
   });
@@ -12918,7 +12917,7 @@ function mixedPluckPopup(f, existing, ctl) {
           .join('  |  '),
         ' ',
         help(
-          'This field is sprayed partly by drone and partly by hand, so its green leaf is entered in two parts, and each part has its own rounds. Enter either part, or both.'
+          'This field is sprayed partly by drone and partly by hand, so it is plucked in two parts, and each part has its own rounds. Enter either part, or both.'
         )
       ),
       row,
@@ -12941,20 +12940,21 @@ function mixedPluckPopup(f, existing, ctl) {
           Object.keys(panels).forEach(function (part) {
             const pn = panels[part];
             if (pn.locked) return;
-            const v = Number(pn.kg.value),
+            const v = pn.kg ? Number(pn.kg.value) : 0,
               g = pn.sl.get();
-            if (!(v > 0) && g.area < 0.0001) return; // this part was not plucked today
-            if (!(v > 0)) errs.push('The ' + part.toLowerCase() + ' part: enter the green leaf weight in kg.');
-            else if (areaTooSmall(g))
-              errs.push('The ' + part.toLowerCase() + ' part: move the slider forward to show how much of it you plucked today.');
-            else out[part] = { kg: v, area_ha: g.area, complete: g.complete };
+            if (g.area < 0.0001) {
+              if (v > 0) errs.push('The ' + part.toLowerCase() + ' part: move the slider forward to show how much of it you plucked today.');
+              return; // this part was not plucked today
+            }
+            if (areaTooSmall(g)) errs.push('The ' + part.toLowerCase() + ' part: move the slider forward to show how much of it you plucked today.');
+            else out[part] = { kg: v > 0 ? v : '', area_ha: g.area, complete: g.complete };
           });
           if (errs.length) {
             err.appendChild(msgBox('err', errs[0]));
             return;
           }
           if (!Object.keys(out).length) {
-            err.appendChild(msgBox('err', 'Enter the weight and the area for the drone part, the manual part, or both.'));
+            err.appendChild(msgBox('err', 'Move the slider for the drone part, the manual part, or both.'));
             return;
           }
           m.close();
@@ -12971,7 +12971,7 @@ VIEWS['pluck.entry'] = function (root) {
     type: 'pluck',
     title: 'Plucking entries',
     intro:
-      'Tap a field card to enter the green leaf weight and how much of the field was plucked. Slide to the right end when the round is finished. A field sprayed partly by drone and partly by hand has two sides: drone on the left, manual on the right.',
+      'Tap a field card and slide to show how much of the field was plucked. Slide to the right end when the round is finished. A field sprayed partly by drone and partly by hand has two sides: drone on the left, manual on the right.',
     idle: function (f) {
       const p = f.progress;
       return 'Round ' + p.round + (p.done_ha > 0 ? ', day ' + p.day_no + ': ' + p.done_ha + ' of ' + r2(f.area_ha) + ' ha done' + (p.last ? ', ' + lastOn(p) : '') : ': not started');
@@ -12984,12 +12984,13 @@ VIEWS['pluck.entry'] = function (root) {
       if (d.parts) {
         const ps = plotParts(f)
           .map(function (p) {
-            return plotPart(d, p) ? p + ' ' + plotPart(d, p).kg + ' kg' : null;
+            const x = plotPart(d, p);
+            return x ? p + ' ' + r2(x.area_ha) + ' ha' + (x.kg > 0 ? ' (' + r2(x.kg) + ' kg plot)' : '') : null;
           })
           .filter(Boolean);
         return ps.join('  |  ');
       }
-      return d.kg + ' kg  |  ' + r2(d.area_ha) + ' ha  |  ' + r2(d.kg / d.area_ha) + ' kg/ha';
+      return r2(d.area_ha) + ' ha';
     },
     recorded: function (r) {
       if (r.parts)
@@ -12997,25 +12998,21 @@ VIEWS['pluck.entry'] = function (root) {
           return r.parts[p];
         })
           .map(function (p) {
-            return p + ' ' + r.parts[p].kg + ' kg from ' + r2(r.parts[p].area_ha) + ' ha';
+            return p + ' ' + r2(r.parts[p].area_ha) + ' ha' + (r.parts[p].kg > 0 ? ' (' + r2(r.parts[p].kg) + ' kg plot)' : '');
           })
           .join(', ');
-      return r.kg + ' kg from ' + r2(r.area_ha) + ' ha (' + r.kg_per_ha + ' kg/ha)';
+      return r2(r.area_ha) + ' ha plucked';
     },
     facts: function (r) {
       if (r.parts) {
         const out = [];
         PLUCK_PARTS.forEach(function (p) {
           const x = r.parts[p];
-          if (x) out.push([p + ' part', x.kg + ' kg from ' + r2(x.area_ha) + ' ha (' + x.kg_per_ha + ' kg/ha)']);
+          if (x) out.push([p + ' part', r2(x.area_ha) + ' ha plucked' + (x.kg > 0 ? ', ' + r2(x.kg) + ' kg from the 1 ha plot' : '')]);
         });
         return out;
       }
-      return [
-        ['Green leaf', r.kg + ' kg'],
-        ['Area plucked that day', r2(r.area_ha) + ' ha'],
-        ['Per plucked ha', r.kg_per_ha + ' kg/ha']
-      ];
+      return [['Area plucked that day', r2(r.area_ha) + ' ha']];
     },
     /** A field with two parts has two records for the day: join them into one entry with .parts */
     mergeRec: function (prev, r, f) {
@@ -13039,9 +13036,7 @@ VIEWS['pluck.entry'] = function (root) {
       c.parts[r.method] = r;
       c.record_ids.push(r.record_id);
       c.record_id = c.record_ids[0];
-      c.kg = Math.round((c.kg + r.kg) * 1000) / 1000;
       c.area_ha = Math.round((c.area_ha + r.area_ha) * 1000) / 1000;
-      c.kg_per_ha = c.area_ha ? r2(c.kg / c.area_ha) : '';
       c.can_void = c.can_void && r.can_void;
       if (r.flags) c.flags = (c.flags ? c.flags + '; ' : '') + r.flags;
       if (r.round && (!c.round || r.round.complete)) c.round = r.round;
@@ -13086,7 +13081,7 @@ VIEWS['pluck.entry'] = function (root) {
             { class: 'half ' + part.toLowerCase() + (e ? ' has' : ''), 'data-part': part },
             h('span', { class: 'h-t' }, part),
             h('span', { class: 'h-ha' }, r2(pp.ha) + ' ha'),
-            h('span', { class: 'h-s' }, e ? r2(e.kg) + ' kg  |  ' + r2(e.area_ha) + ' ha' : partIdle(pp))
+            h('span', { class: 'h-s' }, e ? r2(e.area_ha) + ' ha' + (e.kg > 0 ? '  |  ' + r2(e.kg) + ' kg plot' : '') : partIdle(pp))
           );
         })
       );
@@ -13094,18 +13089,8 @@ VIEWS['pluck.entry'] = function (root) {
     popup: function (f, existing, ctl) {
       if (f.method === 'Mixed') return mixedPluckPopup(f, existing, ctl);
       const p = f.progress;
-      const kg = numInput(existing ? existing.kg : '', { step: '0.1', class: 'bignum', placeholder: '0', 'aria-label': 'Green leaf kg' });
       const sl = roundSlider(f.area_ha, p.done_ha, existing ? existing.area_ha : 0);
-      const live = h('div', { class: 'live' }),
-        err = h('div');
-      function upd() {
-        const v = Number(kg.value),
-          a = sl.get().area;
-        live.textContent = v > 0 && a > 0 ? r2(v / a) + ' kg per plucked ha' : 'Enter the weight and move the slider to see kg per ha.';
-      }
-      kg.addEventListener('input', upd);
-      sl.onChange(upd);
-      upd();
+      const err = h('div');
       const left = ctl.voidRec
         ? [
             {
@@ -13146,9 +13131,7 @@ VIEWS['pluck.entry'] = function (root) {
               h('i', { style: 'width:' + Math.min(100, Math.round((p.done_ha / f.area_ha) * 100)) + '%' })
             )
           ),
-          field('Green leaf plucked today (kg)', kg),
           field('Plucked area (running total for this round)', sl.node),
-          live,
           err
         ),
         left.concat([
@@ -13163,16 +13146,12 @@ VIEWS['pluck.entry'] = function (root) {
             kind: 'primary',
             onclick: function (m) {
               clear(err);
-              if (!(Number(kg.value) > 0)) {
-                err.appendChild(msgBox('err', 'Enter the green leaf weight in kg.'));
-                return;
-              }
               const g = sl.get();
               if (areaTooSmall(g)) {
                 err.appendChild(msgBox('err', 'Move the slider forward to show how much more of the field you plucked today.'));
                 return;
               }
-              const data = { kg: Number(kg.value), area_ha: g.area, complete: g.complete };
+              const data = { kg: '', area_ha: g.area, complete: g.complete };
               m.close();
               ctl.done(data);
             }
@@ -13325,13 +13304,6 @@ VIEWS['records.manage'] = function (root) {
     } else {
       cols.push(
         {
-          label: 'kg',
-          cls: 'num',
-          render: function (r) {
-            return num(r.kg, 1);
-          }
-        },
-        {
           label: 'ha',
           cls: 'num',
           render: function (r) {
@@ -13339,10 +13311,10 @@ VIEWS['records.manage'] = function (root) {
           }
         },
         {
-          label: 'kg/ha',
+          label: 'Plot kg (1 ha)',
           cls: 'num',
           render: function (r) {
-            return num(r.kg_per_ha, 1);
+            return r.kg > 0 ? num(r.kg, 1) : '';
           }
         }
       );
@@ -13433,9 +13405,9 @@ VIEWS['records.manage'] = function (root) {
         field('Area covered (ha)', f.area_ha)
       );
     } else {
-      f.kg = numInput(r.kg, { step: '0.1' });
       f.area_ha = numInput(r.area_ha, { step: '0.01' });
-      body = h('div', { class: 'grid' }, field('Green leaf (kg)', f.kg), field('Area plucked (ha)', f.area_ha));
+      if (r.sample) f.kg = numInput(r.kg > 0 ? r.kg : '', { step: '0.1' });
+      body = h('div', { class: 'grid' }, r.sample ? field('Green leaf of the 1 ha plot (kg)', f.kg) : null, field('Area plucked (ha)', f.area_ha));
     }
     const err = h('div');
     modal(
@@ -16036,11 +16008,75 @@ VIEWS['estate.manage'] = function (root) {
       );
     });
     out.appendChild(grid);
-    if (S.me && S.me.is_admin) out.appendChild(mockCard());
+    out.appendChild(sampleCard());
+    if (S.me && S.me.is_admin) out.appendChild(clearCard());
   }
-  /** The Admin's Simulation card: clear the operation data (keeps users, fields, plans and rates), simulate the year up to yesterday, or remove the simulation again. Real entries are never touched by "Remove simulation". */
-  function mockCard() {
-    const box = h('div', { class: 'card', 'data-role': 'sim-card', style: 'margin-top:16px' });
+  /** YIELD SAMPLE FIELDS: one field per division. Its drone part and its manual part each hold a 1 ha plot; the AFO of that field also enters the weight of the plot. Only fields whose two parts are each at least 1 ha can be chosen. */
+  function sampleCard() {
+    const box = h('div', { class: 'card', 'data-role': 'sample-card', style: 'margin-top:16px' });
+    box.appendChild(
+      h(
+        'div',
+        { class: 'row between' },
+        h('h2', { style: 'margin:0' }, 'Yield sample fields'),
+        help(
+          'Choose ONE field in each division for the yield comparison. In that field a 1 ha plot of the drone part and a 1 ha plot of the manual part are plucked and weighed every round; the AFO of the field then also sees the weight box. The weight of the 1 ha plot is the kg per ha of that plucking round. A field can be chosen only when its drone part and its manual part are each at least 1 ha.'
+        )
+      )
+    );
+    const list = h('div', { class: 'stack', style: 'margin-top:10px' });
+    data.divisions.forEach(function (d) {
+      const mine = data.fields.filter(function (f) {
+        return f.division_id === d.division_id && f.active;
+      });
+      const ok = mine.filter(function (f) {
+        return f.sample_ok;
+      });
+      const cur = mine.filter(function (f) {
+        return f.sample;
+      })[0];
+      const sel = h('select', { 'aria-label': 'Yield sample field of ' + d.name, 'data-division': d.division_id, 'data-role': 'sample-pick' });
+      sel.appendChild(h('option', { value: '' }, 'No sample field'));
+      ok.forEach(function (f) {
+        sel.appendChild(h('option', { value: f.field_id, selected: f.sample ? 'selected' : null }, f.code + '  (drone ' + num(f.drone_ha, 2) + ' ha, manual ' + num(f.manual_ha, 2) + ' ha)'));
+      });
+      sel.value = cur ? cur.field_id : '';
+      const err = h('div');
+      sel.addEventListener('change', function () {
+        clear(err);
+        run(sel, function () {
+          return api('api_setSampleField', d.division_id, sel.value)
+            .then(function () {
+              toast(sel.value ? 'Yield sample field saved' : 'Yield sample field removed');
+              return refresh();
+            })
+            .catch(function (e) {
+              clear(err).appendChild(msgBox('err', e.message));
+              sel.value = cur ? cur.field_id : '';
+            });
+        });
+      });
+      list.appendChild(
+        h(
+          'div',
+          { class: 'row', style: 'align-items:center;flex-wrap:wrap;gap:10px' },
+          h('b', { style: 'min-width:140px' }, d.name),
+          sel,
+          cur
+            ? h('span', { class: 'muted' }, cur.afo_name ? 'AFO: ' + cur.afo_name : 'No AFO assigned to this field yet')
+            : ok.length
+              ? h('span', { class: 'muted' }, 'Not chosen')
+              : h('span', { class: 'muted' }, 'No field has a drone part and a manual part of 1 ha or more'),
+          err
+        )
+      );
+    });
+    box.appendChild(list);
+    return box;
+  }
+  /** The Admin's Operation data card: clear the operation data (keeps users, fields, plans and rates), and take off any leftover test rows of the old simulation. Real entries are never touched by "Remove leftover test rows". */
+  function clearCard() {
+    const box = h('div', { class: 'card', 'data-role': 'clear-card', style: 'margin-top:16px' });
     const NAMES = {
       LeafRecords: 'Plucking',
       SprayEvents: 'Spray events',
@@ -16050,73 +16086,48 @@ VIEWS['estate.manage'] = function (root) {
       FieldRelease: 'Releases'
     };
     function draw(st) {
-      const rng = st.range;
       clear(box);
       box.appendChild(
         h(
           'div',
           { class: 'row between' },
-          h('h2', { style: 'margin:0' }, 'Simulation'),
-          help(
-            'Fills the app with a simulated year of plucking and spraying so every screen has something to show. It runs from 1 January of this year up to yesterday. Every simulated row is tagged, so Remove simulation deletes exactly those and keeps real entries. Clear operation data deletes every operation row, typed or simulated; users, fields, plans and rates stay.'
-          )
+          h('h2', { style: 'margin:0' }, 'Operation data'),
+          help('Clear operation data deletes every plucking record, spray event, drone day, manual plan line and release, for good. Users, roles, fields (and their sample choice), the foliar plan and calendar, the cost rates and the audit log stay.')
         )
       );
-      const chips = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;margin-top:10px', 'data-role': 'sim-counts' });
+      const chips = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px;margin-top:10px', 'data-role': 'clear-counts' });
       Object.keys(NAMES).forEach(function (k) {
-        const c = st.tables[k] || { sim: 0, real: 0 };
-        chips.appendChild(
-          h(
-            'div',
-            { class: 'sim-stat' },
-            h('div', { class: 't' }, NAMES[k]),
-            h('div', { class: 'n' }, num(c.real, 0) + ' real'),
-            h('div', { class: 'n sim' }, num(c.sim, 0) + ' sim')
-          )
-        );
+        const c = st.tables[k] || { test: 0, real: 0 };
+        chips.appendChild(h('div', { class: 'sim-stat' }, h('div', { class: 't' }, NAMES[k]), h('div', { class: 'n' }, num(c.real + c.test, 0) + ' rows')));
       });
       box.appendChild(chips);
       box.appendChild(
         h(
           'div',
           { class: 'stack', style: 'margin-top:10px' },
-          h(
-            'div',
-            { 'data-role': 'sim-status' },
-            st.sim
-              ? [h('b', null, 'Simulation on the app: '), num(st.sim, 0) + ' rows, ' + st.sim_from + ' to ' + st.sim_to + '.']
-              : [h('b', null, 'No simulation on the app. ')],
-            ' ',
-            rng ? 'Run today: ' + rng.from + ' to ' + rng.to + ' (' + num(rng.days, 0) + ' days).' : 'Nothing to simulate today (first day of the year).'
-          ),
-          st.real
-            ? h('div', { class: 'muted', 'data-role': 'sim-real' }, num(st.real, 0) + ' real or typed rows are on the app. They stop the simulation: clear the operation data first.')
+          st.test
+            ? h('div', { 'data-role': 'clear-test' }, h('b', null, 'Leftover test rows from the old simulation: '), num(st.test, 0) + ' rows. Real entries stay when you remove them.')
             : null,
           h(
             'div',
             { class: 'row' },
-            h(
-              'button',
-              { class: 'btn primary', 'data-role': 'sim-load', disabled: !rng || st.real > 0, onclick: loadDialog.bind(null, st) },
-              st.sim ? 'Simulate again' : 'Simulate the year up to yesterday'
-            ),
-            h('button', { class: 'btn danger', 'data-role': 'sim-clear', onclick: clearDialog.bind(null, st) }, 'Clear operation data'),
-            st.sim ? h('button', { class: 'btn danger', 'data-role': 'sim-erase', onclick: eraseDialog }, 'Remove simulation') : null
+            st.test ? h('button', { class: 'btn danger', 'data-role': 'clear-test-btn', onclick: testDialog }, 'Remove leftover test rows') : null,
+            h('button', { class: 'btn danger', 'data-role': 'sim-clear', onclick: clearDialog.bind(null, st) }, 'Clear operation data')
           )
         )
       );
     }
     function reload() {
-      return api('api_simStatus')
+      return api('api_clearStatus')
         .then(draw)
         .catch(function (e) {
           clear(box).appendChild(msgBox('err', e.message));
         });
     }
-    function confirmDialog(title, text, word, action, okLabel, doneToast, role, kind) {
+    function confirmDialog(title, text, word, action, okLabel, doneToast, role) {
       const input = h('input', { type: 'text', placeholder: word, 'aria-label': 'Confirmation', 'data-role': role }),
         err = h('div');
-      modal(title, h('div', { class: 'stack' }, h('div', null, text), word ? field('Type ' + word + ' to confirm', input) : null, err), [
+      modal(title, h('div', { class: 'stack' }, h('div', null, text), field('Type ' + word + ' to confirm', input), err), [
         {
           label: 'Cancel',
           onclick: function (m) {
@@ -16125,7 +16136,7 @@ VIEWS['estate.manage'] = function (root) {
         },
         {
           label: okLabel,
-          kind: kind || 'danger',
+          kind: 'danger',
           onclick: function (m, btn) {
             run(btn, function () {
               return action(input.value)
@@ -16142,27 +16153,10 @@ VIEWS['estate.manage'] = function (root) {
         }
       ]);
     }
-    function loadDialog(st) {
-      const rng = st.range;
-      confirmDialog(
-        'Simulate the year',
-        'Simulated plucking, drone and manual spraying, drone days and released fields are added for ' + rng.from + ' to ' + rng.to + ' (' + num(rng.days, 0) + ' days). Nothing is dated today or later. An earlier simulation is replaced. It takes a minute or two.',
-        '',
-        function () {
-          return api('api_simLoad');
-        },
-        'Simulate',
-        'Simulation loaded',
-        'sim-load-confirm',
-        'primary'
-      );
-    }
     function clearDialog(st) {
       confirmDialog(
         'Clear operation data',
-        'Every plucking record, spray event and spray line, drone day, manual plan line and field release (' +
-          num(st.real + st.sim, 0) +
-          ' rows, typed or simulated) is deleted for good. Users, roles, fields, divisions, the foliar plan and calendar, the cost rates and the audit log stay. This cannot be undone.',
+        'Every plucking record, spray event and spray line, drone day, manual plan line and field release (' + num(st.real + st.test, 0) + ' rows) is deleted for good. Users, roles, fields, divisions, the foliar plan and calendar, the cost rates and the audit log stay. This cannot be undone.',
         'CLEAR OPERATION DATA',
         function (w) {
           return api('api_clearOperation', { confirm: w });
@@ -16172,16 +16166,16 @@ VIEWS['estate.manage'] = function (root) {
         'sim-clear-confirm'
       );
     }
-    function eraseDialog() {
+    function testDialog() {
       confirmDialog(
-        'Remove simulation',
-        'Every simulated row is deleted. Real entries stay. This cannot be undone.',
+        'Remove leftover test rows',
+        'Every row made by the old simulation is deleted. Real entries stay. This cannot be undone.',
         'ERASE',
         function (w) {
-          return api('api_simErase', { confirm: w });
+          return api('api_clearTestRows', { confirm: w });
         },
-        'Remove simulation',
-        'Simulation removed',
+        'Remove test rows',
+        'Test rows removed',
         'sim-erase-confirm'
       );
     }
@@ -19263,7 +19257,9 @@ function hmPart(kind, r, mixed) {
     d = donut(r.pct || 0, r.method, 56),
     pluck = kind === 'pluck';
   const sub = pluck
-    ? numf(r.ha, 2) + ' ha plucked today' + (r.ha > 0 ? '  |  ' + numf(r.kg / r.ha, 0) + ' kg/ha' : '')
+    ? r.kg > 0
+      ? 'Weight of the 1 ha plot: ' + numf(r.kg, 1) + ' kg'
+      : 'Round progress below'
     : numf(r.ha, 2) + ' ha sprayed' + (r.start && r.end ? '  |  ' + r.start + ' to ' + r.end : '');
   return h(
     'div',
@@ -19285,7 +19281,7 @@ function hmPart(kind, r, mixed) {
               ? h('span', { class: 'rd' }, 'Round ' + r.round_no + ', day ' + r.round_day)
               : null
         ),
-        h('div', { class: 'hm-pt-big' }, numf(r.kg, 1), h('small', null, pluck ? 'kg green leaf' : 'kg foliar used')),
+        h('div', { class: 'hm-pt-big' }, pluck ? numf(r.ha, 2) : numf(r.kg, 1), h('small', null, pluck ? 'ha plucked today' : 'kg foliar used')),
         h('div', { class: 'hm-pt-sub' }, sub)
       )
     ),
@@ -19375,7 +19371,7 @@ function hmTodayList(d, recs, kind) {
       return (
         t +
         byField[f.field_id].reduce(function (u, r) {
-          return u + (r.kg || 0);
+          return u + ((kind === 'pluck' ? r.ha : r.kg) || 0);
         }, 0)
       );
     }, 0);
@@ -19388,7 +19384,7 @@ function hmTodayList(d, recs, kind) {
           { class: 'hm-divhead' },
           h('b', null, dv.name),
           h('span', { class: 'grow' }, rows.length + ' of ' + dv.fields.length + (kind === 'pluck' ? ' fields plucked' : ' fields sprayed')),
-          h('b', { class: 'hm-divha' }, numf(kg, 0) + ' kg')
+          h('b', { class: 'hm-divha' }, kind === 'pluck' ? numf(kg, 2) + ' ha' : numf(kg, 0) + ' kg')
         ),
         h(
           'div',
@@ -19409,7 +19405,7 @@ function hmOpenToday(d, from) {
     hmDrop(
       'basket',
       'Plucking entered today',
-      st.plucked_fields ? st.plucked_fields + ' of ' + st.fields + ' fields | ' + numf(st.kg_today, 0) + ' kg' : 'nothing yet',
+      st.plucked_fields ? st.plucked_fields + ' of ' + st.fields + ' fields | ' + numf(st.ha_today, 2) + ' ha' : 'nothing yet',
       hmTodayList(d, d.pluck_today, 'pluck'),
       true
     )
@@ -19716,8 +19712,8 @@ VIEWS['home'] = function (root) {
           'today',
           'clock',
           'Entered today',
-          numf(st.kg_today, 0),
-          'kg',
+          numf(st.ha_today, 2),
+          'ha',
           st.plucked_fields + ' of ' + st.fields + ' fields plucked today',
           h(
             'div',
@@ -19988,9 +19984,7 @@ VIEWS['division.home'] = function (root) {
       h(
         'div',
         { class: 'dh-ks' },
-        kpi(f1(p.kg, 0), 'kg green leaf', 'big'),
-        kpi(f1(p.ha, 2), 'ha plucked'),
-        kpi(f1(p.kg_per_ha, 0), 'kg per ha'),
+        kpi(f1(p.ha, 2), 'ha plucked', 'big'),
         kpi(String(p.fields), 'fields plucked')
       )
     );
@@ -20001,9 +19995,7 @@ VIEWS['division.home'] = function (root) {
           'div',
           { class: 'dh-pr', 'data-code': r.code },
           h('b', null, r.code),
-          h('span', null, f1(r.ha, 2) + ' ha'),
-          h('span', null, f1(r.kg, 0) + ' kg'),
-          h('span', { class: 'muted' }, f1(r.kg_per_ha, 0) + '/ha')
+          h('span', null, f1(r.ha, 2) + ' ha')
         )
       );
     });
@@ -21241,6 +21233,7 @@ const kdPct = function (a, b) {
 };
 /** Short and full names of a period of a size ('week' | 'month' | 'm2' | 'm3'). */
 function kdShort(p, size) {
+  if (size === 'round') return 'R' + p.round;
   const m = function (iso) {
     return MON3[Number(iso.slice(5, 7)) - 1];
   };
@@ -21250,6 +21243,7 @@ function kdShort(p, size) {
   return m(p.from) + (m(p.from) === m(lastDay) ? '' : '-' + m(lastDay)) + ' ' + lastDay.slice(2, 4);
 }
 function kdFull(p) {
+  if (p.round !== undefined) return 'Plucking round ' + p.round + (p.from ? ' (' + kdDM(p.from) + (p.to && p.to !== p.from ? ' to ' + kdDM(p.to) : '') + ')' : '');
   return kdDM(p.from) + ' to ' + kdDM(p.to) + ' ' + p.to.slice(0, 4) + (p.partial ? ' (not over yet)' : '');
 }
 /** Round axis steps that cover [lo, hi]. */
@@ -21401,8 +21395,7 @@ function kdLegend() {
 function kdAllTable(points) {
   const cols = [
     ['Cost D', 'Cost M', 'cost', kdRs],
-    ['Labour D', 'Labour M', 'mh', kdHrs],
-    ['Yield D', 'Yield M', 'yield_kg', kdKg]
+    ['Labour D', 'Labour M', 'mh', kdHrs]
   ];
   const rows = points.filter(function (p) {
     return cols.some(function (c) {
@@ -21436,13 +21429,12 @@ function kdAllTable(points) {
 VIEWS['monitor.daily'] = function (root) {
   let size = S.kdSize || 'month';
   let data = null,
-    raw = null, // what the server sent
-    excl = !!S.kdExcl; // yield without the days the manual crew sprayed drone fields (the cost, labour and hectares of those days are ALWAYS left out, by the server)
+    raw = null; // what the server sent
   const body = h('div', { class: 'kd' });
   root.appendChild(
     pageHead(
       'Dashboard',
-      'Drone against manual spraying: cost and labour per hectare sprayed, green leaf per hectare plucked. Each point is a total over a total for its period. Yield uses only the field pairs (drone part against manual part of the same field).'
+      'Drone against manual spraying: cost and labour per hectare sprayed (a total over a total for each period) and the green leaf of the 1 ha sample plots, kg per ha in each plucking round.'
     )
   );
   root.appendChild(body);
@@ -21457,27 +21449,15 @@ VIEWS['monitor.daily'] = function (root) {
       clear(body).appendChild(msgBox('err', e.message));
     });
 
-  /** The data the charts read. With the option on, the yield figures are the ones WITHOUT the released days (the server worked both out the same way); every period also knows how many released days it holds. */
+  /** The data the charts read (every period also knows how many released days it holds). */
   const pick = function (r) {
-    const c = excl ? JSON.parse(JSON.stringify(r)) : r;
-    const sw = function (m) {
-      if (!excl) return;
-      m.yield_kg = m.yield_kg_excl;
-      m.pluck_ha = m.pluck_ha_excl;
-      m.fields = m.fields_excl;
-    };
-    ['drone', 'manual'].forEach(function (m) {
-      sw(c.whole[m]);
-    });
-    Object.keys(c.grains).forEach(function (k) {
-      c.grains[k].forEach(function (b) {
-        sw(b.drone);
-        sw(b.manual);
+    Object.keys(r.grains).forEach(function (k) {
+      r.grains[k].forEach(function (b) {
         b.drone.released_days = b.released_days || 0;
         b.manual.released_days = b.released_days || 0;
       });
     });
-    return c;
+    return r;
   };
   const D = function (m) {
     return data.whole[m];
@@ -21513,9 +21493,6 @@ VIEWS['monitor.daily'] = function (root) {
   };
   const sprayDetail = function (m) {
     return numf(m.events, 0) + ' events, ' + numf(m.spray_ha, 2) + ' ha' + relTag(m);
-  };
-  const yieldDetail = function (m) {
-    return numf(m.fields, 0) + ' fields, ' + numf(m.pluck_ha, 2) + ' ha' + relTag(m);
   };
   const signed = function (v) {
     return (v > 0 ? '+' : '') + numf(v, 1) + '%';
@@ -21580,8 +21557,8 @@ VIEWS['monitor.daily'] = function (root) {
 
   /** One tile: the verdict as one big arrow and percentage, the two values as bars, and the trend over time. */
   function tile(spec) {
-    const dv = spec.get(D('drone')),
-      mv = spec.get(D('manual')),
+    const dv = 'dv' in spec ? spec.dv : spec.get(D('drone')),
+      mv = 'mv' in spec ? spec.mv : spec.get(D('manual')),
       diff = kdPct(dv, mv),
       top = Math.max(dv || 0, mv || 0) || 1;
     let kind = 'neutral',
@@ -21613,7 +21590,7 @@ VIEWS['monitor.daily'] = function (root) {
       }
       return h('div', { class: 'kd-bar' }, h('span', { class: 'kd-bl ' + cls }, label), track, h('b', null, v === null ? '-' : spec.fmt(v)));
     };
-    const pts = data.grains[size];
+    const pts = spec.points || data.grains[size];
     const bars = h(
       'div',
       { class: 'kd-bars' },
@@ -21632,20 +21609,164 @@ VIEWS['monitor.daily'] = function (root) {
       ),
       h('div', { class: 'kd-badge ' + kind }, h('span', { class: 'kd-arrow' }, arrow), h('b', null, pct), h('span', { class: 'kd-word' }, word)),
       bars,
+      spec.pick || null,
       kdChart({
         points: pts,
-        size: size,
+        size: spec.size || size,
         width: 420,
         height: 150,
         yn: 3,
         left: 34,
-        series: twoLines(spec.get2 || spec.get, spec.detail),
+        series: spec.series || twoLines(spec.get2 || spec.get, spec.detail),
         fmt: spec.tickfmt,
         tipfmt: spec.fmt,
-        label: spec.title + ' per period, drone and manual'
+        label: spec.title + (spec.size === 'round' ? ' per plucking round' : ' per period') + ', drone and manual',
+        empty: spec.empty
       }),
       gapBox(spec.key, pts, spec.gapDetail, spec.lowerIsBetter)
     );
+  }
+  /** THE YIELD TILE: green leaf of the 1 ha sample plots, kg per ha per plucking round. A choice All / one division; the chart runs round by round (not by week or month), drone against manual. */
+  const KD_DSHADE = ['#1a6aa6', '#5b9bd0', '#0d3f66'],
+    KD_MSHADE = ['#b2601a', '#d99a5b', '#7a3f0d'];
+  function yieldTile() {
+    const Y = data.yield,
+      divs = Y.divisions,
+      sel = divs.some(function (d) {
+        return d.abbr === S.kdYd;
+      })
+        ? S.kdYd
+        : 'all',
+      chosen = sel === 'all' ? divs : divs.filter(function (d) {
+        return d.abbr === sel;
+      });
+    const mean = function (list) {
+      let sum = 0,
+        n = 0;
+      list.forEach(function (p) {
+        sum += p.kg * p.n;
+        n += p.n;
+      });
+      return n > 0 ? { kg: sum / n, n: n } : { kg: null, n: 0 };
+    };
+    const allOf = function (m) {
+      return [].concat.apply(
+        [],
+        chosen.map(function (d) {
+          return d[m];
+        })
+      );
+    };
+    const dm = mean(allOf('Drone')),
+      mm = mean(allOf('Manual'));
+    let maxR = 0;
+    chosen.forEach(function (d) {
+      ['Drone', 'Manual'].forEach(function (m) {
+        d[m].forEach(function (p) {
+          maxR = Math.max(maxR, p.round);
+        });
+      });
+    });
+    const pts = [];
+    for (let n = 1; n <= maxR; n++) {
+      const vals = {},
+        at = { Drone: [], Manual: [] };
+      let from = '',
+        to = '';
+      chosen.forEach(function (d) {
+        ['Drone', 'Manual'].forEach(function (m) {
+          d[m].forEach(function (p) {
+            if (p.round !== n) return;
+            vals[d.abbr + '|' + m] = p;
+            at[m].push(p);
+            if (!from || p.start < from) from = p.start;
+            if (!to || p.end > to) to = p.end;
+          });
+        });
+      });
+      pts.push({
+        round: n,
+        from: from,
+        to: to,
+        partial: false,
+        vals: vals,
+        drone: { yield_kg: mean(at.Drone).kg === null ? null : Math.round(mean(at.Drone).kg * 100) / 100 },
+        manual: { yield_kg: mean(at.Manual).kg === null ? null : Math.round(mean(at.Manual).kg * 100) / 100 }
+      });
+    }
+    const series = [];
+    chosen.forEach(function (d, i) {
+      const di = divs.indexOf(d);
+      [['Manual', KD_MSHADE], ['Drone', KD_DSHADE]].forEach(function (mc) {
+        const m = mc[0];
+        series.push({
+          key: d.abbr + '|' + m,
+          label: (sel === 'all' ? d.abbr + ' ' : '') + m,
+          color: sel === 'all' ? mc[1][di % 3] : m === 'Drone' ? KD_DRONE : KD_MANUAL,
+          val: function (p) {
+            return p.vals[d.abbr + '|' + m] ? p.vals[d.abbr + '|' + m].kg : null;
+          },
+          detail: function (p) {
+            const x = p.vals[d.abbr + '|' + m];
+            return x ? 'field ' + d.field + ', ' + x.n + (x.n === 1 ? ' weighing' : ' weighings') : '';
+          }
+        });
+      });
+    });
+    const pickBar = h('div', { class: 'seg kd-seg kd-ysel', role: 'tablist', 'aria-label': 'Division of the yield chart', 'data-role': 'kd-ysel' });
+    [['all', 'All']].concat(
+      divs.map(function (d) {
+        return [d.abbr, d.abbr];
+      })
+    ).forEach(function (t) {
+      pickBar.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            class: sel === t[0] ? 'on' : '',
+            'aria-selected': sel === t[0] ? 'true' : 'false',
+            'data-div': t[0],
+            onclick: function () {
+              S.kdYd = t[0];
+              draw();
+            }
+          },
+          t[1]
+        )
+      );
+    });
+    const fields = chosen
+      .map(function (d) {
+        return d.abbr + ' field ' + d.field;
+      })
+      .join(', ');
+    return tile({
+      title: 'Yield',
+      key: 'yield_kg',
+      cls: 'yield',
+      icon: 'leaf',
+      unit: 'kg green leaf per ha, each plucking round',
+      tip: 'The green leaf of the 1 ha sample plot, drone part against manual part of the sample field of each division' + (fields ? ' (' + fields + ')' : '') + '. One point per plucking round.',
+      dv: dm.kg,
+      mv: mm.kg,
+      points: pts,
+      size: 'round',
+      series: series,
+      pick: pickBar,
+      empty: divs.length ? 'No sample weights yet. They appear as the sample plots are weighed.' : 'No yield sample field is chosen yet (Admin, Estate setup, Yield sample fields).',
+      fmt: kdKg,
+      tickfmt: function (v) {
+        return numf(v, 0);
+      },
+      lowerIsBetter: false,
+      less: 'less leaf',
+      more: 'more leaf',
+      gapDetail: function (p) {
+        return 'round ' + p.round;
+      }
+    });
   }
   const tiles = function () {
     const w = data.whole;
@@ -21698,32 +21819,8 @@ VIEWS['monitor.daily'] = function (root) {
         gapDetail: function (p) {
           return numf(p.drone.events, 0) + ' + ' + numf(p.manual.events, 0) + ' events';
         }
-      }),
-      tile({
-        title: 'Yield',
-        key: 'yield_kg',
-        cls: 'yield',
-        icon: 'leaf',
-        unit: 'kg green leaf per ha plucked',
-        tip:
-          'Kilograms weighed per hectare plucked in a round. ' +
-          numf(data.pairs.length, 0) +
-          ' field pairs: the drone part against the manual part of the same field.',
-        get: function (m) {
-          return m.yield_kg;
-        },
-        fmt: kdKg,
-        tickfmt: function (v) {
-          return numf(v, 0);
-        },
-        lowerIsBetter: false,
-        less: 'less leaf',
-        more: 'more leaf',
-        detail: yieldDetail,
-        gapDetail: function (p) {
-          return numf(p.drone.fields, 0) + ' + ' + numf(p.manual.fields, 0) + ' field parts';
-        }
       })
+      ,yieldTile()
     );
   };
 
@@ -21768,7 +21865,7 @@ VIEWS['monitor.daily'] = function (root) {
     );
   }
 
-  /** The days the manual crew sprayed drone fields: said once, and the switch for the yield (default: with those days). */
+  /** The days the manual crew sprayed drone fields: said once. */
   function releasedNote() {
     const days = raw.released_days || [];
     if (!days.length) return null;
@@ -21776,23 +21873,7 @@ VIEWS['monitor.daily'] = function (root) {
       'div',
       { class: 'kd-rel', 'data-role': 'kd-released' },
       h('span', { class: 'kd-rel-t' }, icon('tractor'), h('b', null, days.length + (days.length === 1 ? ' day' : ' days')), ' the drone could not spray, the manual crew did: ' + days.map(kdDM).join(', ')),
-      h('span', { class: 'muted small' }, 'Their cost, labour and hectares are left out of every point.'),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn small' + (excl ? ' primary' : ''),
-          'data-role': 'kd-excl',
-          'aria-pressed': excl ? 'true' : 'false',
-          onclick: function () {
-            excl = !excl;
-            S.kdExcl = excl;
-            data = pick(raw);
-            draw();
-          }
-        },
-        excl ? 'Yield: without those days' : 'Yield: with those days'
-      )
+      h('span', { class: 'muted small' }, 'Their cost, labour and hectares are left out of every point.')
     );
   }
 
@@ -21817,7 +21898,7 @@ VIEWS['monitor.daily'] = function (root) {
       h('div', { class: 'kd-sim-head' }, h('span', { class: 'kd-ico sim' }, icon('sliders')), h('h2', null, 'What if we used the drone?'))
     );
     if (!ready) {
-      box.appendChild(h('div', { class: 'kd-nodata' }, 'Needs spray records and plucking records of both methods on the field pairs.'));
+      box.appendChild(h('div', { class: 'kd-nodata' }, 'Needs spray records of both methods and weighed sample plots (drone and manual).'));
       return box;
     }
     const inp = function (key, label, o) {
@@ -22508,7 +22589,7 @@ VIEWS['monitor.day'] = function (root) {
         [
           'Plucked',
           function (m, cx) {
-            return groupBody(cx, m, d.pluck[m.toLowerCase()], true, 'plucking');
+            return groupBody(cx, m, d.pluck[m.toLowerCase()], false, 'plucking');
           }
         ],
         [
@@ -22637,7 +22718,7 @@ VIEWS['monitor.day'] = function (root) {
     clear(body);
     if (d.warnings && d.warnings.length) body.appendChild(msgBox('warn', d.warnings[0]));
     body.appendChild(
-      section('Plucked', 'basket', groupCard('Drone', d.pluck.drone, true, 'plucking'), groupCard('Manual', d.pluck.manual, true, 'plucking'))
+      section('Plucked', 'basket', groupCard('Drone', d.pluck.drone, false, 'plucking'), groupCard('Manual', d.pluck.manual, false, 'plucking'))
     );
     body.appendChild(
       section('Sprayed', 'droplet', groupCard('Drone', d.spray.drone, false, 'spraying'), groupCard('Manual', d.spray.manual, false, 'spraying'))
@@ -22722,7 +22803,7 @@ const hxBar = function (r, method) {
 function hxEntry(kind, method, e) {
   const who = e.by ? '  |  ' + e.by : '';
   if (kind === 'pluck')
-    return h('li', null, h('b', null, shortDate(e.date)), '  ' + num(e.kg, 1) + ' kg from ' + r2(e.ha) + ' ha  (round at ' + e.reached + '%)' + who);
+    return h('li', null, h('b', null, shortDate(e.date)), '  ' + r2(e.ha) + ' ha' + (e.kg !== '' ? '  |  ' + num(e.kg, 1) + ' kg from the 1 ha plot' : '') + '  (round at ' + e.reached + '%)' + who);
   const drones = method === 'Drone' && !e.manual;
   const crew = e.units ? e.units + (drones ? (e.units === 1 ? ' drone' : ' drones') : e.units === 1 ? ' man' : ' men') + (e.manual ? ' (done manually)' : '') : '';
   return h(
@@ -22771,8 +22852,8 @@ function hxRound(kind, method, r, target) {
     h(
       'div',
       { class: 'hx-nums' },
-      h('span', null, h('b', null, num(r.kg, 1)), ' kg'),
-      r.kg_per_ha !== '' ? h('span', null, h('b', null, num(r.kg_per_ha, 1)), ' kg/ha') : null,
+      kind === 'spray' ? h('span', null, h('b', null, num(r.kg, 1)), ' kg') : null,
+      r.kg_per_ha !== '' ? h('span', null, h('b', null, num(r.kg_per_ha, 1)), kind === 'spray' ? ' kg/ha' : ' kg/ha (1 ha plot)') : null,
       h('span', null, h('b', null, r2(r.done_ha)), ' of ' + r2(r.ha) + ' ha'),
       kind === 'spray' ? h('span', null, h('b', null, String(r.events)), r.events === 1 ? ' spray event' : ' spray events') : null
     ),
