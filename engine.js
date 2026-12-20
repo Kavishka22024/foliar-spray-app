@@ -8869,6 +8869,119 @@ function api_tomorrowView(token) {
   });
 }
 
+// =====================================================================================================================================================================================
+// LET THE SYSTEM PLAN (the SD's button): the plan an SD would ideally make for tomorrow. The SD then changes or removes what the workers or the weather do not allow.
+// Each part (Drone / Manual) of each field on its own:
+//  1. a part plucked PARTLY (a round is open) is plucked tomorrow to the end of its round;
+//  2. a part whose latest plucking round was started 7 days ago or more (counted at tomorrow) starts a new round tomorrow (the whole part);
+//  3. foliar: a part plucked and not yet sprayed this month gets its month's foliar round (one round a month is the default); and
+//  4./5. only the area plucked within the last 2 days is sprayed (never unplucked land, never a part last plucked longer ago); a part with a round already sprayed this month is left to the SD.
+// The drone spraying is cut to the day limit (the part plucked longest ago goes first). Fields with no plucking record at all are left to the SD.
+// =====================================================================================================================================================================================
+const TP_AUTO = { gap_days: 7, fresh_days: 2 };
+
+/** Per field and part: the date of the last plucking record and the ha plucked / sprayed in the last `fresh_days` days (counted back from tomorrow, the day of the spraying). */
+function tpRecent_(today, tomorrow) {
+  const from = addDays_(tomorrow, -TP_AUTO.fresh_days),
+    out = {};
+  const slot = function (fid, m) {
+    out[fid] = out[fid] || {};
+    return out[fid][m] || (out[fid][m] = { last: '', pluck_ha: 0, spray_ha: 0 });
+  };
+  dbAll_(SHEETS.LEAF).forEach(function (r) {
+    const ha = Number(r.area_ha) || 0;
+    if (r.status !== 'Active' || r.date > today || ha <= 0 || (r.method !== 'Drone' && r.method !== 'Manual')) return;
+    const s = slot(r.field_id, r.method);
+    if (r.date > s.last) s.last = r.date;
+    if (r.date >= from) s.pluck_ha += ha;
+  });
+  dbAll_(SHEETS.SPRAY).forEach(function (r) {
+    const ha = Number(r.area_ha) || 0;
+    if (r.status !== 'Active' || r.date > today || r.date < from || ha <= 0 || (r.method !== 'Drone' && r.method !== 'Manual')) return;
+    slot(r.field_id, r.method).spray_ha += ha;
+  });
+  return out;
+}
+
+function api_tomorrowAuto(token) {
+  return wrap_(function () {
+    authz_(token, ['foliar.tomorrow']);
+    settleSafe_();
+    const today = todayStr_(),
+      params = getParams_(today),
+      tomorrow = addDays_(today, 1);
+    const t = tpTable_(today, params),
+      recent = tpRecent_(today, tomorrow),
+      reset = Number(params.pluck_round_reset_days) || 0,
+      dayMax = Number(params.foliar_day_max_ha) || 9;
+    const picks = [],
+      skipped = [],
+      droneC = [];
+    t.fields.forEach(function (f) {
+      const p = { field_id: f.field_id, code: f.code, label: f.label, drone_ha: 0, man_ha: 0, pluck_drone_ha: 0, pluck_man_ha: 0, why: [] };
+      ['Drone', 'Manual'].forEach(function (pn) {
+        const part = f.parts[pn];
+        if (!part) return;
+        const rc = (recent[f.field_id] && recent[f.field_id][pn]) || { last: '', pluck_ha: 0, spray_ha: 0 },
+          pl = part.pluck,
+          fo = part.foliar,
+          pnL = pn.toLowerCase();
+        if (!rc.last) return; // never plucked: the SD decides
+        const idle = daysBetween_(rc.last, tomorrow); // days since the last plucking, at tomorrow
+        // 1 / 2: plucking
+        let pluck = 0;
+        if (pl && pl.room_ha > TP_TOL && pl.room_ha < part.ha - TP_TOL && !(reset > 0 && idle > reset)) {
+          pluck = pl.room_ha;
+          p.why.push(pnL + ' plucking: partly plucked, finish the round');
+        } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
+          pluck = Math.min(pl.room_ha, part.ha);
+          p.why.push(pnL + ' plucking: last round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago, start the next');
+        }
+        if (pluck > TP_TOL) p[pn === 'Drone' ? 'pluck_drone_ha' : 'pluck_man_ha'] = round_(pluck, 3);
+        // 3 / 4 / 5: foliar, only on what was plucked within the last 2 days and not sprayed yet
+        if (fo && fo.rounds === 0 && idle <= TP_AUTO.fresh_days + 0 && rc.pluck_ha > TP_TOL) {
+          const ha = Math.min(fo.room_ha, Math.max(0, rc.pluck_ha - rc.spray_ha));
+          if (ha > TP_TOL) {
+            if (pn === 'Drone') droneC.push({ pick: p, ha: ha, last: rc.last });
+            else {
+              p.man_ha = round_(ha, 3);
+              p.why.push('manual foliar: plucked recently, spray it');
+            }
+          }
+        }
+      });
+      if (p.pluck_drone_ha + p.pluck_man_ha + p.man_ha > 0 || droneC.some(function (c) { return c.pick === p; })) picks.push(p);
+    });
+    // the drone spraying within the day limit, the part plucked longest ago first
+    droneC.sort(function (a, b) {
+      return a.last < b.last ? -1 : a.last > b.last ? 1 : 0;
+    });
+    let left = dayMax;
+    droneC.forEach(function (c) {
+      const ha = Math.min(c.ha, left);
+      if (ha > TP_TOL) {
+        c.pick.drone_ha = round_(ha, 3);
+        c.pick.why.push('drone foliar: plucked recently, spray it' + (ha < c.ha - TP_TOL ? ' (cut to the day limit)' : ''));
+        left -= ha;
+      }
+      if (c.ha - ha > TP_TOL) skipped.push({ field_id: c.pick.field_id, code: c.pick.code, ha: round_(c.ha - ha, 2), reason: 'drone day limit (' + dayMax + ' ha)' });
+    });
+    const out = picks.filter(function (p) {
+      return p.pluck_drone_ha + p.pluck_man_ha + p.drone_ha + p.man_ha > TP_TOL;
+    });
+    const sum = function (k) {
+      return round_(out.reduce(function (n, p) { return n + p[k]; }, 0), 2);
+    };
+    return {
+      tomorrow: tomorrow,
+      picks: out,
+      skipped: skipped,
+      totals: { fields: out.length, pluck_ha: round_(sum('pluck_drone_ha') + sum('pluck_man_ha'), 2), foliar_ha: round_(sum('drone_ha') + sum('man_ha'), 2) },
+      rules: TP_AUTO
+    };
+  });
+}
+
 // ---- Users.gs
 /** Users (with AFO field assignment), job roles (tasks + field scope), audit log and the Home checklist. */
 

@@ -7464,6 +7464,23 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 @media (max-width:520px){
 .row>.grow:has(>label.f>select),.row>.grow:has(>label.f>input[type='date']){flex:1 1 calc(50% - 8px)}
 }
+
+.tp-auto{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.tpt-tab.plan{flex:0 0 auto;gap:5px;padding-left:12px;padding-right:12px}
+.tpt-tab.plan svg{width:15px;height:15px}
+.tpt-none{padding:22px 14px;text-align:center;color:var(--muted);font-size:.86rem}
+.tpf-why{border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:var(--r-sm);padding:8px 10px;font-size:.8rem;color:var(--ink-2);display:grid;gap:2px}
+.tpf-why b{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+@media (max-width:520px){
+.tpt-tab{padding-left:3px;padding-right:3px;font-size:.74rem;gap:3px}
+.tpt-tab.plan{padding-left:9px;padding-right:9px}
+.tpt-tab b{text-overflow:ellipsis}
+.tp-auto{margin-left:0}
+}
+.tpt-tab b{min-width:0;display:block}
+.tpt-tabs{min-width:0}
+.tpt{min-width:0;max-width:100%}
+.tp-head+.msg,.msg div{min-width:0;overflow-wrap:anywhere}
 </style>
 
 </head>
@@ -20615,7 +20632,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
     plan = {}, // field_id -> {drone, man, pd, pm}: ha planned for tomorrow (foliar drone, foliar manual, plucking drone, plucking manual)
     saved = '', // the plan as last saved, to know whether something changed
     savedRows = {}, // the plan as the server has it (with the Morning / Evening shares of the drone ha): field_id -> {drone, am, pm}
-    selDiv = null, // the division whose fields the table shows
+    selDiv = null, // the division whose fields the table shows ('__plan' = the Plan tab: every planned field of the estate)
+    why = {}, // field_id -> the reasons the system gave when it planned the field
     bubble = null,
     panel = null; // {paint, api}: the open bubble window
 
@@ -20653,6 +20671,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(iso);
   };
 
+  const PLAN_TAB = '__plan';
   // ---- the table
   function tableEl() {
     const t = h('div', { class: 'tpt', role: 'table', 'data-role': 'tp-table', 'aria-label': 'Fields' });
@@ -20665,8 +20684,28 @@ VIEWS['foliar.tomorrow'] = function (root) {
       );
     };
     // the division tabs and the column names are ONE sticky block: always in view while the fields scroll under it
-    if (!data.divisions.some(function (d) { return d.division_id === selDiv; })) selDiv = data.divisions[0].division_id;
+    if (selDiv !== PLAN_TAB && !data.divisions.some(function (d) { return d.division_id === selDiv; })) selDiv = data.divisions[0].division_id;
     const tabs = h('div', { class: 'tpt-tabs', role: 'tablist', 'aria-label': 'Division' });
+    const nPlan = items().length;
+    tabs.appendChild(
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'tab',
+          class: 'tpt-tab plan' + (selDiv === PLAN_TAB ? ' on' : ''),
+          'data-role': 'tp-plantab',
+          'aria-selected': selDiv === PLAN_TAB ? 'true' : 'false',
+          onclick: function () {
+            selDiv = PLAN_TAB;
+            draw();
+          }
+        },
+        icon('check'),
+        h('b', null, 'Plan'),
+        h('i', { class: 'tpt-n num', 'data-role': 'tp-plan-n' }, String(nPlan))
+      )
+    );
     data.divisions.forEach(function (d) {
       const n = d.fields.filter(function (f) {
         return plan[f.field_id];
@@ -20699,6 +20738,25 @@ VIEWS['foliar.tomorrow'] = function (root) {
         h('div', { class: 'tpt-head', role: 'row' }, h('div', { class: 'tpt-h tpt-hf', role: 'columnheader' }, h('b', null, 'Field')), col('Plucking', 'Drone'), col('Foliar', 'Drone'), col('Plucking', 'Manual'), col('Foliar', 'Manual'))
       )
     );
+    if (selDiv === PLAN_TAB) {
+      // the Plan tab: every planned field of the estate, division by division; tap a row to change it, Clear + Save field takes it out
+      const sec = h('div', { class: 'tpt-div plan', role: 'rowgroup', 'data-role': 'tp-planlist' });
+      let any = false;
+      data.divisions.forEach(function (d) {
+        const mine = d.fields.filter(function (f) {
+          return plan[f.field_id];
+        });
+        if (!mine.length) return;
+        any = true;
+        sec.appendChild(h('div', { class: 'tpt-dh' }, h('b', null, d.name), h('small', null, fieldsWord(mine.length))));
+        mine.forEach(function (f) {
+          sec.appendChild(rowEl(f));
+        });
+      });
+      if (!any) sec.appendChild(h('div', { class: 'tpt-none' }, 'Nothing is planned yet. Tap "Let system plan", or pick fields in a division tab.'));
+      t.appendChild(sec);
+      return t;
+    }
     const d = data.divisions.filter(function (x) {
       return x.division_id === selDiv;
     })[0];
@@ -20815,7 +20873,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
       cards.appendChild(card);
     });
     totals();
-    const body = h('div', { class: 'stack' }, totBox, cards);
+    const body = h('div', { class: 'stack' }, why[f.field_id] && why[f.field_id].length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), why[f.field_id].map(function (w) { return h('div', null, w); })) : null, totBox, cards);
     modal(f.label || f.code, body, [
       { label: 'Cancel', onclick: function (m) { m.close(); } },
       {
@@ -21161,18 +21219,61 @@ VIEWS['foliar.tomorrow'] = function (root) {
   // ---- drawing the page
   function draw() {
     clear(box);
-    box.appendChild(h('div', { class: 'tp-head' }, h('b', { 'data-role': 'tp-day' }, dayName(data.tomorrow)), dirty() ? h('small', { class: 'tag warn' }, 'not saved yet') : null));
+    box.appendChild(
+      h(
+        'div',
+        { class: 'tp-head' },
+        h('b', { 'data-role': 'tp-day' }, dayName(data.tomorrow)),
+        dirty() ? h('small', { class: 'tag warn' }, 'not saved yet') : null,
+        h('button', { type: 'button', class: 'btn primary small tp-auto', 'data-role': 'tp-auto', onclick: function (ev) { letSystemPlan(ev.currentTarget); } }, icon('sliders'), 'Let system plan')
+      )
+    );
+    if (autoMsg) box.appendChild(autoMsg);
     box.appendChild(keyEl());
     if (!data.divisions.length) box.appendChild(emptyState('No field is set up for planning yet.', 'map'));
     else box.appendChild(tableEl());
     paintBubble();
     if (panel) panel.paint();
   }
+  let autoMsg = null;
+  /** The button: the system makes the plan an SD would ideally make (server rules, api_tomorrowAuto); it replaces the plan on the screen (nothing is saved until the SD presses Save plan). */
+  function letSystemPlan(btn) {
+    const go = function () {
+      run(btn, function () {
+        return api('api_tomorrowAuto').then(function (r) {
+          plan = {};
+          why = {};
+          r.picks.forEach(function (p) {
+            plan[p.field_id] = { drone: p.drone_ha, man: p.man_ha, pd: p.pluck_drone_ha, pm: p.pluck_man_ha };
+            why[p.field_id] = p.why;
+          });
+          selDiv = PLAN_TAB;
+          const lines = [];
+          if (!r.picks.length) lines.push('Nothing is due for tomorrow by the usual rules (partly plucked fields, rounds 7 days old, fields plucked in the last 2 days).');
+          else
+            lines.push(
+              'The system planned ' + fieldsWord(r.totals.fields) + ': plucking ' + numf(r.totals.pluck_ha, 2) + ' ha, foliar spraying ' + numf(r.totals.foliar_ha, 2) + ' ha. Tap a field to change it or take it out, then press Save plan.'
+            );
+          r.skipped.forEach(function (x) {
+            lines.push(x.code + ': ' + numf(x.ha, 2) + ' ha of drone spraying left out (' + x.reason + ').');
+          });
+          autoMsg = msgBox(r.picks.length ? 'ok' : 'warn', lines.map(function (l) { return h('div', null, l); }));
+          draw();
+        });
+      }).then(function () {}, function (e) { toast(e.message || 'The system could not plan.'); });
+    };
+    if (!items().length) return go();
+    modal('Replace the plan?', h('p', null, 'The plan on the screen will be replaced by the system plan. Nothing is saved until you press Save plan.'), [
+      { label: 'Keep my plan', onclick: function (m) { m.close(); } },
+      { label: 'Replace', kind: 'primary', onclick: function (m) { m.close(); go(); } }
+    ]);
+  }
   /** (Re)load the figures. keep = the SD's unsaved plan stays; otherwise the plan is the one saved on the server. */
   function load(afterSave) {
     return api('api_tomorrowTable').then(
       function (d) {
         data = d;
+        autoMsg = null;
         if (afterSave || !saved) {
           plan = {};
           savedRows = {};
