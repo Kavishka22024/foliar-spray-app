@@ -798,7 +798,7 @@ const TASKS = [
   {
     id: 'foliar.tomorrow',
     group: 'Data entry',
-    label: "Tomorrow's foliar spray",
+    label: "Tomorrow's plan",
     desc: "Plan tomorrow's drone (morning, evening) and manual foliar spraying: the fields plucked in the last days that are not completely sprayed this month are shown division by division with their plucking and spraying progress. Submitting overrides the default plan for tomorrow."
   },
   {
@@ -1313,7 +1313,7 @@ const ROLE_TYPES = [
     scope: 'all',
     tasks: ['foliar.schedule', 'foliar.tomorrow', 'foliar.release', 'monitor.daily'],
     fields: 'none',
-    sees: ["Tomorrow's foliar spray (fields ready to spray, drone and manual plan)", 'Foliar planning calendar (can move the stamps)', 'Today (plucking and spraying of the estate, no cost)', 'Experiment results (the Dashboard)', 'Field breakdown']
+    sees: ["Tomorrow's plan (the planning table for plucking, drone and manual spraying)", 'Foliar planning calendar (can move the stamps)', 'Today (plucking and spraying of the estate, no cost)', 'Experiment results (the Dashboard)', 'Field breakdown']
   },
   {
     id: 'fo',
