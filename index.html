@@ -7341,6 +7341,20 @@ th.m-manual{color:var(--manual)}
 .tp-bubble b{margin-left:auto}
 .tpt-tab{font-size:.78rem;padding:7px 4px}
 }
+@media (max-width:520px){
+.ratio-row{gap:16px}
+.ratio-row>*:not(:last-child)::after{right:-12px}
+.plan-tiles>.ratio{grid-column:1/-1}
+.ratio{width:100%}
+.ratio .rn{font-size:12px;line-height:1.2;overflow-wrap:break-word}
+.ratio .rn select{font-size:12px;padding-left:4px;padding-right:18px;background-position:right 4px center}
+.ratio .rv input{font-size:16px;padding-left:2px;padding-right:2px}
+.ratio .rv b{font-size:19px}
+/* a wide table that scrolls sideways: the first column stays and a shadow on the right edge says there is more */
+.tablewrap.scroll{background:linear-gradient(to right,var(--surface) 30%,rgba(255,255,255,0)) left center/40px 100% no-repeat local,linear-gradient(to left,var(--surface) 30%,rgba(255,255,255,0)) right center/40px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.28),rgba(0,0,0,0)) right center/14px 100% no-repeat scroll}
+.tablewrap.scroll th:first-child,.tablewrap.scroll td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+.tablewrap.scroll th:first-child{background:var(--surface-2)}
+}
 </style>
 
 </head>
@@ -8367,6 +8381,7 @@ function renderShell() {
   document.body.classList.toggle('pilot-mode', pilotMode || afoMode); // no tab bar for either
   const tabs = TAB_ORDER.filter(function (id) {
     if (pilotMode || afoMode) return false; // the pilot has tiles on Home, the AFO the plucking entries: no side menu
+    if (id === 'plan.view' && labels['foliar.tomorrow']) return false; // the SD plans tomorrow on its own table: no second Tomorrow's plan entry
     if (id === 'foliar.calendar' && labels['foliar.plan']) return false; // the planning screen already shows the calendar
     if (id === 'foliar.schedule' && (labels['foliar.plan'] || labels['foliar.calendar'])) return false; // the calendar screen already lets this person edit
     return id === 'home' || (labels[id] && VIEWS[id]);
