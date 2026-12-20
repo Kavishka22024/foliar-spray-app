@@ -7133,13 +7133,18 @@ body.pilot-mode .tpt-stick{top:58px}
 .tpf-card.drone .tpf-t{color:var(--drone)}
 .tpf-card.manual .tpf-t{color:var(--manual)}
 .tpf-na{color:var(--muted);font-size:.85rem}
-.tpf-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-2)}
-.tpf-sum>span{display:grid;gap:0}
-.tpf-sum small{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.tpf-sum b{font-size:1.35rem}
-.tpf-card.drone .tpf-sum b{color:var(--drone)}
-.tpf-card.manual .tpf-sum b{color:var(--manual)}
-.tps{display:grid;gap:6px}
+.tpf-tot{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);overflow:hidden}
+.tpf-tot-i{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:3px solid var(--line-strong)}
+.tpf-tot-i+.tpf-tot-i{border-left:1px solid var(--line)}
+.tpf-tot-i svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.tpf-tot-i>span{display:grid;gap:0}
+.tpf-tot-i small{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tpf-tot-i b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.tpf-tot-i.pluck{border-top-color:var(--kc-pluck)}
+.tpf-tot-i.foliar{border-top-color:var(--kc-foliar)}
+.tpf-tot-i.pluck svg{color:var(--kc-pluck)}
+.tpf-tot-i.foliar svg{color:var(--kc-foliar)}
+.tpf-card.drone .tpf-card.manual .tps{display:grid;gap:6px}
 .tps-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .tps-t{font-weight:700}
 .tps-r{font-size:.66rem;font-weight:700;padding:0 4px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line-strong)}
@@ -20758,6 +20763,19 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const work = { Drone: { pluck: cur.pd, foliar: cur.drone }, Manual: { pluck: cur.pm, foliar: cur.man } };
     const cards = h('div', { class: 'tpf-cards' });
     const sl = { Drone: {}, Manual: {} };
+    // the TOTAL planned for this field tomorrow (drone + manual): plucking and foliar spraying
+    const totP = h('b', { class: 'num', 'data-role': 'tot-pluck' }),
+      totF = h('b', { class: 'num', 'data-role': 'tot-foliar' });
+    const totals = function () {
+      totP.textContent = numf(work.Drone.pluck + work.Manual.pluck, 2);
+      totF.textContent = numf(work.Drone.foliar + work.Manual.foliar, 2);
+    };
+    const totBox = h(
+      'div',
+      { class: 'tpf-tot', 'data-role': 'tpf-tot' },
+      h('span', { class: 'tpf-tot-i pluck' }, icon('leaf'), h('span', null, h('small', null, 'Plucking tomorrow'), h('span', null, totP, ' ha'))),
+      h('span', { class: 'tpf-tot-i foliar' }, icon('droplet'), h('span', null, h('small', null, 'Foliar spray tomorrow'), h('span', null, totF, ' ha')))
+    );
     ['Drone', 'Manual'].forEach(function (pn) {
       const part = f.parts[pn],
         cls = pn.toLowerCase();
@@ -20768,11 +20786,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
         cards.appendChild(h('div', { class: 'tpf-card off ' + cls, 'data-card': cls }, head(), h('div', { class: 'tpf-na' }, 'This field has no ' + cls + ' part.')));
         return;
       }
-      const sumP = h('b', { class: 'num', 'data-role': 'sum-pluck-' + cls }),
-        sumF = h('b', { class: 'num', 'data-role': 'sum-foliar-' + cls });
       const sums = function () {
-        sumP.textContent = numf(work[pn].pluck, 2);
-        sumF.textContent = numf(work[pn].foliar, 2);
+        totals();
       };
       const mk = function (kind) {
         sl[pn][kind] = tpSlider(kind, pn, part, work[pn][kind], function (v) {
@@ -20795,11 +20810,12 @@ VIEWS['foliar.tomorrow'] = function (root) {
         icon('x'),
         'Clear'
       );
-      const card = h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), h('div', { class: 'tpf-sum', 'data-role': 'tpf-sum-' + cls }, h('span', null, h('small', null, 'Pluck tomorrow'), h('span', null, sumP, ' ha')), h('span', null, h('small', null, 'Spray tomorrow'), h('span', null, sumF, ' ha'))), mk('pluck'), mk('foliar'));
+      const card = h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), mk('pluck'), mk('foliar'));
       sums();
       cards.appendChild(card);
     });
-    const body = h('div', { class: 'stack' }, cards);
+    totals();
+    const body = h('div', { class: 'stack' }, totBox, cards);
     modal(f.label || f.code, body, [
       { label: 'Cancel', onclick: function (m) { m.close(); } },
       {
