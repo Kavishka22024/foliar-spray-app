@@ -8645,6 +8645,7 @@ function tpPluckField_(recs, f, today, monthStart, resetDays) {
     rounds: b.rounds,
     room_ha: b.room_ha,
     latest_start: latest ? latest.start : '',
+    latest_by: latest ? { Drone: latest.by.Drone, Manual: latest.by.Manual } : { Drone: 0, Manual: 0 }, // the ha each side (drone / manual part) covered in the latest round: the foliar of that side cannot pass it
     days_since: latest ? daysBetween_(latest.start, today) : null
   };
 }
@@ -8867,9 +8868,10 @@ function api_tomorrowView(token) {
 // =====================================================================================================================================================================================
 // LET THE SYSTEM PLAN (the SD's button): the plan an SD would ideally make for tomorrow. The SD then changes or removes what the workers or the weather do not allow.
 // Each part (Drone / Manual) of each field on its own:
-//  1. a part plucked PARTLY (a round is open) is plucked tomorrow to the end of its round;
+//  1. a field whose latest plucking round was started within the last 2 days (fresh_days, counted at tomorrow) and is not finished is plucked tomorrow to the end of its round;
 //  2. a part whose latest plucking round was started 7 days ago or more (counted at tomorrow) starts a new round tomorrow (the whole part);
 //  3. foliar: a part plucked and not yet sprayed this month gets its month's foliar round (one round a month is the default); and
+//  3b. a foliar round PARTLY done (whatever the round number) is always completed: the rest of the part is planned, plucked recently or not, but never past what that side (drone / manual) covered in the field's latest plucking round (less what was sprayed since that round began);
 //  4./5. only the area plucked within the last 2 days is sprayed (never unplucked land, never a part last plucked longer ago); a part with a round already sprayed this month is left to the SD.
 // The drone spraying is cut to the day limit (the part plucked longest ago goes first). Fields with no plucking record at all are left to the SD.
 // =====================================================================================================================================================================================
@@ -8881,7 +8883,7 @@ function tpRecent_(today, tomorrow) {
   const from = addDays_(tomorrow, -TP_AUTO.fresh_days),
     out = {};
   const slot = function (fid) {
-    return out[fid] || (out[fid] = { last: '', pluck_ha: 0, spray: { Drone: 0, Manual: 0 } });
+    return out[fid] || (out[fid] = { last: '', pluck_ha: 0, spray: { Drone: 0, Manual: 0 }, lines: { Drone: [], Manual: [] } });
   };
   dbAll_(SHEETS.LEAF).forEach(function (r) {
     const ha = Number(r.area_ha) || 0;
@@ -8892,8 +8894,10 @@ function tpRecent_(today, tomorrow) {
   });
   dbAll_(SHEETS.SPRAY).forEach(function (r) {
     const ha = Number(r.area_ha) || 0;
-    if (r.status !== 'Active' || r.date > today || r.date < from || ha <= 0 || (r.method !== 'Drone' && r.method !== 'Manual')) return;
-    slot(r.field_id).spray[r.method] += ha;
+    if (r.status !== 'Active' || r.date > today || ha <= 0 || (r.method !== 'Drone' && r.method !== 'Manual')) return;
+    const sl = slot(r.field_id);
+    (sl.lines[r.method] = sl.lines[r.method] || []).push({ date: r.date, ha: ha });
+    if (r.date >= from) sl.spray[r.method] += ha;
   });
   return out;
 }
@@ -8920,9 +8924,9 @@ function api_tomorrowAuto(token) {
         pl = f.pluck;
       // 1 / 2: plucking (the whole field)
       let pluck = 0;
-      if (pl && pl.room_ha > TP_TOL && pl.room_ha < f.area_ha - TP_TOL && !(reset > 0 && idle > reset)) {
+      if (pl && pl.room_ha > TP_TOL && pl.room_ha < f.area_ha - TP_TOL && !(reset > 0 && idle > reset) && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) <= TP_AUTO.fresh_days) {
         pluck = pl.room_ha;
-        p.why.push('plucking: partly plucked, finish the round');
+        p.why.push('plucking: round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago and is not finished, complete it');
       } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
         pluck = Math.min(pl.room_ha, f.area_ha);
         p.why.push('plucking: last round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago, start the next');
@@ -8932,13 +8936,27 @@ function api_tomorrowAuto(token) {
       ['Drone', 'Manual'].forEach(function (pn) {
         const part = f.parts[pn],
           fo = part && part.foliar;
-        if (!fo || fo.rounds !== 0 || idle > TP_AUTO.fresh_days || rc.pluck_ha <= TP_TOL) return;
-        const ha = Math.min(fo.room_ha, part.ha, Math.max(0, rc.pluck_ha - rc.spray[pn]));
+        if (!fo) return;
+        // the foliar of a side (drone / manual) cannot pass what that side covered in the field's latest plucking round: that extent less what was sprayed since the round began
+        const cover = (pl && pl.latest_by && pl.latest_by[pn]) || 0,
+          since = rc.lines[pn].reduce(function (n, l) {
+            return l.date >= pl.latest_start ? n + l.ha : n;
+          }, 0),
+          need = Math.min(part.ha, cover) - since;
+        if (need <= TP_TOL) return;
+        // a foliar round PARTLY done (whatever the round) must be completed: the rest of the part, plucked or not
+        const open = fo.room_ha > TP_TOL && fo.room_ha < part.ha - TP_TOL;
+        let ha;
+        if (open) ha = Math.min(fo.room_ha, part.ha, need);
+        else {
+          if (fo.rounds !== 0 || idle > TP_AUTO.fresh_days || rc.pluck_ha <= TP_TOL) return;
+          ha = Math.min(fo.room_ha, part.ha, need, Math.max(0, rc.pluck_ha - rc.spray[pn]));
+        }
         if (ha <= TP_TOL) return;
-        if (pn === 'Drone') droneC.push({ pick: p, ha: ha, last: rc.last });
+        if (pn === 'Drone') droneC.push({ pick: p, ha: ha, last: rc.last, open: open });
         else {
           p.man_ha = round_(ha, 3);
-          p.why.push('manual foliar: plucked recently, spray it');
+          p.why.push(open ? 'manual foliar: round not finished, complete it' : 'manual foliar: plucked recently, spray it');
         }
       });
       picks.push(p);
@@ -8952,7 +8970,7 @@ function api_tomorrowAuto(token) {
       const ha = Math.min(c.ha, left);
       if (ha > TP_TOL) {
         c.pick.drone_ha = round_(ha, 3);
-        c.pick.why.push('drone foliar: plucked recently, spray it' + (ha < c.ha - TP_TOL ? ' (cut to the day limit)' : ''));
+        c.pick.why.push((c.open ? 'drone foliar: round not finished, complete it' : 'drone foliar: plucked recently, spray it') + (ha < c.ha - TP_TOL ? ' (cut to the day limit)' : ''));
         left -= ha;
       }
       if (c.ha - ha > TP_TOL) skipped.push({ field_id: c.pick.field_id, code: c.pick.code, ha: round_(c.ha - ha, 2), reason: 'drone day limit (' + dayMax + ' ha)' });
