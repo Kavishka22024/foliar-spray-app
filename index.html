@@ -7046,7 +7046,7 @@ td .rt-sees {
 /* ---- Tomorrow's plan: the SD's planning TABLE, the field window with two cards, the bubble window, and the plan page of AFOs / Field Officers / pilots ----
    Round colours (a colour has one meaning each, see DESIGN_STANDARDS.md): plucking rounds R0..R5 = greens-teals (R0 = the part done before the month began, subdued), foliar rounds F1..F4 = pinks-lilacs.
    The method colours (drone blue, manual amber-brown) stay on headings, cards and numbers; the text of a cell is always ink on a light fill (dark mode: ink on a dark fill), contrast 5:1 or more, and every cell says its round in letters (R2, F1). */
-:root{--pr0:#cdd6d0;--pr1:#d3e68a;--pr2:#9bd78f;--pr3:#5fc49c;--pr4:#55b9c2;--pr5:#d2bd62;--fr0:#e6d5dd;--fr1:#f4b6cf;--fr2:#e58fb8;--fr3:#d7a3ec;--fr4:#bfb4f2;--hatch:rgba(19,34,26,.24)}
+:root{--plk-line:#2f9e44;--pr0:#cdd6d0;--pr1:#d3e68a;--pr2:#9bd78f;--pr3:#5fc49c;--pr4:#55b9c2;--pr5:#d2bd62;--fr0:#e6d5dd;--fr1:#f4b6cf;--fr2:#e58fb8;--fr3:#d7a3ec;--fr4:#bfb4f2;--hatch:rgba(19,34,26,.24)}
 @media (prefers-color-scheme: dark){:root{--pr0:#3a463f;--pr1:#5b6b20;--pr2:#2f6b32;--pr3:#1f6b53;--pr4:#1f5f68;--pr5:#6b5c1c;--fr0:#4a3a42;--fr1:#7a3552;--fr2:#8a3a68;--fr3:#6a3f86;--fr4:#54407d;--hatch:rgba(232,240,234,.34)}}
 .k-p0{background-color:var(--pr0)}.k-p1{background-color:var(--pr1)}.k-p2{background-color:var(--pr2)}.k-p3{background-color:var(--pr3)}.k-p4{background-color:var(--pr4)}.k-p5{background-color:var(--pr5)}
 .k-f0{background-color:var(--fr0)}.k-f1{background-color:var(--fr1)}.k-f2{background-color:var(--fr2)}.k-f3{background-color:var(--fr3)}.k-f4{background-color:var(--fr4)}
@@ -7059,11 +7059,23 @@ td .rt-sees {
 .tpk-i{display:inline-flex;align-items:center;gap:4px}
 .tpk-i i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line-strong)}
 /* the table: one row per field, one cell per bar; the rows are grouped under a division heading */
-.tpt{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow:hidden;overflow:clip}
+.tpt{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow:clip}
 .tpt-head,.tpt-row{display:grid;grid-template-columns:minmax(78px,.9fr) repeat(4,minmax(0,1fr))}
-.tpt-head{background:var(--surface-2);border-bottom:1px solid var(--line-strong);position:sticky;top:0;z-index:3}
-@media (max-width:880px){.tpt-head{top:58px}}
-body.pilot-mode .tpt-head{top:58px}
+.tpt-stick{position:sticky;top:0;z-index:3;background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+@media (max-width:880px){.tpt-stick{top:58px}}
+body.pilot-mode .tpt-stick{top:58px}
+.tpt-head{background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
+.tpt-tabs{display:flex;gap:6px;padding:6px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tpt-tab{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface-2);color:var(--ink-2);font:inherit;font-size:.82rem;cursor:pointer}
+.tpt-tab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpt-tab.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.tpt-n{font-style:normal;font-size:.68rem;font-weight:700;min-width:18px;padding:1px 5px;border-radius:9px;background:var(--surface);color:var(--ink);text-align:center}
+/* column outlines: the plucking columns are outlined in green, the drone pair (plucking + foliar) is framed in the drone blue, the manual pair in the manual brown */
+.tpt-h.pluck,.tpc.pluck{box-shadow:inset 2px 0 0 var(--plk-line),inset -2px 0 0 var(--plk-line)}
+.tpt-h.drone.pluck,.tpc.drone.pluck{border-left:2px solid var(--drone-solid)}
+.tpt-h.drone.foliar,.tpc.drone.foliar{border-right:2px solid var(--drone-solid)}
+.tpt-h.manual.pluck,.tpc.manual.pluck{border-left:2px solid var(--manual-solid)}
+.tpt-h.manual.foliar,.tpc.manual.foliar{border-right:2px solid var(--manual-solid)}
 .tpt-h{display:grid;align-content:end;gap:0;padding:6px 6px 5px;text-align:right;font-size:.7rem;line-height:1.15;border-left:1px solid var(--line)}
 .tpt-h small{color:var(--muted);font-size:.64rem;text-transform:uppercase;letter-spacing:.04em}
 .tpt-h b{font-size:.8rem}
@@ -20216,7 +20228,7 @@ VIEWS['division.home'] = function (root) {
 
 <script>
 // ================================================================ TOMORROW'S PLAN (task foliar.tomorrow = the SD; task plan.view = everybody who carries the plan out)
-// THE SD's PAGE is a TABLE: every field of the estate, division by division. Columns: Field | Plucking Drone | Plucking Manual | Foliar Drone | Foliar Manual. A plucking cell is a progress bar drawn in the
+// THE SD's PAGE is a TABLE: every field of the estate, division by division. Columns: Field | Plucking Drone | Foliar Drone | Plucking Manual | Foliar Manual (each method's two columns together). A plucking cell is a progress bar drawn in the
 // cell, the running % over the rounds (350% = the 4th round, half done), a colour per round and how long ago the latest round started; a foliar cell is the same with the % only. A tap on a row opens a window with
 // two cards (Drone, Manual): the plucking bar and the foliar bar can be dragged FORWARD (or the ha typed) up to the end of the round they are in. "Save field" puts the field in tomorrow's plan.
 // The round bubble is the ONLY place that shows the finished plan: estate totals -> divisions -> fields, with Share (WhatsApp / picture) and Save plan (api_saveTomorrowPlan).
@@ -20442,6 +20454,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     plan = {}, // field_id -> {drone, man, pd, pm}: ha planned for tomorrow (foliar drone, foliar manual, plucking drone, plucking manual)
     saved = '', // the plan as last saved, to know whether something changed
     savedRows = {}, // the plan as the server has it (with the Morning / Evening shares of the drone ha): field_id -> {drone, am, pm}
+    selDiv = null, // the division whose fields the table shows
     bubble = null,
     panel = null; // {paint, api}: the open bubble window
 
@@ -20483,17 +20496,51 @@ VIEWS['foliar.tomorrow'] = function (root) {
   function tableEl() {
     const t = h('div', { class: 'tpt', role: 'table', 'data-role': 'tp-table', 'aria-label': 'Fields' });
     const col = function (what, pn) {
-      return h('div', { class: 'tpt-h ' + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), h('b', null, pn));
+      return h('div', { class: 'tpt-h ' + (what === 'Plucking' ? 'pluck ' : 'foliar ') + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), h('b', null, pn));
     };
-    t.appendChild(h('div', { class: 'tpt-head', role: 'row' }, h('div', { class: 'tpt-h tpt-hf', role: 'columnheader' }, h('b', null, 'Field')), col('Plucking', 'Drone'), col('Plucking', 'Manual'), col('Foliar', 'Drone'), col('Foliar', 'Manual')));
+    // the division tabs and the column names are ONE sticky block: always in view while the fields scroll under it
+    if (!data.divisions.some(function (d) { return d.division_id === selDiv; })) selDiv = data.divisions[0].division_id;
+    const tabs = h('div', { class: 'tpt-tabs', role: 'tablist', 'aria-label': 'Division' });
     data.divisions.forEach(function (d) {
-      const sec = h('div', { class: 'tpt-div', 'data-division': d.abbr, role: 'rowgroup' });
-      sec.appendChild(h('div', { class: 'tpt-dh' + (d.own ? ' own' : ''), 'data-role': 'tp-division' }, h('b', null, d.name), h('small', null, d.fields.length + (d.fields.length === 1 ? ' field' : ' fields'))));
-      d.fields.forEach(function (f) {
-        sec.appendChild(rowEl(f));
-      });
-      t.appendChild(sec);
+      const n = d.fields.filter(function (f) {
+        return plan[f.field_id];
+      }).length;
+      tabs.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            class: 'tpt-tab' + (d.division_id === selDiv ? ' on' : '') + (d.own ? ' own' : ''),
+            'data-role': 'tp-divtab',
+            'data-division': d.abbr,
+            'aria-selected': d.division_id === selDiv ? 'true' : 'false',
+            onclick: function () {
+              selDiv = d.division_id;
+              draw();
+            }
+          },
+          h('b', null, d.name),
+          n ? h('i', { class: 'tpt-n num', title: n + ' planned' }, String(n)) : null
+        )
+      );
     });
+    t.appendChild(
+      h(
+        'div',
+        { class: 'tpt-stick' },
+        tabs,
+        h('div', { class: 'tpt-head', role: 'row' }, h('div', { class: 'tpt-h tpt-hf', role: 'columnheader' }, h('b', null, 'Field')), col('Plucking', 'Drone'), col('Foliar', 'Drone'), col('Plucking', 'Manual'), col('Foliar', 'Manual'))
+      )
+    );
+    const d = data.divisions.filter(function (x) {
+      return x.division_id === selDiv;
+    })[0];
+    const sec = h('div', { class: 'tpt-div', 'data-division': d.abbr, role: 'rowgroup' });
+    d.fields.forEach(function (f) {
+      sec.appendChild(rowEl(f));
+    });
+    t.appendChild(sec);
     return t;
   }
   function rowEl(f) {
@@ -20522,8 +20569,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
       },
       h('div', { class: 'tpt-f', role: 'rowheader' }, h('span', { class: 'tpt-fc' }, on ? icon('check') : null, h('b', null, f.code)), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')),
       tpCell('pluck', 'Drone', d, on ? p.pd : 0),
-      tpCell('pluck', 'Manual', m, on ? p.pm : 0),
       tpCell('foliar', 'Drone', d, on ? p.drone : 0),
+      tpCell('pluck', 'Manual', m, on ? p.pm : 0),
       tpCell('foliar', 'Manual', m, on ? p.man : 0)
     );
   }
@@ -21056,8 +21103,9 @@ VIEWS['plan.view'] = function (root) {
     }
     // columns of what this person sees
     const cols = [];
-    if (sh.pluck) cols.push(['Plucking', 'Drone', 'pluck_drone_ha'], ['Plucking', 'Manual', 'pluck_man_ha']);
+    if (sh.pluck) cols.push(['Plucking', 'Drone', 'pluck_drone_ha']);
     if (sh.drone) cols.push(['Foliar', 'Drone', 'drone_ha']);
+    if (sh.pluck) cols.push(['Plucking', 'Manual', 'pluck_man_ha']);
     if (sh.manual) cols.push(['Foliar', 'Manual', 'man_ha']);
     divs.forEach(function (g) {
       const grid = h('div', { class: 'pv-grid', role: 'table', style: '--pv-cols:' + cols.length });
