@@ -7070,17 +7070,31 @@ body.pilot-mode .tpt-stick{top:58px}
 .tpt-tab b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpt-tab.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .tpt-n{font-style:normal;font-size:.68rem;font-weight:700;min-width:18px;padding:1px 5px;border-radius:9px;background:var(--surface);color:var(--ink);text-align:center}
-/* column outlines: the plucking columns are outlined in green, the drone pair (plucking + foliar) is framed in the drone blue, the manual pair in the manual brown */
-.tpt-h.pluck,.tpc.pluck{box-shadow:inset 2px 0 0 var(--plk-line),inset -2px 0 0 var(--plk-line)}
-.tpt-h.drone.pluck,.tpc.drone.pluck{border-left:2px solid var(--drone-solid)}
-.tpt-h.drone.foliar,.tpc.drone.foliar{border-right:2px solid var(--drone-solid)}
-.tpt-h.manual.pluck,.tpc.manual.pluck{border-left:2px solid var(--manual-solid)}
-.tpt-h.manual.foliar,.tpc.manual.foliar{border-right:2px solid var(--manual-solid)}
+/* the four columns are told apart without reading: the KIND by colour + icon (plucking = green leaf, foliar = pink droplet), the METHOD by a thick strip + icon (drone = blue, manual = brown); the cell backgrounds carry the kind tint */
+.tpt{--kc-pluck:#2f8f4a;--kc-foliar:#c2417c;--kt-pluck:#e6f3e8;--kt-foliar:#fbe6ef}
+@media (prefers-color-scheme: dark){.tpt{--kc-pluck:#3f9d58;--kc-foliar:#b84a80;--kt-pluck:#1d2f23;--kt-foliar:#36212c}}
+.tpt-h.pluck,.tpt-h.foliar{align-content:start;justify-items:end;gap:2px;padding:6px 6px 5px;color:#fff;border-left:1px solid rgba(255,255,255,.35)}
+.tpt-h.pluck{background:var(--kc-pluck)}
+.tpt-h.foliar{background:var(--kc-foliar)}
+.tpt-h.pluck small,.tpt-h.foliar small{color:#fff;font-weight:700;font-size:.66rem;display:flex;align-items:center;gap:4px}
+.tpt-h.pluck small svg,.tpt-h.foliar small svg{width:15px;height:15px}
+.tpt-h.pluck b,.tpt-h.foliar b{color:#fff;border-radius:999px;padding:2px 8px 2px 5px;font-size:.72rem;display:inline-flex;align-items:center;gap:4px;border:2px solid #fff}
+.tpt-h.pluck b svg,.tpt-h.foliar b svg{width:13px;height:13px}
+.tpt-h.drone b{background:var(--drone-solid)}
+.tpt-h.manual b{background:var(--manual-solid)}
+.tpt-h.drone{border-bottom:7px solid var(--drone-solid)}
+.tpt-h.manual{border-bottom:7px solid var(--manual-solid)}
+.tpc.pluck .tpc-bar{background:var(--kt-pluck)}
+.tpc.foliar .tpc-bar{background:var(--kt-foliar)}
+.tpc.drone.pluck,.tpc.manual.pluck{border-left-width:4px}
+.tpc.drone.pluck{border-left-color:var(--drone-solid)}
+.tpc.manual.pluck{border-left-color:var(--manual-solid)}
+.tpc.drone.foliar{border-left-color:var(--kc-foliar)}
+.tpc.manual.foliar{border-left-color:var(--kc-foliar)}
+.tpc.drone.pluck+.tpc.drone.foliar,.tpc.manual.pluck+.tpc.manual.foliar{border-left-width:1px}
 .tpt-h{display:grid;align-content:end;gap:0;padding:6px 6px 5px;text-align:right;font-size:.7rem;line-height:1.15;border-left:1px solid var(--line)}
 .tpt-h small{color:var(--muted);font-size:.64rem;text-transform:uppercase;letter-spacing:.04em}
 .tpt-h b{font-size:.8rem}
-.tpt-h.drone b{color:var(--drone)}
-.tpt-h.manual b{color:var(--manual)}
 .tpt-hf{text-align:left;border-left:0;padding-left:10px}
 .tpt-dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--primary-soft);color:var(--ink);border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line)}
 .tpt-dh b{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
@@ -20496,7 +20510,12 @@ VIEWS['foliar.tomorrow'] = function (root) {
   function tableEl() {
     const t = h('div', { class: 'tpt', role: 'table', 'data-role': 'tp-table', 'aria-label': 'Fields' });
     const col = function (what, pn) {
-      return h('div', { class: 'tpt-h ' + (what === 'Plucking' ? 'pluck ' : 'foliar ') + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), h('b', null, pn));
+      return h(
+        'div',
+        { class: 'tpt-h ' + (what === 'Plucking' ? 'pluck ' : 'foliar ') + pn.toLowerCase(), role: 'columnheader' },
+        h('small', null, icon(what === 'Plucking' ? 'leaf' : 'droplet'), what),
+        h('b', null, icon(pn === 'Drone' ? 'wind' : 'handover'), pn)
+      );
     };
     // the division tabs and the column names are ONE sticky block: always in view while the fields scroll under it
     if (!data.divisions.some(function (d) { return d.division_id === selDiv; })) selDiv = data.divisions[0].division_id;
