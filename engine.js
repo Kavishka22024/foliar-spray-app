@@ -8933,6 +8933,16 @@ function api_tomorrowAuto(token) {
         p.why.push('plucking: last round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago, start the next');
       }
       if (pluck > TP_TOL) p.pluck_ha = round_(pluck, 3);
+      // a field is never plucked and sprayed on the same day: plucking comes first, the foliar waits for a day the field is not plucked
+      if (p.pluck_ha > TP_TOL) {
+        const waits = ['Drone', 'Manual'].some(function (pn) {
+          const fo0 = f.parts[pn] && f.parts[pn].foliar;
+          return fo0 && fo0.room_ha > TP_TOL;
+        });
+        if (waits) p.why.push('foliar waits: plucking first, no foliar on a plucking day');
+        picks.push(p);
+        return;
+      }
       // 3 / 4 / 5: foliar of each part, only on what was plucked within the last 2 days and not sprayed yet
       ['Drone', 'Manual'].forEach(function (pn) {
         const part = f.parts[pn],
