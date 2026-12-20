@@ -21258,7 +21258,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           });
           selDiv = PLAN_TAB;
           const lines = [];
-          if (!r.picks.length) lines.push('Nothing is due for tomorrow by the usual rules (plucking rounds started in the last 2 days, rounds 7 days old, unfinished foliar rounds, fields plucked in the last 2 days).');
+          if (!r.picks.length) lines.push('Nothing is due for tomorrow by the usual rules (partly plucked fields, rounds 7 days old, unfinished foliar rounds, fields plucked in the last 2 days).');
           else
             lines.push(
               'The system planned ' + fieldsWord(r.totals.fields) + ': plucking ' + numf(r.totals.pluck_ha, 2) + ' ha, foliar spraying ' + numf(r.totals.foliar_ha, 2) + ' ha. Tap a field to change it or take it out, then press Save plan.'

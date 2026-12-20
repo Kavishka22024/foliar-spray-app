@@ -8868,7 +8868,7 @@ function api_tomorrowView(token) {
 // =====================================================================================================================================================================================
 // LET THE SYSTEM PLAN (the SD's button): the plan an SD would ideally make for tomorrow. The SD then changes or removes what the workers or the weather do not allow.
 // Each part (Drone / Manual) of each field on its own:
-//  1. a field whose latest plucking round was started within the last 2 days (fresh_days, counted at tomorrow) and is not finished is plucked tomorrow to the end of its round;
+//  1. a field PARTLY plucked (a round is open, not expired by the waiting limit) is ALWAYS plucked tomorrow to the end of its round: a round is finished in the fewest days possible;
 //  2. a part whose latest plucking round was started 7 days ago or more (counted at tomorrow) starts a new round tomorrow (the whole part);
 //  3. foliar: a part plucked and not yet sprayed this month gets its month's foliar round (one round a month is the default); and
 //  3b. a foliar round PARTLY done (whatever the round number) is always completed: the rest of the part is planned, plucked recently or not, but never past what that side (drone / manual) covered in the field's latest plucking round (less what was sprayed since that round began);
@@ -8924,9 +8924,9 @@ function api_tomorrowAuto(token) {
         pl = f.pluck;
       // 1 / 2: plucking (the whole field)
       let pluck = 0;
-      if (pl && pl.room_ha > TP_TOL && pl.room_ha < f.area_ha - TP_TOL && !(reset > 0 && idle > reset) && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) <= TP_AUTO.fresh_days) {
+      if (pl && pl.room_ha > TP_TOL && pl.room_ha < f.area_ha - TP_TOL && !(reset > 0 && idle > reset)) {
         pluck = pl.room_ha;
-        p.why.push('plucking: round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago and is not finished, complete it');
+        p.why.push('plucking: round not finished' + (pl.latest_start ? ' (started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago)' : '') + ', complete it');
       } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
         pluck = Math.min(pl.room_ha, f.area_ha);
         p.why.push('plucking: last round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago, start the next');
