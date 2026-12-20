@@ -393,6 +393,8 @@ function ctxOfUser_(uid, token) {
   if (!role.is_admin && tasks.indexOf('monitor.daily') >= 0 && tasks.indexOf('monitor.day') < 0) tasks.push('monitor.day'); // the Daily results screen goes with the Dashboard
   if (!role.is_admin && tasks.indexOf('history.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
     tasks.push('history.view'); // whoever enters data can look back at it
+  if (!role.is_admin && tasks.indexOf('plan.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
+    tasks.push('plan.view'); // and see tomorrow's plan
   return { user: user, role: role, tasks: tasks, isAdmin: !!role.is_admin, token: token };
 }
 
@@ -540,6 +542,7 @@ const SHEETS = {
   OPLOG: 'OpLog',
   DRONE_DAYS: 'DroneDays',
   MANUAL_PLAN: 'ManualPlan',
+  PLUCK_PLAN: 'PluckPlan',
   FIELD_RELEASE: 'FieldRelease',
   MIRROR_OUTBOX: 'MirrorOutbox',
   ARCHIVE_INDEX: 'ArchiveIndex'
@@ -680,6 +683,8 @@ const SCHEMA = {
   // one row per drone spray day with what the office knows about the day: distance driven by the vehicle that took the drone team, and the number of EPP helpers when it is not the usual
   // the manual spraying the SD planned for a day (Tomorrow's spray): one row per field and day, ha of the manual part
   ManualPlan: ['plan_id', 'date', 'field_id', 'ha', 'status', 'created_by', 'created_at'],
+  // the plucking the SD planned for a day (Tomorrow's plan): one row per field, part (Drone / Manual) and day, ha to pluck
+  PluckPlan: ['plan_id', 'date', 'field_id', 'part', 'ha', 'status', 'created_by', 'created_at'],
   // drone fields released to the manual crew (the drone cannot spray: rain, a fault): one row per field and period; the field officer may then record the spraying of its DRONE part for those days
   FieldRelease: ['release_id', 'field_id', 'date_from', 'date_to', 'status', 'released_by', 'released_at', 'note'],
   DroneDays: ['day_id', 'date', 'km', 'workers', 'note', 'status', 'entered_by', 'entered_at', 'edited_by', 'edited_at'],
@@ -837,6 +842,13 @@ const TASKS = [
     group: 'Data entry',
     label: 'Plucking entries',
     desc: "Data entry: enter green leaf weight and plucked area for the fields in the role's field scope."
+  },
+  {
+    id: 'plan.view',
+    group: 'Data entry',
+    label: "Tomorrow's plan",
+    auto: true,
+    desc: "The plan the SD saved for tomorrow, for the fields and divisions of the role (plucking for AFOs, foliar and plucking for Field Officers, the drone foliar blocks for pilots). Given automatically to every role that can enter foliar spray or plucking."
   },
   {
     id: 'history.view',
@@ -7629,7 +7641,8 @@ const SYNC_TABLES = [
   SHEETS.PLANS,
   SHEETS.TEMPLATE,
   SHEETS.STAMPS,
-  SHEETS.MANUAL_PLAN // the SD's manual plan: the phone needs it to limit a manual entry to the planned fields
+  SHEETS.MANUAL_PLAN, // the SD's manual plan: the phone needs it to limit a manual entry to the planned fields
+  SHEETS.PLUCK_PLAN // the SD's plucking plan: the AFOs' Tomorrow's plan page
 ];
 const SYNC_FORMAT = 1; // changes when the way a copy is made changes: every phone then takes everything again
 const SYNC_OVERLAP_MS = 60000; // a pull also reads the last minute again (a slow request may write a little after a faster one): rows are replaced by key, so this is harmless
@@ -8247,6 +8260,16 @@ function api_saveTomorrowPlan(token, p) {
       t.fields.forEach(function (f) {
         byId[f.field_id] = f;
       });
+      let table = null;
+      const tableById = function () {
+        if (!table) {
+          table = {};
+          tpTable_(today, params).fields.forEach(function (x) {
+            table[x.field_id] = x;
+          });
+        }
+        return table;
+      };
       const clean = {},
         order = [];
       const num = function (v, name) {
@@ -8256,10 +8279,37 @@ function api_saveTomorrowPlan(token, p) {
         x = x || {};
         const f = byId[String(x.field_id || '')];
         if (!f) fail_('Row ' + (i + 1) + ': this is not a field that can be planned.', 'VALIDATION');
-        const am = num(x.am_ha, f.label + ' morning ha'),
-          pm = num(x.pm_ha, f.label + ' evening ha'),
+        // the planning TABLE sends one drone figure per field (drone_ha, man_ha, pluck_drone_ha, pluck_man_ha): the blocks are made below; the old form sends am_ha / pm_ha
+        const tableForm = x.drone_ha !== undefined || x.man_ha !== undefined && x.am_ha === undefined && x.pm_ha === undefined || x.pluck_drone_ha !== undefined || x.pluck_man_ha !== undefined;
+        let am = tableForm ? 0 : num(x.am_ha, f.label + ' morning ha'),
+          pm = tableForm ? 0 : num(x.pm_ha, f.label + ' evening ha'),
           man = num(x.man_ha, f.label + ' manual ha');
-        const forced = x.forced === true || x.forced === 'true';
+        let forced = x.forced === true || x.forced === 'true';
+        let droneAll = 0,
+          pluckD = 0,
+          pluckM = 0;
+        if (tableForm) {
+          const tf = tableById()[f.field_id];
+          droneAll = num(x.drone_ha, f.label + ' drone ha');
+          pluckD = num(x.pluck_drone_ha, f.label + ' drone plucking ha');
+          pluckM = num(x.pluck_man_ha, f.label + ' manual plucking ha');
+          [
+            ['Drone', droneAll, 'foliar'],
+            ['Manual', man, 'foliar'],
+            ['Drone', pluckD, 'pluck'],
+            ['Manual', pluckM, 'pluck']
+          ].forEach(function (q) {
+            if (q[1] < TP_TOL) return;
+            const pt = tf && tf.parts[q[0]];
+            if (!pt) fail_(f.label + ' has no ' + q[0].toLowerCase() + ' part.', 'VALIDATION');
+            const room = q[2] === 'foliar' ? pt.foliar.room_ha : pt.pluck.room_ha;
+            if (q[1] > room + TP_TOL)
+              fail_(f.label + ': ' + round_(q[1], 2) + ' ha of ' + (q[2] === 'foliar' ? 'foliar spraying' : 'plucking') + ' on the ' + q[0].toLowerCase() + ' part is more than is left of its round (' + round_(room, 2) + ' ha).', 'VALIDATION');
+          });
+          const fp = f.parts;
+          forced = (fp.Drone && droneAll > fp.Drone.left_ha + TP_TOL) || (fp.Manual && man > fp.Manual.left_ha + TP_TOL) || false; // beyond what the month's first round has left: marked as added by force
+          if (droneAll + man + pluckD + pluckM < TP_TOL) fail_(f.label + ': choose the hectares.', 'VALIDATION');
+        }
         const check = function (part, ha) {
           if (ha < TP_TOL) return;
           const pt = f.parts[part];
@@ -8268,12 +8318,32 @@ function api_saveTomorrowPlan(token, p) {
           const room = pt.left_ha; // (the plucked level is only a guide: more can be planned up to what is left to spray)
           if (!forced && ha > room + TP_TOL) fail_(f.label + ': only ' + room + ' ha of the ' + part.toLowerCase() + ' part are left to spray this month.', 'VALIDATION');
         };
-        check('Drone', am + pm);
-        check('Manual', man);
-        if (am + pm + man < TP_TOL) fail_(f.label + ': choose the hectares.', 'VALIDATION');
+        if (!tableForm) {
+          check('Drone', am + pm);
+          check('Manual', man);
+          if (am + pm + man < TP_TOL) fail_(f.label + ': choose the hectares.', 'VALIDATION');
+        }
         if (!clean[f.field_id]) order.push(f.field_id);
-        clean[f.field_id] = { f: f, am: am, pm: pm, man: man, forced: forced };
+        clean[f.field_id] = { f: f, am: am, pm: pm, man: man, forced: forced, drone: droneAll, pluckD: pluckD, pluckM: pluckM, table: tableForm };
       });
+
+      // the table form gives one drone figure per field: make the Morning and Evening blocks (one division's fields together)
+      const forBlocks = order
+        .filter(function (id) {
+          return clean[id].table && clean[id].drone >= TP_TOL;
+        })
+        .map(function (id) {
+          const f = clean[id].f;
+          return { id: id, div: f.division_id, divSeq: f.division_seq || 0, seq: f.seq || 0, ha: clean[id].drone };
+        });
+      if (forBlocks.length) {
+        const bm = Number(params.foliar_block_max_ha) || 5;
+        const made = tpAssignBlocks_(forBlocks, bm);
+        forBlocks.forEach(function (it) {
+          clean[it.id].am = made[it.id].am;
+          clean[it.id].pm = made[it.id].pm;
+        });
+      }
 
       // ---- work on a copy of the stamps; nothing is written until every limit is checked
       const rows = dbAll_(SHEETS.STAMPS);
@@ -8443,14 +8513,28 @@ function api_saveTomorrowPlan(token, p) {
           return { plan_id: newId_('MPL'), date: tomorrow, field_id: id, ha: clean[id].man, status: 'Active', created_by: by, created_at: now };
         });
       if (manual.length) dbAppend_(SHEETS.MANUAL_PLAN, manual);
+      dbAll_(SHEETS.PLUCK_PLAN).forEach(function (m) {
+        if (m.status === 'Active' && m.date === tomorrow) dbUpdate_(SHEETS.PLUCK_PLAN, m._row, { status: 'Voided' });
+      });
+      const pluck = [];
+      order.forEach(function (id) {
+        [
+          ['Drone', clean[id].pluckD],
+          ['Manual', clean[id].pluckM]
+        ].forEach(function (q) {
+          if (q[1] >= TP_TOL) pluck.push({ plan_id: newId_('PPL'), date: tomorrow, field_id: id, part: q[0], ha: q[1], status: 'Active', created_by: by, created_at: now });
+        });
+      });
+      if (pluck.length) dbAppend_(SHEETS.PLUCK_PLAN, pluck);
       audit_(by, 'FOLIAR_TOMORROW_SAVE', 'foliar_stamp', tomorrow, {
+        pluck_ha: round_(order.reduce(function (n, id) { return n + (clean[id].pluckD || 0) + (clean[id].pluckM || 0); }, 0), 2),
         fields: order.length,
         drone_ha: round_(order.reduce(function (n, id) { return n + clean[id].am + clean[id].pm; }, 0), 2),
         manual_ha: round_(order.reduce(function (n, id) { return n + clean[id].man; }, 0), 2),
         moved: moves.length,
         stayed: stays
       });
-      return { saved: add.length + manual.length, fields: order.length, tomorrow: tomorrow, moved: moves.length, stayed: stays };
+      return { saved: add.length + manual.length + pluck.length, fields: order.length, tomorrow: tomorrow, moved: moves.length, stayed: stays };
     });
   });
 }
@@ -8511,6 +8595,255 @@ function api_dayFoliar(token, date) {
       });
     };
     return { date: date, am: list(out.am), pm: list(out.pm), man: list(out.man) };
+  });
+}
+
+// =====================================================================================================================================================================================
+// THE PLANNING TABLE (the SD's Tomorrow's plan): every field with, for each part (Drone / Manual), how far its plucking and its foliar spraying have got this month, as a running % over the rounds
+// (350 = the 4th round, half done). The SD picks hectares for tomorrow from it; a bar can only be moved to the end of the round it is in.
+// =====================================================================================================================================================================================
+
+/** Rounds done and the room left in the current round, from a running total of ha over a part of `ext` ha (a round that is within the tolerance of its end counts as done). */
+function tpBand_(cumHa, ext) {
+  const k = Math.floor((cumHa + TP_TOL) / ext);
+  return { rounds: k, room_ha: round_(Math.max(0, (k + 1) * ext - Math.max(cumHa, k * ext)), 3) };
+}
+
+/** The plucking of one part this month as a running %: the part's rounds are worked out from every record (buildRounds_); the round that was OPEN at the start of the month is the carry-over (its ha done
+ *  before the month count first: ROUND 0, a % below 100), then the ha plucked in the month are added, so the % counts on through the rounds. `recs` = the field's active plucking rows up to today. */
+function tpPluckPart_(recs, f, method, today, monthStart, resetDays) {
+  const ext = partExt_(f, method);
+  if (!(ext > 0)) return null;
+  const rounds = buildRounds_(partRecs_(f, method, recs), ext, resetDays);
+  let carry = 0,
+    post = 0;
+  rounds.forEach(function (rd, i) {
+    let pre = 0,
+      ps = 0;
+    rd.records.forEach(function (r) {
+      if (r.date < monthStart) pre += Number(r.area_ha) || 0;
+      else ps += Number(r.area_ha) || 0;
+    });
+    post += ps;
+    if (pre <= 0 || (rd.complete && rd.end < monthStart)) return; // nothing before the month, or finished before it
+    const last = i === rounds.length - 1;
+    if (ps > 0 || (last && !rd.expired && !(resetDays > 0 && daysBetween_(rd.last, today) > resetDays))) carry = pre;
+  });
+  const cum = carry + post,
+    b = tpBand_(cum, ext),
+    latest = rounds.length ? rounds[rounds.length - 1] : null;
+  return {
+    ha: round_(ext, 3),
+    done_ha: round_(cum, 3),
+    pct: round_((cum / ext) * 100, 1),
+    carry_pct: round_((carry / ext) * 100, 1), // the part of the % that was already done when the month began (round 0)
+    rounds: b.rounds,
+    room_ha: b.room_ha,
+    latest_start: latest ? latest.start : '',
+    days_since: latest ? daysBetween_(latest.start, today) : null
+  };
+}
+/** The foliar spraying of one part this month as a running % (the month's budget lines, see budgetLines_), over as many rounds as were sprayed. */
+function tpFoliarPart_(lines, ext) {
+  if (!(ext > 0)) return null;
+  const done = (lines || []).reduce(function (n, l) {
+      return n + l.ha;
+    }, 0),
+    b = tpBand_(done, ext);
+  return { ha: round_(ext, 3), done_ha: round_(done, 3), pct: round_((done / ext) * 100, 1), rounds: b.rounds, room_ha: b.room_ha };
+}
+/** Every active, fully set up field with the table figures (see above). */
+function tpTable_(today, params) {
+  const tomorrow = addDays_(today, 1),
+    month = monthKey_(tomorrow),
+    monthStart = month + '-01';
+  const idx = fieldIndex_(),
+    reset = resetDays_('pluck', params);
+  const leaf = {};
+  dbAll_(SHEETS.LEAF).forEach(function (r) {
+    const ha = Number(r.area_ha) || 0;
+    if (r.status !== 'Active' || r.date > today || ha <= 0) return;
+    (leaf[r.field_id] = leaf[r.field_id] || []).push({ date: r.date, method: r.method, area_ha: ha, entered_at: r.entered_at });
+  });
+  const sprayRows = dbAll_(SHEETS.SPRAY).filter(function (l) {
+    return l.date <= today;
+  });
+  const budget = { Drone: budgetLines_(sprayRows, idx, month, 'Drone'), Manual: budgetLines_(sprayRows, idx, month, 'Manual') };
+  const out = [];
+  Object.keys(idx).forEach(function (id) {
+    const f = idx[id];
+    if (!f.active || !fieldComplete_(f)) return;
+    const parts = {};
+    ['Drone', 'Manual'].forEach(function (m) {
+      const ext = partExt_(f, m);
+      if (!(ext > 0)) return;
+      parts[m] = { ha: round_(ext, 3), pluck: tpPluckPart_(leaf[id] || [], f, m, today, monthStart, reset), foliar: tpFoliarPart_(budget[m][id], ext) };
+    });
+    out.push({
+      field_id: id,
+      code: f.code,
+      label: fieldLabel_(f),
+      division_id: f.division_id,
+      division: f.division,
+      abbr: divAbbr_(f.division),
+      division_seq: f.division_seq,
+      seq: f.seq,
+      area_ha: Number(f.area_ha) || 0,
+      method: f.method,
+      parts: parts
+    });
+  });
+  out.sort(function (a, b) {
+    return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
+  });
+  return { tomorrow: tomorrow, month: month, month_start: monthStart, fields: out };
+}
+
+/** The Morning and Evening blocks of the day's drone ha, with the fields of one division kept together (the divisions lie in different places: fewer journeys). items = [{id, div, divSeq, seq, ha}]. A
+ *  division goes whole into the Morning block when it fits, else whole into the Evening block, else it is split field by field (a field is split only when it must be). Returns {id: {am, pm}}. */
+function tpAssignBlocks_(items, blockMax) {
+  const by = {},
+    divs = [];
+  items.forEach(function (i) {
+    let d = by[i.div];
+    if (!d) {
+      d = by[i.div] = { seq: i.divSeq, total: 0, items: [] };
+      divs.push(d);
+    }
+    d.total += i.ha;
+    d.items.push(i);
+  });
+  divs.sort(function (a, b) {
+    return b.total - a.total || a.seq - b.seq;
+  });
+  const out = {};
+  let am = 0,
+    pm = 0;
+  divs.forEach(function (d) {
+    d.items.sort(function (a, b) {
+      return a.seq - b.seq;
+    });
+    if (am + d.total <= blockMax + 1e-9) {
+      d.items.forEach(function (i) {
+        out[i.id] = { am: round_(i.ha, 3), pm: 0 };
+      });
+      am += d.total;
+    } else if (pm + d.total <= blockMax + 1e-9) {
+      d.items.forEach(function (i) {
+        out[i.id] = { am: 0, pm: round_(i.ha, 3) };
+      });
+      pm += d.total;
+    } else {
+      d.items.forEach(function (i) {
+        const toAm = Math.max(0, Math.min(i.ha, blockMax - am));
+        out[i.id] = { am: round_(toAm, 3), pm: round_(i.ha - toAm, 3) };
+        am += toAm;
+        pm += i.ha - toAm;
+      });
+    }
+  });
+  return out;
+}
+
+/** What the SD has saved for tomorrow, one row per field: drone ha (and its Morning / Evening share), manual foliar ha, plucking ha of each part. */
+function tpSavedPlan_(tomorrow) {
+  const rows = {};
+  const row = function (id) {
+    return rows[id] || (rows[id] = { field_id: id, drone_ha: 0, am_ha: 0, pm_ha: 0, man_ha: 0, pluck_drone_ha: 0, pluck_man_ha: 0, forced: false });
+  };
+  dbAll_(SHEETS.STAMPS).forEach(function (s) {
+    if (s.status !== 'Active' || s.date !== tomorrow || !tpSdStamp_(s) || s.part !== 'Drone') return;
+    const r = row(s.field_id),
+      ha = Number(s.ha) || 0;
+    r[s.half === 'AM' ? 'am_ha' : 'pm_ha'] = round_(r[s.half === 'AM' ? 'am_ha' : 'pm_ha'] + ha, 3);
+    r.drone_ha = round_(r.drone_ha + ha, 3);
+    if (tpForced_(s)) r.forced = true;
+  });
+  dbAll_(SHEETS.MANUAL_PLAN).forEach(function (m) {
+    if (m.status === 'Active' && m.date === tomorrow) row(m.field_id).man_ha = round_(row(m.field_id).man_ha + (Number(m.ha) || 0), 3);
+  });
+  dbAll_(SHEETS.PLUCK_PLAN).forEach(function (m) {
+    if (m.status !== 'Active' || m.date !== tomorrow) return;
+    const r = row(m.field_id),
+      k = m.part === 'Manual' ? 'pluck_man_ha' : 'pluck_drone_ha';
+    r[k] = round_(r[k] + (Number(m.ha) || 0), 3);
+  });
+  return Object.keys(rows).map(function (k) {
+    return rows[k];
+  });
+}
+
+/** The planning table for the SD: divisions (the SD's own first) with their fields and the figures of tpTable_, and the plan saved so far. */
+function api_tomorrowTable(token) {
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.tomorrow']);
+    settleSafe_();
+    const today = todayStr_(),
+      params = getParams_(today);
+    const t = tpTable_(today, params);
+    ensureMonth_(t.month, today);
+    const own = userDivisions_(c.user) || [];
+    const divs = {},
+      order = [];
+    t.fields.forEach(function (f) {
+      let d = divs[f.division_id];
+      if (!d) {
+        d = divs[f.division_id] = { division_id: f.division_id, name: f.division, abbr: f.abbr, seq: f.division_seq, own: own.indexOf(f.division_id) >= 0, fields: [] };
+        order.push(d);
+      }
+      d.fields.push(f);
+    });
+    order.sort(function (a, b) {
+      return a.own !== b.own ? (a.own ? -1 : 1) : a.seq - b.seq;
+    });
+    return {
+      today: today,
+      tomorrow: t.tomorrow,
+      month: t.month,
+      limits: { block_max: Number(params.foliar_block_max_ha) || 5, day_max: Number(params.foliar_day_max_ha) || 9 },
+      divisions: order,
+      plan: tpSavedPlan_(t.tomorrow)
+    };
+  });
+}
+
+/** Tomorrow's saved plan for the people who carry it out, only their own part: AFOs their plucking, Field Officers the foliar spraying and the plucking of their divisions, pilots the drone blocks. */
+function api_tomorrowView(token) {
+  return wrap_(function () {
+    const c = authz_(token, ['plan.view']);
+    const today = todayStr_(),
+      tomorrow = addDays_(today, 1),
+      idx = fieldIndex_();
+    const has = function (t) {
+      return c.isAdmin || hasTask_(c, t);
+    };
+    const show = { drone: has('foliar.drone') || has('foliar.manual'), manual: has('foliar.manual'), pluck: has('pluck.entry') || has('foliar.manual') };
+    const rows = [];
+    tpSavedPlan_(tomorrow).forEach(function (r) {
+      const f = idx[r.field_id];
+      if (!f || !f.active || !inScope_(c, f)) return;
+      const o = {
+        field_id: f.field_id,
+        code: f.code,
+        label: fieldLabel_(f),
+        division: f.division,
+        abbr: divAbbr_(f.division),
+        division_seq: f.division_seq,
+        seq: f.seq,
+        drone_ha: show.drone ? r.drone_ha : 0,
+        am_ha: show.drone ? r.am_ha : 0,
+        pm_ha: show.drone ? r.pm_ha : 0,
+        man_ha: show.manual ? r.man_ha : 0,
+        pluck_drone_ha: show.pluck ? r.pluck_drone_ha : 0,
+        pluck_man_ha: show.pluck ? r.pluck_man_ha : 0
+      };
+      if (o.drone_ha + o.man_ha + o.pluck_drone_ha + o.pluck_man_ha < TP_TOL) return;
+      rows.push(o);
+    });
+    rows.sort(function (a, b) {
+      return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
+    });
+    return { today: today, tomorrow: tomorrow, show: show, rows: rows, planned: rows.length > 0 };
   });
 }
 
@@ -9338,7 +9671,7 @@ function sheet_(name) {
 }
 
 /** Sheets that were added after the first release: made on first use, so nobody has to run setupApp() just for them. */
-const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.FIELD_RELEASE, SHEETS.MIRROR_OUTBOX, SHEETS.ARCHIVE_INDEX];
+const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.PLUCK_PLAN, SHEETS.FIELD_RELEASE, SHEETS.MIRROR_OUTBOX, SHEETS.ARCHIVE_INDEX];
 
 /** Plain-text format for the text columns of a sheet: stops Sheets turning dates, months and ids into other types or evaluating '=...'. */
 function formatTextColumns_(sh, name) {

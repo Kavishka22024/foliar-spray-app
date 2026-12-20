@@ -7043,127 +7043,202 @@ td .rt-sees {
   font-size: 0.82rem;
 }
 
-/* ---- Tomorrow's foliar spray (SD) ---- */
-.tp{display:grid;gap:16px;max-width:980px;padding-bottom:84px}
+/* ---- Tomorrow's plan: the SD's planning TABLE, the field window with two cards, the bubble window, and the plan page of AFOs / Field Officers / pilots ----
+   Round colours (a colour has one meaning each, see DESIGN_STANDARDS.md): plucking rounds R0..R5 = greens-teals (R0 = the part done before the month began, subdued), foliar rounds F1..F4 = pinks-lilacs.
+   The method colours (drone blue, manual amber-brown) stay on headings, cards and numbers; the text of a cell is always ink on a light fill (dark mode: ink on a dark fill), contrast 5:1 or more, and every cell says its round in letters (R2, F1). */
+:root{--pr0:#cdd6d0;--pr1:#d3e68a;--pr2:#9bd78f;--pr3:#5fc49c;--pr4:#55b9c2;--pr5:#d2bd62;--fr1:#f4b6cf;--fr2:#e58fb8;--fr3:#d7a3ec;--fr4:#bfb4f2;--hatch:rgba(19,34,26,.24)}
+@media (prefers-color-scheme: dark){:root{--pr0:#3a463f;--pr1:#5b6b20;--pr2:#2f6b32;--pr3:#1f6b53;--pr4:#1f5f68;--pr5:#6b5c1c;--fr1:#7a3552;--fr2:#8a3a68;--fr3:#6a3f86;--fr4:#54407d;--hatch:rgba(232,240,234,.34)}}
+.k-p0{background-color:var(--pr0)}.k-p1{background-color:var(--pr1)}.k-p2{background-color:var(--pr2)}.k-p3{background-color:var(--pr3)}.k-p4{background-color:var(--pr4)}.k-p5{background-color:var(--pr5)}
+.k-f1{background-color:var(--fr1)}.k-f2{background-color:var(--fr2)}.k-f3{background-color:var(--fr3)}.k-f4{background-color:var(--fr4)}
+.tp{display:grid;gap:14px;max-width:1040px;padding-bottom:96px}
 .tp-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
-.tp-top{display:grid;grid-template-columns:2fr 1fr;gap:12px}
-@media (max-width:700px){.tp-top{grid-template-columns:1fr}}
-.tp-bx{border:2px dashed var(--line-strong,#cbd6cf);border-radius:14px;padding:10px 12px;display:grid;gap:8px;align-content:start;background:var(--surface-2,#f7f9f8)}
-.tp-bx.drone{border-color:var(--drone-solid,#1a6aa6)}
-.tp-bx.manual{border-color:var(--manual-solid,#b2601a)}
-.tp-bx-h{display:flex;align-items:center;gap:6px;font-weight:700}
-.tp-bx.drone .tp-bx-h{color:var(--drone-solid,#1a6aa6)}
-.tp-bx.manual .tp-bx-h{color:var(--manual-solid,#b2601a)}
-.tp-subs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tp-subs.one{grid-template-columns:1fr}
-.tp-sub{border:1px dashed var(--line-strong,#cbd6cf);border-radius:10px;padding:8px;background:var(--surface,#fff);min-height:84px;display:grid;gap:6px;align-content:start}
-.tp-sub-h{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600}
-.tp-sub-h small.over{color:var(--bad)}
-.tp-cap{height:5px;border-radius:3px;background:var(--line,#e1e8e3);overflow:hidden}
-.tp-cap i{display:block;height:100%;background:var(--drone-solid,#1a6aa6)}
-.tp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.tp-chip{display:inline-flex;gap:6px;align-items:center;padding:3px 9px;border-radius:999px;border:0;font:inherit;font-size:.82rem;cursor:pointer;color:#fff}
-.tp-chip.drone{background:var(--drone-solid,#1a6aa6)}
-.tp-chip.manual{background:var(--manual-solid,#b2601a)}
-.tp-chip.done{background:var(--surface-2,#f1f4f2);color:var(--muted,#5a6b60);cursor:default;border:1px solid var(--line,#e1e8e3)}
-.tp-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.tp-sec{display:grid;gap:10px}
-.tp-sec h3{margin:0;font-size:1rem}
-.tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.tp-card{display:grid;gap:7px;text-align:left;padding:10px 12px;border:1px solid var(--line,#e1e8e3);border-radius:12px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit}
-.tp-card:hover,.tp-card.on{border-color:var(--drone-solid,#1a6aa6)}
-.tp-card.on{box-shadow:0 0 0 2px rgba(26,106,166,.18)}
-.tp-ct{display:flex;justify-content:space-between;align-items:baseline}
-.tp-ct small{opacity:.65;font-size:.74rem}
-.tp-row2{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px}
-.tp-row2 em{font-style:normal;font-size:.7rem;opacity:.65}
-.tpb{display:flex;gap:2px;height:10px}
-.tpb-seg{position:relative;border-radius:3px;overflow:hidden;background:var(--line,#e1e8e3)}
-.tpb-seg .fill{position:absolute;left:0;top:0;bottom:0}
-.tpb-seg.drone .fill{background:var(--drone-solid,#1a6aa6)}
-.tpb-seg.manual .fill{background:var(--manual-solid,#b2601a)}
-.tpb-seg .plan{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.35) 0 3px,transparent 3px 6px)}
-.tp-force-list{display:grid;gap:6px;max-height:50vh;overflow:auto}
-.tp-force-row{display:grid;gap:6px;padding:8px 12px;border:1px solid var(--line,#e1e8e3);border-radius:10px;background:var(--surface,#fff);cursor:pointer;font:inherit;color:inherit;text-align:left}
-.pk-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
-.pk{display:grid;gap:8px;align-content:start}
-.pk.off{opacity:.45;pointer-events:none}
-.pk-t{font-weight:700}
-.pk.drone .pk-t{color:var(--drone-solid,#1a6aa6)}
-.pk.manual .pk-t{color:var(--manual-solid,#b2601a)}
+.tp-head b{font-size:1.05rem}
+.tpk{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.74rem;color:var(--ink-2)}
+.tpk-g{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.tpk-g>b{font-weight:700;color:var(--ink)}
+.tpk-i{display:inline-flex;align-items:center;gap:4px}
+.tpk-i i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line-strong)}
+/* the table: one row per field, one cell per bar; the rows are grouped under a division heading */
+.tpt{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow:hidden;overflow:clip}
+.tpt-head,.tpt-row{display:grid;grid-template-columns:minmax(78px,.9fr) repeat(4,minmax(0,1fr))}
+.tpt-head{background:var(--surface-2);border-bottom:1px solid var(--line-strong);position:sticky;top:0;z-index:3}
+@media (max-width:880px){.tpt-head{top:58px}}
+body.pilot-mode .tpt-head{top:58px}
+.tpt-h{display:grid;align-content:end;gap:0;padding:6px 6px 5px;text-align:right;font-size:.7rem;line-height:1.15;border-left:1px solid var(--line)}
+.tpt-h small{color:var(--muted);font-size:.64rem;text-transform:uppercase;letter-spacing:.04em}
+.tpt-h b{font-size:.8rem}
+.tpt-h.drone b{color:var(--drone)}
+.tpt-h.manual b{color:var(--manual)}
+.tpt-hf{text-align:left;border-left:0;padding-left:10px}
+.tpt-dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--primary-soft);color:var(--ink);border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line)}
+.tpt-dh b{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
+.tpt-dh small{color:var(--muted)}
+.tpt-div:first-of-type .tpt-dh{border-top:0}
+.tpt-row{position:relative;border-bottom:1px solid var(--line);cursor:pointer;outline-offset:-2px}
+.tpt-row:last-child{border-bottom:0}
+.tpt-row:hover,.tpt-row:focus-visible{background:var(--hover)}
+.tpt-row.on{box-shadow:inset 4px 0 0 var(--primary)}
+.tpt-f{display:grid;align-content:center;gap:1px;padding:5px 6px 5px 10px;min-width:0}
+.tpt-fc{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.tpt-fc svg{width:14px;height:14px;color:var(--primary);flex:none}
+.tpt-f small{color:var(--muted);font-size:.7rem}
+.tpc{position:relative;min-height:50px;padding:5px 7px;display:grid;align-content:center;justify-items:end;gap:1px;border-left:1px solid var(--line);overflow:hidden;font-size:.74rem;line-height:1.2;min-width:0}
+.tpc>*:not(.tpc-bar){position:relative;z-index:1}
+.tpc.none{justify-items:center;color:var(--muted)}
+.tpc-bar{position:absolute;inset:0;background:var(--surface-2)}
+.tpc-bar i{position:absolute;top:0;bottom:0;left:0}
+.tpc-prev{width:100%;opacity:.55}
+.tpc-plan{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 3px,transparent 3px 7px);box-shadow:inset 2px 0 0 var(--ink)}
+.tpc-l1{display:flex;align-items:baseline;gap:5px;justify-content:flex-end}
+.tpc-p{font-size:.95rem;font-weight:700;color:var(--ink)}
+.tpc-r{font-size:.62rem;font-weight:700;letter-spacing:.03em;padding:0 3px;border-radius:4px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}
+.tpc-d{color:var(--ink-2);font-size:.68rem}
+.tpc-pl{font-weight:700;color:var(--ink);background:var(--surface);border-radius:4px;padding:0 4px;font-size:.68rem}
+.tpc.drone.planned{outline:2px solid var(--drone-solid);outline-offset:-2px}
+.tpc.manual.planned{outline:2px solid var(--manual-solid);outline-offset:-2px}
+@media (max-width:520px){.tpc{padding:4px 4px;font-size:.68rem}.tpc-p{font-size:.84rem}.tpt-f{padding-left:8px}.tpt-h{padding:5px 4px 4px}}
+/* the window of one field: two cards */
+.tpf-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.tpf-cards{grid-template-columns:1fr}}
+.tpf-card{display:grid;gap:12px;align-content:start;padding:12px;border-radius:var(--r-md);border:2px solid var(--line-strong);background:var(--surface)}
+.tpf-card.drone{border-color:var(--drone-solid)}
+.tpf-card.manual{border-color:var(--manual-solid)}
+.tpf-card.off{opacity:.5;border-style:dashed}
+.tpf-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tpf-t{display:flex;align-items:center;gap:6px;font-size:1.05rem}
+.tpf-t svg{width:20px;height:20px}
+.tpf-t small{color:var(--muted)}
+.tpf-card.drone .tpf-t{color:var(--drone)}
+.tpf-card.manual .tpf-t{color:var(--manual)}
+.tpf-na{color:var(--muted);font-size:.85rem}
+.tpf-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-2)}
+.tpf-sum>span{display:grid;gap:0}
+.tpf-sum small{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tpf-sum b{font-size:1.35rem}
+.tpf-card.drone .tpf-sum b{color:var(--drone)}
+.tpf-card.manual .tpf-sum b{color:var(--manual)}
+.tps{display:grid;gap:6px}
+.tps-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tps-t{font-weight:700}
+.tps-r{font-size:.66rem;font-weight:700;padding:0 4px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line-strong)}
+.tps-d{color:var(--muted);font-size:.72rem}
+.tps-bar{position:relative;height:40px;border-radius:9px;border:1px solid var(--line-strong);overflow:hidden;touch-action:pan-y}
+.tps-bar .tpc-bar{background:var(--surface-2)}
+.tps-now,.tps-to{position:absolute;top:50%;transform:translateY(-50%);font-size:.85rem;font-weight:700;color:var(--ink);padding:0 4px;border-radius:4px;background:var(--surface);pointer-events:none;z-index:2}
+.tps-now{left:6px}
+.tps-to{right:6px}
+.tps-thumb{position:absolute;top:0;bottom:0;width:0;border-left:3px solid var(--ink);z-index:2;pointer-events:none;margin-left:-1px}
+.tps-bar input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:3}
+.tps-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tps-ha{display:inline-flex;align-items:center;gap:4px}
+.tps-ha input{width:92px;text-align:right}
+.tps-note{color:var(--muted);font-size:.72rem}
+.tps-note.warn{color:var(--bad);font-weight:600}
+/* the bubble and its window */
+.tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:60px;height:60px;border-radius:50%;border:0;background:var(--drone-solid);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
+.tp-bubble svg{width:26px;height:26px}
+.tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:26px;padding:1px 6px;border-radius:13px;background:var(--manual-solid);color:#fff;font-size:.78rem;text-align:center}
+.tp-bubble.dirty::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--warn-soft);border:2px solid var(--warn)}
+.tpp{display:grid;gap:12px;min-width:min(520px,100%)}
+.tpp-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.tpp-crumbs{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.85rem}
+.tpp-crumb{border:0;background:transparent;font:inherit;color:var(--primary);cursor:pointer;padding:2px 0;text-decoration:underline}
+.tpp-crumb.here{color:var(--ink);text-decoration:none;font-weight:700;cursor:default}
+.tpp-crumb+.tpp-crumb::before{content:"\203A";margin-right:8px;color:var(--muted);text-decoration:none;display:inline-block}
+.tpp-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.tpp-tiles{grid-template-columns:1fr}}
+.tpp-tile{display:grid;gap:4px;text-align:left;padding:14px;border-radius:var(--r-md);border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.tpp-tile:hover{border-color:var(--primary)}
+.tpp-tile.pluck{background:var(--primary-soft)}
+.tpp-k{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink-2)}
+.tpp-k svg{width:18px;height:18px}
+.tpp-big{font-size:2rem;line-height:1.1}
+.tpp-big small{font-size:.9rem;color:var(--muted);font-weight:500}
+.tpp-n{color:var(--ink-2)}
+.tpp-split{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.8rem}
+.tpp-split i{font-style:normal;font-weight:600}
+.tpp-split .drone,.tpp-fl .drone b,.tpp-c.drone{color:var(--drone)}
+.tpp-split .manual,.tpp-fl .manual b,.tpp-c.manual{color:var(--manual)}
+.tpp-go{display:inline-flex;align-items:center;gap:2px;color:var(--primary);font-size:.8rem;font-weight:600;margin-top:2px}
+.tpp-go svg{width:14px;height:14px}
+.tpp-blocks{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:8px 12px;border-radius:var(--r-sm);background:var(--drone-soft);font-size:.85rem}
+.tpp-blocks.over{background:var(--bad-soft);color:var(--bad)}
+.tpp-bk{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--drone)}
+.tpp-bk svg{width:16px;height:16px}
+.tpp-blocks.over .tpp-bk{color:var(--bad)}
+.tpp-divs{display:grid;gap:10px}
+.tpp-dv{display:grid;grid-template-columns:1fr auto auto 18px;gap:6px 14px;align-items:center;padding:12px 14px;border-radius:var(--r-md);border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tpp-dv:hover{border-color:var(--primary)}
+.tpp-dn{display:grid}
+.tpp-dn small{color:var(--muted)}
+.tpp-dm{display:grid;justify-items:end}
+.tpp-dm small{font-size:.66rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tpp-dm b{font-size:1.15rem}
+.tpp-dv>svg{width:16px;height:16px;color:var(--muted)}
+.tpp-fl{display:grid;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.tpp-fh,.tpp-fr{display:grid;grid-template-columns:minmax(64px,.8fr) repeat(4,minmax(0,1fr));align-items:center}
+.tpp-fh{background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
+.tpp-h{display:grid;padding:6px;text-align:right;font-size:.7rem;border-left:1px solid var(--line)}
+.tpp-h:first-child{text-align:left;border-left:0;padding-left:10px}
+.tpp-h small{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.tpp-h.drone b{color:var(--drone)}
+.tpp-h.manual b{color:var(--manual)}
+.tpp-fr{border-bottom:1px solid var(--line)}
+.tpp-fr:last-child{border-bottom:0}
+.tpp-fr.total{background:var(--surface-2);font-weight:700}
+.tpp-fc{padding:8px 6px 8px 10px;white-space:nowrap}
+.tpp-c{padding:6px;text-align:right;border-left:1px solid var(--line);font-size:.92rem;font-weight:600}
+.tpp-blk{display:grid;font-weight:500}
+.tpp-blk small{font-size:.64rem;color:var(--ink-2);white-space:nowrap}
+/* the plan page of the people who carry it out */
+.pv{display:grid;gap:14px;max-width:760px}
+.pv-hero{display:grid;gap:0;padding:14px 16px;border-radius:var(--r-lg);background:var(--primary-soft);border:1px solid var(--line)}
+.pv-hero small{text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--primary)}
+.pv-hero h2{margin:0;font-size:1.35rem}
+.pv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.pv-tile{display:grid;gap:2px;padding:10px 12px;border-radius:var(--r-md);border:2px solid var(--line-strong);background:var(--surface)}
+.pv-tile small{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.pv-tile b{font-size:1.5rem}
+.pv-tile b small{font-size:.8rem;text-transform:none;letter-spacing:0}
+.pv-tile.drone{border-color:var(--drone-solid)}.pv-tile.drone b{color:var(--drone)}
+.pv-tile.manual{border-color:var(--manual-solid)}.pv-tile.manual b{color:var(--manual)}
+.pv-card{display:grid;gap:8px;padding:12px 14px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-sm)}
+.pv-card.block{border:2px solid var(--drone-solid)}
+.pv-ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pv-ch b{display:inline-flex;align-items:center;gap:6px;font-size:1.1rem}
+.pv-ch b svg{width:20px;height:20px;color:var(--drone)}
+.pv-ch small{color:var(--muted)}
+.pv-ct{color:var(--drone)}
+.pv-dv{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);border-top:1px solid var(--line);padding-top:6px}
+.pv-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 0}
+.pv-code{font-size:1.15rem;font-weight:700;white-space:nowrap}
+.pv-big{font-size:1.6rem}
+.pv-big small{font-size:.85rem;font-weight:500;color:var(--muted)}
+.pv-big.drone{color:var(--drone)}
+.pv-grid{display:grid;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.pv-gh,.pv-gr{display:grid;grid-template-columns:minmax(64px,.8fr) repeat(var(--pv-cols,2),minmax(0,1fr));align-items:center}
+.pv-gh{background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
+.pv-h{display:grid;padding:6px 8px;text-align:right;font-size:.7rem;border-left:1px solid var(--line)}
+.pv-h:first-child{text-align:left;border-left:0}
+.pv-h small{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.pv-h.drone b{color:var(--drone)}
+.pv-h.manual b{color:var(--manual)}
+.pv-gr{border-bottom:1px solid var(--line)}
+.pv-gr:last-child{border-bottom:0}
+.pv-gr .pv-code{padding:8px}
+.pv-gr.total{background:var(--surface-2);font-weight:700}
+.pv-c{padding:6px 8px;text-align:right;border-left:1px solid var(--line);font-size:1.15rem;font-weight:700}
+.pv-c.drone{color:var(--drone)}
+.pv-c.manual{color:var(--manual)}
+.pv-blk{display:block;font-size:.64rem;font-weight:500;color:var(--ink-2)}
+.afo-planlink{white-space:nowrap}
 .pk-ha{font-size:1.5rem}
-.pk-bar{position:relative;height:26px;border-radius:8px;background:var(--line,#e1e8e3);overflow:hidden}
-.pk-bar .fill{position:absolute;left:0;top:0;bottom:0}
-.pk.drone .pk-bar .fill{background:var(--drone-solid,#1a6aa6)}
-.pk.manual .pk-bar .fill{background:var(--manual-solid,#b2601a)}
-.pk-bar input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.pk-sub{display:flex;justify-content:space-between;font-size:.72rem;opacity:.65}
-.pk-btns,.pk-seg{display:flex;gap:6px}
-.pk-seg .btn.on{background:var(--drone-solid,#1a6aa6);color:#fff}
-.tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;background:var(--drone-solid,#1a6aa6);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
-.tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:24px;padding:1px 5px;border-radius:12px;background:var(--manual-solid,#b2601a);font-size:.72rem;text-align:center}
-.tp-panel{position:fixed;left:8px;right:8px;top:60px;z-index:59;max-width:760px;margin:0 auto;padding:12px;border-radius:14px;background:var(--surface,#fff);box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px;max-height:80vh;overflow:auto}
-.dn-card{display:grid;gap:10px;padding:12px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-md,12px);background:var(--surface,#fff)}
-.dn-card.open.division{grid-column:1/-1}
-.dn-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:0;text-align:left}
-.dn-top{display:grid;gap:10px;cursor:pointer;border-radius:var(--r-sm,10px)}
-.dn-top:hover .dn-t{text-decoration:underline}
-.dn-h svg{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .15s}
-.dn-h[aria-expanded="true"] svg{transform:rotate(90deg)}
-.dn-sides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.dpb{display:grid;justify-items:center;gap:6px;text-align:center;min-width:0}
-.dpb-l{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-.dpb-n{font-size:.78rem;color:var(--muted,#5a6b60);overflow-wrap:anywhere}
-.dpb.drone .dpb-l{color:var(--drone-solid,#1a6aa6)}
-.dpb.manual .dpb-l{color:var(--manual-solid,#b2601a)}
-.dpb.off{font-size:.8rem;color:var(--muted,#5a6b60)}
-.rg{position:relative;display:grid;place-items:center;width:var(--rg,96px);height:var(--rg,96px)}
-.rg svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.rg circle{fill:none;stroke-width:4.5}
-.rg-t{stroke:var(--line,#e1e8e3)}
-.rg-v{stroke-linecap:butt;transition:stroke-dasharray .3s}
-.dpb.drone .rg-v{stroke:var(--drone-solid,#1a6aa6)}
-.dpb.manual .rg-v{stroke:var(--manual-solid,#b2601a)}
-.rg-p{position:relative;font-size:1.3rem;font-weight:800;line-height:1}
-.dpb.sm{--rg:64px;gap:4px}
-.dpb.sm .rg-p{font-size:.95rem}
-.dpb.sm .dpb-l{font-size:.68rem}
-.dpb.sm .dpb-n{font-size:.72rem}
-.dpb.drone .rg-p{color:var(--drone-solid,#1a6aa6)}
-.dpb.manual .rg-p{color:var(--manual-solid,#b2601a)}
-.dn-fc-r{display:flex;justify-content:space-around;align-items:flex-start;gap:6px}
-.dn-fc-r>.dpb{flex:1}
-.dn-divs{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
-.dn-fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.dn-fc{display:grid;gap:6px;padding:10px;border:1px solid var(--line,#e1e8e3);border-radius:var(--r-sm,10px);background:var(--surface-2,#f6f8f7);align-content:start}
-.dn-fc-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.dn-fc-h small{color:var(--muted,#5a6b60)}
-.dn-c{margin-left:auto;font-weight:500;color:var(--muted,#5a6b60)}
-.dn-card.estate{padding:16px;gap:14px}
-.dn-card.division{background:var(--surface-2,#f6f8f7)}
-.dn-card.division .dn-fc{background:var(--surface,#fff)}
-.dn-sides>*{min-width:0}
-.dn-card.division .dn-sides{gap:14px}
-.dn-card.division .dpb.big{--rg:84px}
-@media(max-width:520px){.dn-sides{grid-template-columns:1fr}}
-.dn-key{display:flex;gap:12px;font-size:.75rem}
-.dn-key .drone{color:var(--drone-solid,#1a6aa6)}
-.dn-key .manual{color:var(--manual-solid,#b2601a)}
-.dn-row{display:grid;grid-template-columns:110px 1fr 1fr;gap:10px;align-items:center;font-size:.85rem}
-.dn-bar{position:relative;height:14px;border-radius:7px;background:var(--line,#e1e8e3);overflow:hidden}
-.dn-bar i{position:absolute;left:0;top:0;bottom:0}
-.dn-bar.drone i{background:var(--drone-solid,#1a6aa6)}
-.dn-bar.manual i{background:var(--manual-solid,#b2601a)}
-.dn-bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:.68rem;font-weight:700;mix-blend-mode:difference;color:#fff}
 .st-mv.auto{display:inline-flex;align-items:center;gap:2px;color:var(--warn)}.st-mv.auto b{font-size:.6rem;text-transform:uppercase}
 .pk-mark{position:absolute;top:-2px;bottom:-2px;width:0;border-left:2px dotted var(--ink);pointer-events:none;z-index:1}
 .pk-plk{font-size:.72rem}
 .mp-chips{display:flex;flex-wrap:wrap;gap:8px}
 .mp-chip{display:inline-flex;gap:8px;align-items:center;padding:5px 11px;border-radius:999px;background:var(--manual-soft,#fbecdb);border:1px solid var(--manual-solid,#b2601a);font-size:.85rem}
 .mp-chip.done{opacity:.55;text-decoration:line-through}
-.tp-chip.dflt{background:transparent;border:1.5px solid currentColor;cursor:default}
-.tp-sub .tp-chip.dflt{color:var(--drone-solid,#1a6aa6)}
-.tp-bx.manual .tp-chip.dflt{color:var(--manual-solid,#b2601a)}
 canvas.tp-pic{width:100%;max-width:560px;border:1px solid var(--line,#e1e8e3);border-radius:8px}
 .dv-man{font-weight:600;color:var(--manual-solid,#b2601a);font-size:.78em;white-space:nowrap}
 
@@ -7195,7 +7270,6 @@ canvas.tp-pic{width:100%;max-width:560px;border:1px solid var(--line,#e1e8e3);bo
 
 /* ---- Tomorrow's plan: the boxes division by division, with a hidden details grid per division ---- */
 .num,.tp-dg-c.n,.tp-dg-h.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
-.tp-dvs{display:grid;gap:8px}
 .tp-dv{display:grid;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
 .tp-dv:first-child{border-top:0;padding-top:0}
 .tp-dv-h{display:flex;align-items:center;gap:6px;width:100%;border:0;background:transparent;font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;padding:2px 0;text-align:left}
@@ -7209,9 +7283,6 @@ canvas.tp-pic{width:100%;max-width:560px;border:1px solid var(--line,#e1e8e3);bo
 .tp-dg-c{padding:2px 0}
 .tp-dg-c.strong{font-weight:700;color:var(--ink)}
 .tp-dg-c.dflt{font-style:italic;color:var(--muted)}
-.tp-none{color:var(--muted);font-size:.85rem}
-.tp-bx.drone .tp-dv-s{color:var(--drone)}
-.tp-bx.manual .tp-dv-s{color:var(--manual)}
 /* the number standard of the whole app: digits of equal width everywhere, so columns line up; a numeric table cell is right-aligned (class n / num) with the same decimals in the column */
 body{font-variant-numeric:tabular-nums}
 td.n,th.n,td.num,th.num,.num{text-align:right}
@@ -7411,6 +7482,7 @@ const TASK_ICON = {
   'foliar.tomorrow': 'wind',
   'foliar.release': 'handover',
   'pluck.entry': 'basket',
+  'plan.view': 'calendar',
   'history.view': 'clock',
   'monitor.daily': 'scale',
   'monitor.day': 'calendar',
@@ -7431,6 +7503,7 @@ const TASK_GROUP = {
   'foliar.tomorrow': 'Data entry',
   'foliar.release': 'Data entry',
   'pluck.entry': 'Data entry',
+  'plan.view': 'Data entry',
   'history.view': 'Data entry',
   'monitor.daily': 'Monitoring',
   'monitor.day': 'Monitoring',
@@ -8175,6 +8248,7 @@ const TAB_ORDER = [
   'foliar.tomorrow',
   'foliar.release',
   'pluck.entry',
+  'plan.view',
   'history.view',
   'monitor.daily',
   'monitor.day',
@@ -8282,10 +8356,10 @@ function renderShell() {
     });
     clear(title);
     const ttext = [h('span', { class: 'estate' }, me.estate || 'Foliar spray'), labels[id]];
-    if (pilotMode && id !== 'home') {
+    if ((pilotMode || afoMode) && id !== 'home') {
       // the Home button and the heading sit side by side inside the top bar (never above it)
       add(title, [
-        h('button', { type: 'button', class: 'btn small ph-back', 'data-role': 'pilot-back', onclick: function () { if (Back.depth() === 1) Back.back(); else go('home'); } }, icon('left'), 'Home'),
+        h('button', { type: 'button', class: 'btn small ph-back', 'data-role': 'pilot-back', onclick: function () { if (Back.depth() === 1) Back.back(); else go('home'); } }, icon('left'), afoMode ? 'Plucking' : 'Home'),
         h('div', { class: 'ph-ttext' }, ttext)
       ]);
     } else add(title, ttext);
@@ -9368,6 +9442,7 @@ const Offline = {
     'api_listRecords',
     'api_historyFields',
     'api_fieldHistory',
+    'api_tomorrowView',
     'api_getEstate',
     'api_listUsers',
     'api_listRoles',
@@ -9622,6 +9697,7 @@ const Offline = {
     if (has('params.manage')) list.push(['api_listParams', []]);
     if (has('audit.view')) list.push(['api_listAudit', [300]]);
     if (has('history.view')) list.push(['api_historyFields', []]);
+    if (has('plan.view')) list.push(['api_tomorrowView', []]);
     const histLast = Local.get(Local.key('warmedHist'), 0),
       histDue = !histLast || Date.now() - histLast > 24 * 3600 * 1000; // 150 calls: once a day is enough
     self._warming = true;
@@ -11064,7 +11140,7 @@ function entryScreen(root, cfg) {
     h('div', { class: 'row', style: 'align-items:center' }, seg, h('div', { style: 'min-width:190px' }, search))
   );
 
-  root.appendChild(pageHead(cfg.title, cfg.intro));
+  root.appendChild(pageHead(cfg.title, cfg.intro, cfg.headAction));
   root.appendChild(bar);
   root.appendChild(bannerBox);
   root.appendChild(sumBox);
@@ -13007,6 +13083,8 @@ VIEWS['pluck.entry'] = function (root) {
   entryScreen(root, {
     type: 'pluck',
     title: 'Plucking entries',
+    // the AFO's Home is this page: a small way to the plan the SD made for tomorrow (the Plucking button there brings the AFO back)
+    headAction: isAfoUser() && hasTask('plan.view') ? h('button', { type: 'button', class: 'btn afo-planlink', 'data-role': 'afo-plan', onclick: function () { S.go('plan.view'); } }, icon('calendar'), "Tomorrow's plan") : null,
     intro:
       'Tap a field card and slide to show how much of the field was plucked. Slide to the right end when the round is finished. A field sprayed partly by drone and partly by hand has two sides: drone on the left, manual on the right.',
     idle: function (f) {
@@ -19539,6 +19617,7 @@ function pilotHome(root) {
     ? [
         { id: 'foliar.manual', ic: 'droplet', title: 'Manual spray entry', sub: "Enter your division's manual spraying", show: has('foliar.manual'), key: 'entry' },
         { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: has('foliar.calendar'), key: 'plan' },
+        { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: "What the SD planned for your division", show: has('plan.view'), key: 'tplan' },
         { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
         { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: true, key: 'fields' }
       ]
@@ -19547,7 +19626,8 @@ function pilotHome(root) {
     sd
       ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
       : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
-    { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's foliar spray", sub: 'Plan the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
+    { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's foliar spray", sub: 'Plan the plucking and the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
+    { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: 'The drone blocks the SD planned', show: has('plan.view'), key: 'tplan' },
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
     { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
     { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
@@ -20135,457 +20215,681 @@ VIEWS['division.home'] = function (root) {
 </script>
 
 <script>
-// ================================================================ TOMORROW'S FOLIAR SPRAY (task foliar.tomorrow)
-// Two boxes at the top (Drone: morning + evening, Manual) fill up as the SD picks fields. Below them the candidate fields, division by division: plucked in the last 3 days and not
-// completely sprayed this month. A field card shows two bars (plucked, sprayed), split into a drone and a manual part for a mixed field. Tap a card to choose how many ha of each part
-// to spray tomorrow (drone: morning or evening). The round bubble keeps the selection in view while scrolling. Submit = api_saveTomorrowPlan (overrides the default plan).
+// ================================================================ TOMORROW'S PLAN (task foliar.tomorrow = the SD; task plan.view = everybody who carries the plan out)
+// THE SD's PAGE is a TABLE: every field of the estate, division by division. Columns: Field | Plucking Drone | Plucking Manual | Foliar Drone | Foliar Manual. A plucking cell is a progress bar drawn in the
+// cell, the running % over the rounds (350% = the 4th round, half done), a colour per round and how long ago the latest round started; a foliar cell is the same with the % only. A tap on a row opens a window with
+// two cards (Drone, Manual): the plucking bar and the foliar bar can be dragged FORWARD (or the ha typed) up to the end of the round they are in. "Save field" puts the field in tomorrow's plan.
+// The round bubble is the ONLY place that shows the finished plan: estate totals -> divisions -> fields, with Share (WhatsApp / picture) and Save plan (api_saveTomorrowPlan).
+// THE OTHER PAGE (plan.view) shows the SAVED plan, simply, to AFOs, Field Officers and pilots, only their own part (api_tomorrowView).
+// Server figures: api_tomorrowTable (pct = running %, rounds = rounds completed, room_ha = what is left of the round the bar is in, carry_pct = done before the month began = round 0).
+
+const TPX = { TOL: 0.05, EPS: 0.0005 };
+const tpR3 = function (v) {
+  return Math.round((Number(v) || 0) * 1000) / 1000;
+};
+const tpClamp = function (v, a, b) {
+  return Math.min(b, Math.max(a, v));
+};
+/** The colour class of a round: plucking rounds 0..5 (0 = the part done before the month began), foliar rounds 1..4. */
+function tpKl(kind, round) {
+  return kind === 'pluck' ? 'k-p' + tpClamp(round, 0, 5) : 'k-f' + tpClamp(round, 1, 4);
+}
+/** The number of the round a bar band stands for: plucking band 0 is round 0 when part of it was done before the month (carry-over), else round 1; foliar band 0 is round 1. */
+function tpRoundNo(kind, band, carry) {
+  return kind === 'pluck' ? band + (carry > 0 ? 0 : 1) : band + 1;
+}
+/** Where a part stands: the band (= rounds completed, the round the bar is in), the % of the band done, and whether a round has just been completed exactly. */
+function tpBase(x, ext) {
+  const exact = x.room_ha >= ext - TPX.EPS;
+  return { band: x.rounds, start: exact ? 0 : tpClamp(x.pct - 100 * x.rounds, 0, 100), exact: exact };
+}
+/** What a bar shows: the band, the % of it done, the % planned on top, the round numbers of this band and of the one before (its colour stays in the background). */
+function tpView(kind, x, ext, plan) {
+  const b = tpBase(x, ext),
+    carry = x.carry_pct || 0;
+  plan = plan || 0;
+  let band, done, pl;
+  if (b.exact && b.band > 0 && plan < TPX.EPS) {
+    band = b.band - 1; // a round is exactly complete: it is drawn full
+    done = 100;
+    pl = 0;
+  } else {
+    band = b.band;
+    done = b.start;
+    pl = ext > 0 ? Math.min(100 - done, (plan / ext) * 100) : 0;
+  }
+  return { band: band, done: done, plan: pl, round: tpRoundNo(kind, band, carry), prev: band > 0 ? tpRoundNo(kind, band - 1, carry) : null };
+}
+/** The % written in a cell: a round that is not complete never reads as its full hundred. */
+function tpPctText(x, ext) {
+  const b = tpBase(x, ext);
+  let t = Math.round(x.pct);
+  if (!b.exact && t >= (x.rounds + 1) * 100) t = (x.rounds + 1) * 100 - 1;
+  return t + '%';
+}
+function tpWhen(x) {
+  if (x.days_since === null || x.days_since === undefined) return 'none yet';
+  return x.days_since <= 0 ? 'today' : x.days_since + ' d ago';
+}
+/** The layers of a bar: the colour of the round before (full, in the background), the part of this round done, the part planned (hatched). */
+function tpLayers(kind, v) {
+  const w = h('span', { class: 'tpc-bar', 'aria-hidden': 'true' });
+  if (v.prev !== null) w.appendChild(h('i', { class: 'tpc-prev ' + tpKl(kind, v.prev) }));
+  w.appendChild(h('i', { class: 'tpc-fill ' + tpKl(kind, v.round), style: 'width:' + v.done + '%' }));
+  if (v.plan > 0) w.appendChild(h('i', { class: 'tpc-plan ' + tpKl(kind, v.round), style: 'left:' + v.done + '%;width:' + v.plan + '%' }));
+  return w;
+}
+/** One cell of the table: kind = 'pluck' | 'foliar', pn = 'Drone' | 'Manual', part = the field's part (or undefined: a quiet dash), planHa = what the SD planned for tomorrow. */
+function tpCell(kind, pn, part, planHa) {
+  const cls = 'tpc ' + kind + ' ' + pn.toLowerCase();
+  if (!part) return h('div', { class: cls + ' none', role: 'cell', 'data-role': 'cell-' + kind + '-' + pn.toLowerCase() }, h('span', { class: 'tpc-none' }, '-'));
+  const x = part[kind],
+    v = tpView(kind, x, part.ha, planHa);
+  return h(
+    'div',
+    {
+      class: cls + (planHa > 0 ? ' planned' : ''),
+      role: 'cell',
+      'data-role': 'cell-' + kind + '-' + pn.toLowerCase(),
+      'data-pct': String(Math.round(x.pct)),
+      'data-round': String(v.round)
+    },
+    tpLayers(kind, v),
+    h('span', { class: 'tpc-l1' }, h('b', { class: 'tpc-p num' }, tpPctText(x, part.ha)), h('small', { class: 'tpc-r' }, (kind === 'pluck' ? 'R' : 'F') + v.round)),
+    kind === 'pluck' ? h('small', { class: 'tpc-d' }, tpWhen(x)) : null,
+    planHa > 0 ? h('small', { class: 'tpc-pl num' }, '+' + numf(planHa, 2) + ' ha') : null
+  );
+}
+/** The Morning and Evening blocks of the day's drone ha with the fields of one division kept together: the SAME rule as the server (tpAssignBlocks_ in TomorrowPlan.gs), so the plan can be shown before it is saved.
+ *  items = [{id, div, divSeq, seq, ha}] -> {id: {am, pm}} */
+function tpBlocks(items, blockMax) {
+  const by = {},
+    divs = [];
+  items.forEach(function (i) {
+    let d = by[i.div];
+    if (!d) {
+      d = by[i.div] = { seq: i.divSeq, total: 0, items: [] };
+      divs.push(d);
+    }
+    d.total += i.ha;
+    d.items.push(i);
+  });
+  divs.sort(function (a, b) {
+    return b.total - a.total || a.seq - b.seq;
+  });
+  const out = {};
+  let am = 0,
+    pm = 0;
+  divs.forEach(function (d) {
+    d.items.sort(function (a, b) {
+      return a.seq - b.seq;
+    });
+    if (am + d.total <= blockMax + 1e-9) {
+      d.items.forEach(function (i) {
+        out[i.id] = { am: tpR3(i.ha), pm: 0 };
+      });
+      am += d.total;
+    } else if (pm + d.total <= blockMax + 1e-9) {
+      d.items.forEach(function (i) {
+        out[i.id] = { am: 0, pm: tpR3(i.ha) };
+      });
+      pm += d.total;
+    } else {
+      d.items.forEach(function (i) {
+        const toAm = Math.max(0, Math.min(i.ha, blockMax - am));
+        out[i.id] = { am: tpR3(toAm), pm: tpR3(i.ha - toAm) };
+        am += toAm;
+        pm += i.ha - toAm;
+      });
+    }
+  });
+  return out;
+}
+/** A bar to drag FORWARD from where the part stands now, or a number of ha to type: one per plucking / foliar of one part. Returns {el, get(), set(ha)}. onChange(ha) is called with every change. */
+function tpSlider(kind, pn, part, start, onChange) {
+  const x = part[kind],
+    ext = part.ha,
+    room = tpR3(x.room_ha),
+    base = tpBase(x, ext),
+    carry = x.carry_pct || 0,
+    round = tpRoundNo(kind, base.band, carry),
+    prev = base.band > 0 ? tpRoundNo(kind, base.band - 1, carry) : null,
+    id = pn.toLowerCase() + '-' + kind;
+  let val = tpClamp(Number(start) || 0, 0, room);
+  const layers = h('span', { class: 'tpc-bar', 'aria-hidden': 'true' }),
+    fill = h('i', { class: 'tpc-fill ' + tpKl(kind, round), style: 'width:' + base.start + '%' }),
+    pl = h('i', { class: 'tpc-plan ' + tpKl(kind, round) }),
+    thumb = h('i', { class: 'tps-thumb', 'aria-hidden': 'true' }),
+    to = h('b', { class: 'tps-to num', 'data-role': 'to-' + id }),
+    range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': pn + (kind === 'pluck' ? ' plucking' : ' foliar spray') + ' bar', 'data-role': 'bar-' + id }),
+    inp = h('input', { type: 'number', min: '0', max: String(room), step: '0.01', inputmode: 'decimal', 'aria-label': pn + (kind === 'pluck' ? ' plucking' : ' foliar spray') + ' hectares for tomorrow', 'data-role': 'ha-' + id }),
+    note = h('small', { class: 'tps-note' }, 'to the end of the round: ' + numf(room, 2) + ' ha');
+  if (prev !== null) layers.appendChild(h('i', { class: 'tpc-prev ' + tpKl(kind, prev) }));
+  layers.appendChild(fill);
+  layers.appendChild(pl);
+  const paint = function () {
+    const pf = ext > 0 ? (val / ext) * 100 : 0,
+      end = base.start + pf;
+    pl.style.left = base.start + '%';
+    pl.style.width = pf + '%';
+    thumb.style.left = Math.min(100, end) + '%';
+    range.value = String(Math.min(100, end));
+    to.textContent = val > 0 ? '→ ' + Math.round(x.pct + pf) + '%' : '';
+    note.classList.remove('warn');
+  };
+  const set = function (v) {
+    val = tpClamp(v, 0, room);
+    inp.value = val.toFixed(2);
+    paint();
+    onChange(val);
+  };
+  range.addEventListener('input', function () {
+    const f = Number(range.value);
+    set(f >= 99.95 ? room : tpClamp(Math.round((Math.max(0, f - base.start) / 100) * ext * 100) / 100, 0, room)); // forward only: left of where the part stands is the same as 0
+  });
+  inp.addEventListener('input', function () {
+    const t = parseFloat(inp.value);
+    let v = isNaN(t) ? 0 : Math.round(t * 100) / 100;
+    const over = v > room + TPX.EPS;
+    if (over) v = room;
+    val = tpClamp(v, 0, room);
+    paint();
+    if (over) note.classList.add('warn');
+    onChange(val);
+  });
+  inp.addEventListener('change', function () {
+    inp.value = val.toFixed(2);
+  });
+  inp.value = val.toFixed(2);
+  paint();
+  const el = h(
+    'div',
+    { class: 'tps ' + kind + ' ' + pn.toLowerCase(), 'data-kind': kind },
+    h(
+      'div',
+      { class: 'tps-h' },
+      h('span', { class: 'tps-t' }, kind === 'pluck' ? 'Plucking' : 'Foliar spray'),
+      h('small', { class: 'tps-r' }, (kind === 'pluck' ? 'R' : 'F') + round),
+      kind === 'pluck' ? h('small', { class: 'tps-d' }, 'latest round started: ' + tpWhen(x)) : null
+    ),
+    h('div', { class: 'tps-bar' }, layers, h('span', { class: 'tps-now num' }, tpPctText(x, ext)), to, thumb, range),
+    h(
+      'div',
+      { class: 'tps-in' },
+      h('label', { class: 'tps-ha' }, inp, h('span', null, 'ha')),
+      h('button', { type: 'button', class: 'btn small', 'data-role': 'end-' + id, onclick: function () { set(room); } }, 'End of round'),
+      h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'zero-' + id, onclick: function () { set(0); } }, '0')
+    ),
+    note
+  );
+  return {
+    el: el,
+    get: function () {
+      return val;
+    },
+    set: set
+  };
+}
+
+// ----------------------------------------------------------------------------------------------------------------------------------------------------------------- THE SD's TABLE
 VIEWS['foliar.tomorrow'] = function (root) {
-  const box = h('div', { class: 'tp', 'data-role': 'tomorrow' });
-  root.appendChild(pageHead("Tomorrow's foliar spray", null));
+  const box = h('div', { class: 'tp', 'data-role': 'tomorrow', 'data-no-refresh': '' }); // (the page is never redrawn quietly under the SD's hands)
+  root.appendChild(pageHead("Plan tomorrow's work", 'Tap a field to plan its plucking and foliar spray for tomorrow. The round bubble shows the plan and sends it.'));
   root.appendChild(box);
   box.appendChild(skeleton(4));
   let data = null,
-    sel = {}, // field_id -> {am, pm, man, forced}
-    dirty = false,
-    panel = null,
-    panelOpen = false, // the binocular view stays open until the bubble is tapped again
-    bubble = null;
+    plan = {}, // field_id -> {drone, man, pd, pm}: ha planned for tomorrow (foliar drone, foliar manual, plucking drone, plucking manual)
+    saved = '', // the plan as last saved, to know whether something changed
+    savedRows = {}, // the plan as the server has it (with the Morning / Evening shares of the drone ha): field_id -> {drone, am, pm}
+    bubble = null,
+    panel = null; // {paint, api}: the open bubble window
 
-  const r = function (v) {
-    return Math.round((Number(v) || 0) * 1000) / 1000;
-  };
-  const ha1 = function (v) {
-    return numf(v, 1);
+  const flat = function () {
+    const out = [];
+    data.divisions.forEach(function (d) {
+      d.fields.forEach(function (f) {
+        out.push(f);
+      });
+    });
+    return out;
   };
   const find = function (id) {
-    return data.all_fields.filter(function (x) {
-      return x.field_id === id;
+    return flat().filter(function (f) {
+      return f.field_id === id;
     })[0];
   };
-  const totals = function (skip) {
-    const t = { am: 0, pm: 0, man: 0 };
-    Object.keys(sel).forEach(function (id) {
-      if (id === skip) return;
-      t.am += sel[id].am;
-      t.pm += sel[id].pm;
-      t.man += sel[id].man;
-    });
-    return { am: r(t.am), pm: r(t.pm), man: r(t.man) };
+  const sigOf = function () {
+    return JSON.stringify(
+      Object.keys(plan)
+        .sort()
+        .map(function (id) {
+          const p = plan[id];
+          return [id, tpR3(p.drone), tpR3(p.man), tpR3(p.pd), tpR3(p.pm)];
+        })
+    );
   };
-  const rooms = function (skip) {
-    const t = totals(skip),
-      L = data.limits,
-      dayLeft = L.day_max - t.am - t.pm;
-    return { am: Math.max(0, r(Math.min(L.am_fill, L.block_max - t.am, dayLeft))), pm: Math.max(0, r(Math.min(L.block_max - t.pm, dayLeft))) };
+  const dirty = function () {
+    return sigOf() !== saved;
   };
-  const whenText = function (d) {
-    const n = Math.round((Date.parse(data.today + 'T00:00:00Z') - Date.parse(d + 'T00:00:00Z')) / 86400000);
-    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago';
+  const anyHa = function (p) {
+    return p.drone + p.man + p.pd + p.pm >= TPX.EPS / 5;
+  };
+  const dayName = function (iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(iso);
   };
 
-  // ---- the bars
-  /** A bar of a field: one segment per part (width by ha), filled by `val(part)` ha; `plan(part)` ha more are striped (what tomorrow's plan adds). */
-  function bar(f, val, plan) {
-    const parts = Object.keys(f.parts),
-      b = h('div', { class: 'tpb' });
-    parts.forEach(function (pn) {
-      const p = f.parts[pn],
-        w = parts.length > 1 ? (p.ha / f.area_ha) * 100 : 100,
-        v = Math.min(p.ha, val(p, pn)),
-        pl = plan ? Math.min(p.ha - v, plan(pn)) : 0;
-      b.appendChild(
-        h(
-          'span',
-          { class: 'tpb-seg ' + pn.toLowerCase(), style: 'flex:' + w + ' 0 0', title: pn + ': ' + ha1(v) + ' of ' + ha1(p.ha) + ' ha' },
-          h('i', { class: 'fill', style: 'width:' + (p.ha ? (v / p.ha) * 100 : 0) + '%' }),
-          pl > 0 ? h('i', { class: 'plan', style: 'left:' + (p.ha ? (v / p.ha) * 100 : 0) + '%;width:' + (p.ha ? (pl / p.ha) * 100 : 0) + '%' }) : null
-        )
-      );
-    });
-    return b;
-  }
-  function planOf(id) {
-    const s = sel[id];
-    return function (pn) {
-      return s ? (pn === 'Drone' ? s.am + s.pm : s.man) : 0;
+  // ---- the table
+  function tableEl() {
+    const t = h('div', { class: 'tpt', role: 'table', 'data-role': 'tp-table', 'aria-label': 'Fields' });
+    const col = function (what, pn) {
+      return h('div', { class: 'tpt-h ' + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), h('b', null, pn));
     };
+    t.appendChild(h('div', { class: 'tpt-head', role: 'row' }, h('div', { class: 'tpt-h tpt-hf', role: 'columnheader' }, h('b', null, 'Field')), col('Plucking', 'Drone'), col('Plucking', 'Manual'), col('Foliar', 'Drone'), col('Foliar', 'Manual')));
+    data.divisions.forEach(function (d) {
+      const sec = h('div', { class: 'tpt-div', 'data-division': d.abbr, role: 'rowgroup' });
+      sec.appendChild(h('div', { class: 'tpt-dh' + (d.own ? ' own' : ''), 'data-role': 'tp-division' }, h('b', null, d.name), h('small', null, d.fields.length + (d.fields.length === 1 ? ' field' : ' fields'))));
+      d.fields.forEach(function (f) {
+        sec.appendChild(rowEl(f));
+      });
+      t.appendChild(sec);
+    });
+    return t;
   }
-  function fieldCard(f) {
-    const s = sel[f.field_id];
+  function rowEl(f) {
+    const p = plan[f.field_id],
+      on = !!p,
+      d = f.parts.Drone,
+      m = f.parts.Manual;
+    const open = function () {
+      openEditor(f);
+    };
     return h(
-      'button',
+      'div',
       {
-        type: 'button',
-        class: 'tp-card' + (s ? ' on' : ''),
-        'data-code': f.code,
+        class: 'tpt-row' + (on ? ' on' : ''),
+        role: 'row',
+        tabindex: '0',
         'data-field': f.field_id,
-        onclick: function () {
-          ask(f, false);
+        'data-code': f.code,
+        onclick: open,
+        onkeydown: function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            open();
+          }
         }
       },
-      h('span', { class: 'tp-ct' }, h('b', null, f.code), h('small', null, f.last_plucked ? 'plucked ' + whenText(f.last_plucked) : '')),
-      h('span', { class: 'tp-row2' }, h('em', null, 'Plucked'), bar(f, function (p) { return p.plucked_ha; })),
-      h('span', { class: 'tp-row2' }, h('em', null, 'Sprayed'), bar(f, function (p) { return p.sprayed_ha; }, planOf(f.field_id)))
+      h('div', { class: 'tpt-f', role: 'rowheader' }, h('span', { class: 'tpt-fc' }, on ? icon('check') : null, h('b', null, f.code)), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')),
+      tpCell('pluck', 'Drone', d, on ? p.pd : 0),
+      tpCell('pluck', 'Manual', m, on ? p.pm : 0),
+      tpCell('foliar', 'Drone', d, on ? p.drone : 0),
+      tpCell('foliar', 'Manual', m, on ? p.man : 0)
+    );
+  }
+  function keyEl() {
+    const sw = function (kind, n, label) {
+      return h('span', { class: 'tpk-i' }, h('i', { class: tpKl(kind, n) }), label);
+    };
+    return h(
+      'div',
+      { class: 'tpk', 'data-role': 'tp-key' },
+      h('span', { class: 'tpk-g' }, h('b', null, 'Plucking round'), sw('pluck', 0, 'R0 (before this month)'), [1, 2, 3, 4, 5].map(function (n) { return sw('pluck', n, 'R' + n); })),
+      h('span', { class: 'tpk-g' }, h('b', null, 'Foliar round'), [1, 2, 3, 4].map(function (n) { return sw('foliar', n, 'F' + n); }))
     );
   }
 
-  // ---- the window to choose the ha
-  /** One column of the window: a bar to tap or drag, its ha, a 100% button. Returns {el, get()}. */
-  function picker(pn, p, max, start, extra, mark) {
-    // max = the 100% of the bar (what is left to spray); mark = the plucked level: a dotted line, and the slider snaps to it
-    let val = Math.min(start, max);
-    const out = h('b', { class: 'pk-ha' }),
-      fill = h('i', { class: 'fill' }),
-      input = h('input', { type: 'range', min: '0', max: String(max), step: '0.05', value: String(val), 'aria-label': pn + ' hectares', 'data-role': 'pk-' + pn.toLowerCase() });
-    const paint = function () {
-      out.textContent = numf(val, 2) + ' ha';
-      fill.style.width = (max > 0 ? (val / max) * 100 : 0) + '%';
-    };
-    input.addEventListener('input', function () {
-      val = r(input.value);
-      if (mark > 0 && max > 0 && Math.abs(val - mark) <= max * 0.04) {
-        val = mark; // snap on the plucked level
-        input.value = String(val);
+  // ---- the window of a field: two cards
+  function openEditor(f) {
+    const cur = plan[f.field_id] || { drone: 0, man: 0, pd: 0, pm: 0 };
+    const work = { Drone: { pluck: cur.pd, foliar: cur.drone }, Manual: { pluck: cur.pm, foliar: cur.man } };
+    const cards = h('div', { class: 'tpf-cards' });
+    const sl = { Drone: {}, Manual: {} };
+    ['Drone', 'Manual'].forEach(function (pn) {
+      const part = f.parts[pn],
+        cls = pn.toLowerCase();
+      const head = function (extra) {
+        return h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, pn), part ? h('small', { class: 'num' }, numf(part.ha, 2) + ' ha') : null), extra || null);
+      };
+      if (!part) {
+        cards.appendChild(h('div', { class: 'tpf-card off ' + cls, 'data-card': cls }, head(), h('div', { class: 'tpf-na' }, 'This field has no ' + cls + ' part.')));
+        return;
       }
-      paint();
+      const sumP = h('b', { class: 'num', 'data-role': 'sum-pluck-' + cls }),
+        sumF = h('b', { class: 'num', 'data-role': 'sum-foliar-' + cls });
+      const sums = function () {
+        sumP.textContent = numf(work[pn].pluck, 2);
+        sumF.textContent = numf(work[pn].foliar, 2);
+      };
+      const mk = function (kind) {
+        sl[pn][kind] = tpSlider(kind, pn, part, work[pn][kind], function (v) {
+          work[pn][kind] = v;
+          sums();
+        });
+        return sl[pn][kind].el;
+      };
+      const clearBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'btn small ghost',
+          'data-role': 'clear-' + cls,
+          onclick: function () {
+            sl[pn].pluck.set(0);
+            sl[pn].foliar.set(0);
+          }
+        },
+        icon('x'),
+        'Clear'
+      );
+      const card = h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), h('div', { class: 'tpf-sum', 'data-role': 'tpf-sum-' + cls }, h('span', null, h('small', null, 'Pluck tomorrow'), h('span', null, sumP, ' ha')), h('span', null, h('small', null, 'Spray tomorrow'), h('span', null, sumF, ' ha'))), mk('pluck'), mk('foliar'));
+      sums();
+      cards.appendChild(card);
     });
-    const set = function (v) {
-      val = r(Math.min(max, Math.max(0, v)));
-      input.value = String(val);
-      paint();
-    };
-    paint();
-    const el = h(
-      'div',
-      { class: 'pk ' + pn.toLowerCase() + (max <= 0 ? ' off' : '') },
-      h('div', { class: 'pk-t' }, pn),
-      out,
-      h('div', { class: 'pk-bar' }, fill, mark > 0 && max > 0 ? h('s', { class: 'pk-mark', 'data-role': 'pk-mark', style: 'left:' + Math.min(100, (mark / max) * 100) + '%', title: 'plucked level' }) : null, input),
-      h('div', { class: 'pk-sub' }, h('span', null, '0'), mark > 0 && mark < max - 0.05 ? h('span', { class: 'pk-plk' }, 'plucked ' + ha1(mark)) : null, h('span', null, ha1(max) + ' ha')),
-      max > 0
-        ? h('div', { class: 'pk-btns' }, h('button', { type: 'button', class: 'btn small', onclick: function () { set(0); } }, '0'), h('button', { type: 'button', class: 'btn small', 'data-role': 'pk-full', onclick: function () { set(max); } }, '100%'))
-        : null,
-      extra || null
-    );
-    return { el: el, get: function () { return val; } };
-  }
-  function ask(f, forced) {
-    const cur = sel[f.field_id];
-    const maxOf = function (pn) {
-      const p = f.parts[pn];
-      if (!p) return 0;
-      return p.left_ha > TPTOL ? p.left_ha : forced ? p.ha : 0; // the bar's 100%: what is left to spray (a forced field may take the whole part)
-    };
-    const markOf = function (pn) {
-      const p = f.parts[pn];
-      return p ? p.available_ha : 0; // the plucked level
-    };
-    let half = cur && cur.pm > 0 && !(cur.am > 0) ? 'PM' : 'AM';
-    const seg = h('div', { class: 'pk-seg', role: 'group' });
-    const segBtns = {};
-    [['AM', 'Morning'], ['PM', 'Evening']].forEach(function (x) {
-      segBtns[x[0]] = h('button', { type: 'button', class: 'btn small' + (half === x[0] ? ' on' : ''), 'data-half': x[0], onclick: function () { half = x[0]; Object.keys(segBtns).forEach(function (k) { segBtns[k].classList.toggle('on', k === half); }); } }, x[1]);
-      seg.appendChild(segBtns[x[0]]);
-    });
-    const cols = h('div', { class: 'pk-cols' });
-    const pk = {};
-    if (f.parts.Drone) {
-      pk.Drone = picker('Drone', f.parts.Drone, maxOf('Drone'), cur ? cur.am + cur.pm : markOf('Drone'), maxOf('Drone') > 0 ? seg : null, markOf('Drone'));
-      cols.appendChild(pk.Drone.el);
-    }
-    if (f.parts.Manual) {
-      pk.Manual = picker('Manual', f.parts.Manual, maxOf('Manual'), cur ? cur.man : markOf('Manual'), null, markOf('Manual'));
-      cols.appendChild(pk.Manual.el);
-    }
-    const body = h('div', { class: 'stack' }, forced ? h('span', { class: 'tag warn' }, 'added by force') : null, h('div', { class: 'tp-card pk-card' }, h('span', { class: 'tp-row2' }, h('em', null, 'Plucked'), bar(f, function (p) { return p.plucked_ha; })), h('span', { class: 'tp-row2' }, h('em', null, 'Sprayed'), bar(f, function (p) { return p.sprayed_ha; }))), cols);
-    const buttons = [
+    const body = h('div', { class: 'stack' }, cards);
+    modal(f.label || f.code, body, [
       { label: 'Cancel', onclick: function (m) { m.close(); } },
       {
-        label: 'OK',
+        label: 'Save field',
         kind: 'primary',
         onclick: function (m) {
-          const dr = pk.Drone ? pk.Drone.get() : 0,
-            man = pk.Manual ? pk.Manual.get() : 0;
-          if (dr < TPTOL && man < TPTOL) {
-            delete sel[f.field_id];
-            dirty = true;
-            m.close();
-            return draw();
-          }
-          let am = 0,
-            pm = 0;
-          if (dr >= TPTOL) {
-            const rm = rooms(f.field_id);
-            if (half === 'AM') {
-              am = Math.min(dr, rm.am);
-              pm = r(dr - am);
-            } else pm = dr;
-            if (pm > rm.pm + 1e-9) return toast('Not possible: the evening has room for ' + ha1(rm.pm) + ' ha only (' + data.limits.block_max + ' ha at most).', true);
-          }
-          sel[f.field_id] = { am: r(am), pm: r(pm), man: r(man), forced: !!forced };
-          dirty = true;
+          const e = { drone: tpR3(work.Drone.foliar), man: tpR3(work.Manual.foliar), pd: tpR3(work.Drone.pluck), pm: tpR3(work.Manual.pluck) };
+          if (anyHa(e)) plan[f.field_id] = e;
+          else delete plan[f.field_id];
           m.close();
           draw();
         }
       }
-    ];
-    if (cur) buttons.unshift({ label: 'Remove', kind: 'danger', left: true, onclick: function (m) { delete sel[f.field_id]; dirty = true; m.close(); draw(); } });
-    modal(f.label, body, buttons);
+    ], { wide: true });
   }
-  const TPTOL = 0.05;
 
-  // ---- the two boxes
-  function chip(id, ha, cls) {
-    const f = find(id);
-    return h('button', { type: 'button', class: 'tp-chip ' + cls, 'data-field': id, onclick: function () { ask(f, !!sel[id].forced || !(data.divisions.some(function (d) { return d.fields.some(function (x) { return x.field_id === id; }); }))); } }, f.code, h('b', null, ha1(ha) + ' ha'));
-  }
-  /** The blocks of the default plan on tomorrow (not the SD's): shown outlined until the SD plans other fields (they move then). */
-  function defaultsOf(key) {
-    const half = key === 'am' ? 'AM' : key === 'pm' ? 'PM' : '';
-    return half
-      ? (data.default_blocks || []).filter(function (b) {
-          return b.half === half;
-        })
-      : [];
-  }
-  /** Division of a field: name and the order of the divisions on the page (the divisions of the candidate list first, as the SD sees them). */
-  function divOf(abbr) {
-    const hit = data.divisions.filter(function (d) {
-      return d.abbr === abbr;
-    })[0];
-    if (hit) return { abbr: abbr, name: hit.name };
-    const f = data.all_fields.filter(function (x) {
-      return x.abbr === abbr;
-    })[0];
-    return { abbr: abbr, name: f && f.division ? f.division : abbr || '-' };
-  }
-  const openDv = {}; // 'box|abbr' -> the details grid of that division is open
-  const sumOf = function (f, k) {
-    return Object.keys(f.parts).reduce(function (n, pn) {
-      return n + (Number(f.parts[pn][k]) || 0);
-    }, 0);
-  };
-  /** The hidden row of a division: a grid, one line per field, every number right-aligned with the same decimals so the digits line up. */
-  function dvGrid(rows) {
-    const head = ['Field', 'Area', 'Plucked', 'Sprayed', 'Tomorrow'];
-    const g = h('div', { class: 'tp-dg', role: 'table' });
-    head.forEach(function (t, i) {
-      g.appendChild(h('span', { class: 'tp-dg-h' + (i ? ' n' : ''), role: 'columnheader' }, t));
-    });
-    rows.forEach(function (r) {
-      const f = r.f;
-      [r.code + (r.dflt ? ' (default)' : ''), f ? numf(f.area_ha, 2) : '', f ? numf(sumOf(f, 'plucked_ha'), 2) : '', f ? numf(sumOf(f, 'sprayed_ha'), 2) : '', numf(r.ha, 2)].forEach(function (t, i) {
-        g.appendChild(h('span', { class: 'tp-dg-c' + (i ? ' n' : '') + (i === 4 ? ' strong' : '') + (r.dflt ? ' dflt' : ''), role: 'cell' }, t));
+  // ---- what is planned, in numbers
+  /** The planned fields in the order of the table: [{f, d (division), drone, man, pd, pm, am, pmB}]; am / pmB = the Morning / Evening share of the drone ha. */
+  function items() {
+    const out = [];
+    data.divisions.forEach(function (d) {
+      d.fields.forEach(function (f) {
+        const p = plan[f.field_id];
+        if (p && anyHa(p)) out.push({ f: f, d: d, drone: p.drone, man: p.man, pd: p.pd, pm: p.pm, am: 0, pmB: 0 });
       });
     });
-    return g;
-  }
-  function sub(title, key, cap) {
-    const ids = Object.keys(sel).filter(function (id) {
-      return sel[id][key] > 0;
+    const dr = out.filter(function (i) {
+      return i.drone >= TPX.TOL;
     });
-    const dflt = defaultsOf(key);
-    const tot = r(
-      ids.reduce(function (n, id) {
-        return n + sel[id][key];
-      }, 0) +
-        dflt.reduce(function (n, b) {
-          return n + b.ha;
-        }, 0)
-    );
-    // group by division, in the order of the divisions on the page
-    const groups = {};
-    const put = function (abbr, item) {
-      (groups[abbr] = groups[abbr] || []).push(item);
-    };
-    ids.forEach(function (id) {
-      const f = find(id);
-      put(f.abbr || '', { id: id, f: f, code: f.code, ha: sel[id][key] });
-    });
-    dflt.forEach(function (b) {
-      put(b.abbr || '', { id: b.field_id, f: find(b.field_id), code: b.code, ha: b.ha, dflt: true, b: b });
-    });
-    const order = data.divisions.map(function (d) {
-      return d.abbr;
-    });
-    Object.keys(groups).forEach(function (a) {
-      if (order.indexOf(a) < 0) order.push(a);
-    });
-    const body = h('div', { class: 'tp-dvs' });
-    order.forEach(function (abbr) {
-      const list = groups[abbr];
-      if (!list) return;
-      const dk = title.toLowerCase() + '|' + abbr,
-        d = divOf(abbr),
-        isOpen = !!openDv[dk],
-        sum = r(
-          list.reduce(function (n, x) {
-            return n + x.ha;
-          }, 0)
+    // the drone ha as saved: the blocks of the server are shown as they are; any change of the drone ha makes the blocks again by the same rule (tpBlocks), as the server will on saving
+    const same =
+      dr.length === Object.keys(savedRows).length &&
+      dr.every(function (i) {
+        const r = savedRows[i.f.field_id];
+        return r && Math.abs(r.drone - i.drone) < 0.0005;
+      });
+    const made = same
+      ? savedRows
+      : tpBlocks(
+          dr.map(function (i) {
+            return { id: i.f.field_id, div: i.d.division_id, divSeq: i.d.seq || 0, seq: i.f.seq || 0, ha: i.drone };
+          }),
+          data.limits.block_max
         );
-      const panel = h('div', { class: 'tp-dv-grid', hidden: isOpen ? null : 'hidden' }, dvGrid(list));
-      const head = h(
-        'button',
-        {
-          type: 'button',
-          class: 'tp-dv-h',
-          'aria-expanded': isOpen ? 'true' : 'false',
-          'data-role': 'tp-dv-toggle',
-          onclick: function () {
-            openDv[dk] = !openDv[dk];
-            head.setAttribute('aria-expanded', openDv[dk] ? 'true' : 'false');
-            if (openDv[dk]) panel.removeAttribute('hidden');
-            else panel.setAttribute('hidden', 'hidden');
-          }
-        },
-        icon('right'),
-        h('span', { class: 'tp-dv-n' }, d.name),
-        h('span', { class: 'tp-dv-s num' }, numf(sum, 2) + ' ha')
-      );
-      body.appendChild(
-        h(
-          'div',
-          { class: 'tp-dv', 'data-division': abbr },
-          head,
-          h(
-            'div',
-            { class: 'tp-chips' },
-            list.map(function (x) {
-              return x.dflt
-                ? h('span', { class: 'tp-chip dflt', 'data-default': x.id, title: 'Default plan' }, x.code, h('b', null, ha1(x.ha) + ' ha'))
-                : chip(x.id, x.ha, key === 'man' ? 'manual' : 'drone');
-            })
-          ),
-          panel
-        )
-      );
+    out.forEach(function (i) {
+      const b = made[i.f.field_id];
+      if (b) {
+        i.am = b.am;
+        i.pmB = b.pm;
+      }
     });
-    if (!order.some(function (a) { return groups[a]; })) body.appendChild(h('div', { class: 'tp-none' }, '-'));
-    return h(
-      'div',
-      { class: 'tp-sub', 'data-box': title.toLowerCase() },
-      h('div', { class: 'tp-sub-h' }, h('span', null, title), cap ? h('small', { class: 'num' + (tot > cap + 1e-9 ? ' over' : '') }, numf(tot, 2) + ' / ' + numf(cap, 2) + ' ha') : h('small', { class: 'num' }, numf(tot, 2) + ' ha')),
-      cap ? h('div', { class: 'tp-cap' }, h('i', { style: 'width:' + Math.min(100, (tot / cap) * 100) + '%' })) : null,
-      body
-    );
+    return out;
   }
-  function boxes() {
-    return h(
-      'div',
-      { class: 'tp-top', 'data-role': 'tp-top' },
-      h('div', { class: 'tp-bx drone' }, h('div', { class: 'tp-bx-h' }, icon('wind'), 'Drone'), h('div', { class: 'tp-subs' }, sub('Morning', 'am', data.limits.block_max), sub('Evening', 'pm', data.limits.block_max))),
-      h('div', { class: 'tp-bx manual' }, h('div', { class: 'tp-bx-h' }, icon('tractor'), 'Manual'), h('div', { class: 'tp-subs one' }, sub('Fields', 'man', 0)))
-    );
+  function stats(list) {
+    const s = { fields: list.length, pluck: { n: 0, ha: 0, d: 0, m: 0 }, spray: { n: 0, ha: 0, d: 0, m: 0 }, am: 0, pm: 0 };
+    list.forEach(function (i) {
+      if (i.pd + i.pm > 0) s.pluck.n++;
+      if (i.drone + i.man > 0) s.spray.n++;
+      s.pluck.d += i.pd;
+      s.pluck.m += i.pm;
+      s.spray.d += i.drone;
+      s.spray.m += i.man;
+      s.am += i.am;
+      s.pm += i.pmB;
+    });
+    s.pluck.ha = s.pluck.d + s.pluck.m;
+    s.spray.ha = s.spray.d + s.spray.m;
+    return s;
   }
-  function actions() {
-    const n = Object.keys(sel).length;
-    return h(
-      'div',
-      { class: 'tp-actions' },
-      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-force', onclick: forceWindow }, icon('plus'), 'Add a field'),
-      h('button', { type: 'button', class: 'btn', 'data-role': 'tp-pic-tomorrow', onclick: function () { picture(); } }, icon('share'), "Share tomorrow's plan"),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn primary',
-          'data-role': 'tp-save',
-          onclick: function (ev) {
-            const btn = ev.currentTarget;
-            run(btn, function () {
-              return api('api_saveTomorrowPlan', {
-                tomorrow: data.tomorrow,
-                picks: Object.keys(sel).map(function (id) {
-                  return { field_id: id, am_ha: sel[id].am, pm_ha: sel[id].pm, man_ha: sel[id].man, forced: !!sel[id].forced };
-                })
-              }).then(function (res) {
-                toast(res.moved ? 'Saved. ' + res.moved + ' default block' + (res.moved > 1 ? 's' : '') + ' moved to a later day.' : 'Saved.');
-                dirty = false;
-                return load();
-              });
-            });
-          }
-        },
-        icon('check'),
-        'Submit'
-      ),
-      dirty ? h('small', { class: 'muted' }, 'not submitted yet') : n ? h('small', { class: 'muted' }, 'submitted') : null
-    );
-  }
+  const fieldsWord = function (n) {
+    return n + (n === 1 ? ' field' : ' fields');
+  };
 
-  // ---- the bubble: the same boxes, on top of the page wherever you are
-  function closePanel() {
-    panelOpen = false;
-    if (panel) panel.remove();
-    panel = null;
-  }
-  /** (Re)draw the open panel with the current boxes: it follows every change and only the bubble closes it. */
-  function paintPanel() {
-    if (panel) panel.remove();
-    panel = null;
-    if (!panelOpen || !document.body.contains(box)) return;
-    panel = h('div', { class: 'tp-panel', 'data-role': 'tp-panel' }, boxes(), actions());
-    document.body.appendChild(panel);
-  }
+  // ---- the bubble and its window: estate -> divisions -> fields
   function paintBubble() {
-    const n = Object.keys(sel).length;
     if (bubble) bubble.remove();
     bubble = null;
-    if ((!n && !panelOpen) || !document.body.contains(box)) return paintPanel();
-    const t = totals();
+    if (!document.body.contains(box)) return;
+    const n = items().length;
     bubble = h(
       'button',
       {
         type: 'button',
-        class: 'tp-bubble',
+        class: 'tp-bubble' + (dirty() ? ' dirty' : ''),
         'data-role': 'tp-bubble',
-        'aria-label': 'Show my selection',
-        onclick: function () {
-          panelOpen = !panelOpen;
-          paintPanel();
-        }
+        'aria-label': "Tomorrow's plan: " + fieldsWord(n) + (dirty() ? ', not saved yet' : ''),
+        onclick: openPanel
       },
       icon('binoculars'),
-      h('b', null, ha1(t.am + t.pm + t.man))
+      h('b', { 'data-role': 'tp-count' }, String(n))
     );
     document.body.appendChild(bubble);
-    paintPanel();
+  }
+  function openPanel() {
+    if (panel) return;
+    let lvl = 'estate',
+      divKey = null;
+    const msg = h('div', { 'data-role': 'tpp-msg' }),
+      body = h('div', { class: 'tpp', 'data-role': 'tp-panel' });
+    const crumbs = function () {
+      const b = function (label, to, role) {
+        return h('button', { type: 'button', class: 'tpp-crumb', 'data-role': role, onclick: function () { lvl = to; divKey = to === 'estate' ? null : divKey; paint(); } }, label);
+      };
+      const out = [b('Estate', 'estate', 'tpp-c-estate')];
+      if (lvl !== 'estate') out.push(b('Divisions', 'divs', 'tpp-c-divs'));
+      if (lvl === 'fields') out.push(h('span', { class: 'tpp-crumb here' }, (data.divisions.filter(function (d) { return d.division_id === divKey; })[0] || {}).name || ''));
+      return h('div', { class: 'tpp-crumbs' }, out);
+    };
+    const split = function (d, m) {
+      return h('span', { class: 'tpp-split' }, h('i', { class: 'drone' }, 'Drone ' + numf(d, 2)), h('i', { class: 'manual' }, 'Manual ' + numf(m, 2)));
+    };
+    const estate = function (list) {
+      const s = stats(list),
+        L = data.limits,
+        wrap = h('div', { class: 'tpp-estate', 'data-role': 'tpp-estate' });
+      const tile = function (cls, ic, title, o, role) {
+        return h(
+          'button',
+          { type: 'button', class: 'tpp-tile ' + cls, 'data-role': role, onclick: function () { lvl = 'divs'; paint(); } },
+          h('span', { class: 'tpp-k' }, icon(ic), title),
+          h('b', { class: 'tpp-big num' }, numf(o.ha, 2), h('small', null, ' ha')),
+          h('span', { class: 'tpp-n' }, fieldsWord(o.n)),
+          split(o.d, o.m),
+          h('span', { class: 'tpp-go' }, 'By division', icon('right'))
+        );
+      };
+      wrap.appendChild(h('div', { class: 'tpp-tiles' }, tile('pluck', 'basket', 'To pluck', s.pluck, 'tpp-pluck'), tile('spray', 'droplet', 'To spray', s.spray, 'tpp-spray')));
+      const dayTot = s.am + s.pm,
+        over = s.am > L.block_max + 1e-9 || s.pm > L.block_max + 1e-9 || dayTot > L.day_max + 1e-9;
+      wrap.appendChild(
+        h(
+          'div',
+          { class: 'tpp-blocks' + (over ? ' over' : ''), 'data-role': 'tpp-blocks' },
+          h('span', { class: 'tpp-bk' }, icon('wind'), 'Drone blocks'),
+          h('span', { class: 'tpp-b', 'data-block': 'morning' }, 'Morning ', h('b', { class: 'num' }, numf(s.am, 2)), ' / ' + numf(L.block_max, 2)),
+          h('span', { class: 'tpp-b', 'data-block': 'evening' }, 'Evening ', h('b', { class: 'num' }, numf(s.pm, 2)), ' / ' + numf(L.block_max, 2)),
+          h('span', { class: 'tpp-b', 'data-block': 'day' }, 'Day ', h('b', { class: 'num' }, numf(dayTot, 2)), ' / ' + numf(L.day_max, 2))
+        )
+      );
+      return wrap;
+    };
+    const divisions = function (list) {
+      const wrap = h('div', { class: 'tpp-divs', 'data-role': 'tpp-divisions' });
+      data.divisions.forEach(function (d) {
+        const mine = list.filter(function (i) {
+          return i.d.division_id === d.division_id;
+        });
+        if (!mine.length) return;
+        const s = stats(mine);
+        wrap.appendChild(
+          h(
+            'button',
+            { type: 'button', class: 'tpp-dv', 'data-division': d.abbr, onclick: function () { lvl = 'fields'; divKey = d.division_id; paint(); } },
+            h('span', { class: 'tpp-dn' }, h('b', null, d.name), h('small', null, fieldsWord(mine.length))),
+            h('span', { class: 'tpp-dm pluck' }, h('small', null, 'Pluck'), h('b', { class: 'num', 'data-role': 'dv-pluck' }, numf(s.pluck.ha, 2))),
+            h('span', { class: 'tpp-dm spray' }, h('small', null, 'Spray'), h('b', { class: 'num', 'data-role': 'dv-spray' }, numf(s.spray.ha, 2))),
+            icon('right')
+          )
+        );
+      });
+      return wrap;
+    };
+    const dash = function (v) {
+      return v > 0 ? numf(v, 2) : '-';
+    };
+    const fieldsOf = function (list) {
+      const mine = list.filter(function (i) {
+        return i.d.division_id === divKey;
+      });
+      const g = h('div', { class: 'tpp-fl', role: 'table', 'data-role': 'tpp-fields' });
+      const hd = function (what, pn) {
+        return h('span', { class: 'tpp-h ' + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), h('b', null, pn));
+      };
+      g.appendChild(h('div', { class: 'tpp-fh', role: 'row' }, h('span', { class: 'tpp-h', role: 'columnheader' }, h('b', null, 'Field')), hd('Plucking', 'Drone'), hd('Plucking', 'Manual'), hd('Foliar', 'Drone'), hd('Foliar', 'Manual')));
+      mine.forEach(function (i) {
+        const blocks = [];
+        if (i.am > 0) blocks.push(['Morning', i.am]);
+        if (i.pmB > 0) blocks.push(['Evening', i.pmB]);
+        g.appendChild(
+          h(
+            'div',
+            { class: 'tpp-fr', role: 'row', 'data-code': i.f.code },
+            h('span', { class: 'tpp-fc', role: 'rowheader' }, h('b', null, i.f.code)),
+            h('span', { class: 'tpp-c num drone', 'data-role': 'f-pluck-drone', role: 'cell' }, dash(i.pd)),
+            h('span', { class: 'tpp-c num manual', 'data-role': 'f-pluck-manual', role: 'cell' }, dash(i.pm)),
+            h(
+              'span',
+              { class: 'tpp-c num drone', 'data-role': 'f-foliar-drone', role: 'cell' },
+              dash(i.drone),
+              blocks.length
+                ? h(
+                    'span',
+                    { class: 'tpp-blk' },
+                    blocks.map(function (b) {
+                      return h('small', { class: 'blk ' + b[0].toLowerCase(), 'data-block': b[0].toLowerCase() }, b[0] + ' ' + numf(b[1], 2));
+                    })
+                  )
+                : null
+            ),
+            h('span', { class: 'tpp-c num manual', 'data-role': 'f-foliar-manual', role: 'cell' }, dash(i.man))
+          )
+        );
+      });
+      const s = stats(mine);
+      g.appendChild(
+        h(
+          'div',
+          { class: 'tpp-fr total', role: 'row' },
+          h('span', { class: 'tpp-fc', role: 'rowheader' }, h('b', null, 'Total')),
+          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.pd; }, 0))),
+          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.pm; }, 0))),
+          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.drone; }, 0))),
+          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.man; }, 0)))
+        )
+      );
+      return g;
+    };
+    function paint() {
+      const list = items();
+      clear(body);
+      body.appendChild(msg);
+      body.appendChild(h('div', { class: 'tpp-top' }, h('b', null, dayName(data.tomorrow)), dirty() ? h('span', { class: 'tag warn', 'data-role': 'tpp-state' }, 'Not saved yet') : list.length ? h('span', { class: 'tag ok', 'data-role': 'tpp-state' }, 'Saved') : null));
+      if (!list.length) {
+        body.appendChild(emptyState('Nothing is planned yet. Tap a field in the table to plan it.', 'calendar'));
+        return;
+      }
+      if (lvl !== 'estate') body.appendChild(crumbs());
+      body.appendChild(lvl === 'estate' ? estate(list) : lvl === 'divs' ? divisions(list) : fieldsOf(list));
+    }
+    const showErr = function (text) {
+      clear(msg);
+      if (text) msg.appendChild(msgBox('err', text));
+    };
+    const m = modal("Tomorrow's plan", body, [
+      { label: 'Close', onclick: function (mm) { mm.close(); } },
+      { label: 'Share', icon: 'share', onclick: function () { picture(); } },
+      {
+        label: 'Save plan',
+        kind: 'primary',
+        icon: 'check',
+        onclick: function (mm, b) {
+          showErr('');
+          run(b, savePlan).then(function () {}, function () {});
+          function savePlan() {
+            return api('api_saveTomorrowPlan', {
+              tomorrow: data.tomorrow,
+              picks: items().map(function (i) {
+                return { field_id: i.f.field_id, drone_ha: i.drone, man_ha: i.man, pluck_drone_ha: i.pd, pluck_man_ha: i.pm };
+              })
+            }).then(
+              function (res) {
+                toast(res.fields ? 'Saved: ' + fieldsWord(res.fields) + '.' : 'Saved: the plan is empty.');
+                saved = sigOf();
+                return load(true);
+              },
+              function (e) {
+                showErr(e.message); // (a limit of a block or of the day, or of a round)
+              }
+            );
+          }
+        }
+      }
+    ], {
+      wide: true,
+      onClose: function () {
+        panel = null;
+      }
+    });
+    panel = { paint: paint, api: m };
+    paint();
   }
 
-  // ---- the picture of tomorrow's plan (share to WhatsApp, or download). Only tomorrow's plan can be shared from here.
-  function tomorrowModel() {
-    const items = function (key) {
-      const out = Object.keys(sel)
-        .filter(function (id) {
-          return sel[id][key] > 0;
+  // ---- the picture of the plan (share to WhatsApp, or download)
+  function planModel() {
+    const list = items(),
+      order = data.divisions.map(function (d) {
+        return d.name;
+      });
+    const pick = function (key, f) {
+      return list
+        .filter(function (i) {
+          return f(i) > 0;
         })
-        .map(function (id) {
-          const f = find(id);
-          return { label: f.code, abbr: f.abbr || '', div: divOf(f.abbr || '').name, ha: sel[id][key] };
+        .map(function (i) {
+          return { label: i.f.code, abbr: i.d.abbr || '', div: i.d.name, ha: f(i) };
         });
-      return out.concat(
-        defaultsOf(key).map(function (b) {
-          return { label: b.code, abbr: b.abbr || '', div: divOf(b.abbr || '').name, ha: b.ha, dflt: true };
-        })
-      );
     };
     return {
-      title: "Tomorrow's foliar plan",
-      date: fullDate(data.tomorrow),
-      am: items('am'),
-      pm: items('pm'),
-      man: items('man'),
+      title: "Tomorrow's plan",
+      date: dayName(data.tomorrow),
+      am: pick('am', function (i) { return i.am; }),
+      pm: pick('pm', function (i) { return i.pmB; }),
+      man: pick('man', function (i) { return i.man; }),
+      pluckD: pick('pd', function (i) { return i.pd; }),
+      pluckM: pick('pm', function (i) { return i.pm; }),
       cap: data.limits.block_max,
-      order: data.divisions.map(function (d) {
-        return d.name;
-      })
+      order: order
     };
   }
   function picture() {
-    const model = tomorrowModel();
+    const model = planModel();
     const canvas = tpDrawImage(model);
     if (!canvas) return toast('This browser cannot make the picture.', true);
-    const name = 'foliar-tomorrow-plan-' + data.tomorrow + '.png';
+    const name = 'tomorrow-plan-' + data.tomorrow + '.png';
     const blobOf = function () {
       return new Promise(function (res) {
         canvas.toBlob(res, 'image/png');
@@ -20623,140 +20927,30 @@ VIEWS['foliar.tomorrow'] = function (root) {
     ]);
   }
 
-  // ---- adding any field by force
-  function forceWindow() {
-    const list = h('div', { class: 'tp-force-list' }),
-      finder = h('input', { type: 'search', placeholder: 'Field', 'aria-label': 'Search a field' });
-    const paint = function () {
-      clear(list);
-      const q = finder.value.trim().toLowerCase();
-      data.all_fields
-        .filter(function (f) {
-          return !sel[f.field_id] && (!q || f.label.toLowerCase().indexOf(q) >= 0);
-        })
-        .slice(0, 80)
-        .forEach(function (f) {
-          list.appendChild(
-            h('button', { type: 'button', class: 'tp-force-row', 'data-field': f.field_id, onclick: function () { mm.close(); ask(f, true); } }, h('b', null, f.label), bar(f, function (p) { return p.sprayed_ha; }))
-          );
-        });
-    };
-    finder.addEventListener('input', paint);
-    const mm = modal('Add a field', h('div', { class: 'stack' }, finder, list), [{ label: 'Close', onclick: function (m) { m.close(); } }], { wide: true });
-    paint();
-  }
-
-  // ---- progress so far this month: the estate card -> its division cards -> their field cards. Every level has a Drone side and a Manual side.
-  const openDn = {}; // 'estate' / 'div|abbr' -> opened
-  function pctOf(o) {
-    return o && o.ha > 0 ? Math.min(100, Math.round((o.sprayed_ha / o.ha) * 100)) : 0;
-  }
-  /** The standard progress ring: the percentage in the middle, the label above, "sprayed / area ha" below. big = estate / division sides, small = field cards. */
-  function pbar(cls, label, o, big) {
-    const p = pctOf(o);
-    const ring = h('span', { class: 'rg' });
-    ring.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="rg-t" cx="20" cy="20" r="16"/><circle class="rg-v" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="' + p + ' 100"/></svg>';
-    ring.appendChild(h('b', { class: 'rg-p num' }, p + '%'));
-    return h(
-      'div',
-      { class: 'dpb ring ' + (big ? 'big ' : 'sm ') + cls },
-      h('span', { class: 'dpb-l' }, label),
-      ring,
-      h('span', { class: 'dpb-n num' }, big ? numf(o.sprayed_ha, 2) + ' of ' + numf(o.ha, 2) + ' ha sprayed' : numf(o.sprayed_ha, 2) + ' / ' + numf(o.ha, 2) + ' ha')
-    );
-  }
-  /** Drone side and manual side of an estate or division card. */
-  function sidesOf(o) {
-    const side = function (cls, label, v) {
-      return h('div', { class: 'dn-side ' + cls }, v && v.ha > 0 ? pbar(cls, label, v, true) : h('div', { class: 'dpb ring off ' + (cls) }, h('span', { class: 'dpb-l' }, label), h('span', { class: 'dpb-n' }, 'no area')));
-    };
-    return h('div', { class: 'dn-sides' }, side('drone', 'Drone', o.drone), side('manual', 'Manual', o.manual));
-  }
-  /** One field: a bar per part it has (two for a mixed field, one for the others). */
-  function fieldProgress(f) {
-    const bars = ['Drone', 'Manual']
-      .filter(function (pn) {
-        return f.parts[pn] && f.parts[pn].ha > 0;
-      })
-      .map(function (pn) {
-        return pbar(pn.toLowerCase(), pn, f.parts[pn]);
-      });
-    return h('div', { class: 'dn-fc', 'data-field': f.field_id }, h('div', { class: 'dn-fc-h' }, h('b', null, f.code), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')), h('div', { class: 'dn-fc-r' }, bars));
-  }
-  function dnCard(key, title, o, cls, count, inner) {
-    const open = !!openDn[key];
-    const toggle = function () {
-      openDn[key] = !openDn[key];
-      const old = box.querySelector('[data-role=tp-done]');
-      if (old) old.replaceWith(completed()); // only this section is drawn again
-    };
-    const head = h(
-      'button',
-      { type: 'button', class: 'dn-h', 'aria-expanded': open ? 'true' : 'false', 'data-role': 'dn-toggle' },
-      icon('right'),
-      h('span', { class: 'dn-t' }, title),
-      h('small', { class: 'dn-c' }, count + (count === 1 ? ' field' : ' fields'))
-    );
-    // the whole heading area (title row and the rings) opens / closes the card; a tap on the cards inside does not
-    const top = h('div', { class: 'dn-top', onclick: toggle }, head, sidesOf(o));
-    return h('div', { class: 'dn-card ' + cls + (open ? ' open' : ''), 'data-key': key }, top, open ? inner() : null);
-  }
-  const inDiv = function (d) {
-    return data.all_fields.filter(function (f) {
-      return f.abbr === d.abbr;
-    });
-  };
-  function completed() {
-    const c = data.completed;
-    const wrap = h('div', { class: 'tp-sec', 'data-role': 'tp-done' }, h('h3', null, 'Progress this month'));
-    wrap.appendChild(
-      dnCard('estate', 'Estate', c.estate, 'estate', data.all_fields.length, function () {
-        const grid = h('div', { class: 'dn-divs' });
-        c.divisions.forEach(function (d) {
-          grid.appendChild(
-            dnCard('div|' + d.abbr, d.name, d, 'division', inDiv(d).length, function () {
-              const fg = h('div', { class: 'dn-fgrid' });
-              inDiv(d).forEach(function (f) {
-                fg.appendChild(fieldProgress(f));
-              });
-              return fg;
-            })
-          );
-        });
-        return grid;
-      })
-    );
-    return wrap;
-  }
-
+  // ---- drawing the page
   function draw() {
     clear(box);
-    box.appendChild(h('div', { class: 'tp-head' }, h('b', null, fullDate(data.tomorrow)), data.default_ha > 0 ? h('small', { class: 'muted' }, 'default plan: ' + ha1(data.default_ha) + ' ha') : null));
-    box.appendChild(boxes());
-    box.appendChild(actions());
-    if (!data.divisions.length) box.appendChild(emptyState('No field was plucked in the last 3 days that still needs foliar.', 'wind'));
-    data.divisions.forEach(function (d) {
-      const sec = h('div', { class: 'tp-sec', 'data-division': d.abbr }, h('h3', null, d.name));
-      const grid = h('div', { class: 'tp-grid' });
-      d.fields.forEach(function (f) {
-        grid.appendChild(fieldCard(f));
-      });
-      sec.appendChild(grid);
-      box.appendChild(sec);
-    });
-    box.appendChild(completed());
+    box.appendChild(h('div', { class: 'tp-head' }, h('b', { 'data-role': 'tp-day' }, dayName(data.tomorrow)), dirty() ? h('small', { class: 'tag warn' }, 'not saved yet') : null));
+    box.appendChild(keyEl());
+    if (!data.divisions.length) box.appendChild(emptyState('No field is set up for planning yet.', 'map'));
+    else box.appendChild(tableEl());
     paintBubble();
+    if (panel) panel.paint();
   }
-
-  function load() {
-    return api('api_tomorrowPlan').then(
+  /** (Re)load the figures. keep = the SD's unsaved plan stays; otherwise the plan is the one saved on the server. */
+  function load(afterSave) {
+    return api('api_tomorrowTable').then(
       function (d) {
         data = d;
-        if (!dirty) {
-          sel = {};
+        if (afterSave || !saved) {
+          plan = {};
+          savedRows = {};
           d.plan.forEach(function (p) {
-            sel[p.field_id] = { am: p.am_ha, pm: p.pm_ha, man: p.man_ha, forced: !!p.forced };
+            const e = { drone: p.drone_ha, man: p.man_ha, pd: p.pluck_drone_ha, pm: p.pluck_man_ha };
+            if (anyHa(e)) plan[p.field_id] = e;
+            if (p.drone_ha >= TPX.TOL) savedRows[p.field_id] = { drone: p.drone_ha, am: p.am_ha, pm: p.pm_ha };
           });
+          saved = sigOf();
         }
         draw();
       },
@@ -20770,7 +20964,6 @@ VIEWS['foliar.tomorrow'] = function (root) {
   const watch = setInterval(function () {
     if (!document.body.contains(box)) {
       clearInterval(watch);
-      closePanel();
       if (bubble) bubble.remove();
       bubble = null;
     }
@@ -20778,8 +20971,144 @@ VIEWS['foliar.tomorrow'] = function (root) {
   load();
 };
 
-/** Draw the picture of tomorrow's plan on a canvas: Drone (Morning | Evening) and Manual, every box division by division, one line per field, the hectares right-aligned with the same
- *  decimals so the digits line up. Items: {label (field code), div (division name), ha, dflt}. Returns null when the browser has no canvas. */
+// ----------------------------------------------------------------------------------------------------------------------------------------------------------------- THE PLAN FOR EVERYBODY ELSE
+/** "Tomorrow's plan" (task plan.view): the plan the SD saved, only the part of this person. AFO: plucking of own fields; Field Officer: foliar and plucking of own divisions; pilot: the drone blocks. */
+VIEWS['plan.view'] = function (root) {
+  const box = h('div', { class: 'pv', 'data-role': 'plan-view' });
+  root.appendChild(pageHead("Tomorrow's plan", 'What the SD planned for tomorrow, for your fields.'));
+  root.appendChild(box);
+  box.appendChild(skeleton(3));
+  const addDay = function (iso, n) {
+    return new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  };
+  const dayName = function (iso) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(iso);
+  };
+  const ha = function (v) {
+    return v > 0 ? numf(v, 2) : '-';
+  };
+  const sum = function (rows, k) {
+    return rows.reduce(function (n, r) {
+      return n + (Number(r[k]) || 0);
+    }, 0);
+  };
+  const draw = function (d) {
+    clear(box);
+    const today = S.today || Local.today(),
+      rel = d.tomorrow === addDay(today, 1) ? 'Tomorrow' : d.tomorrow === today ? 'Today' : '';
+    box.appendChild(h('div', { class: 'pv-hero', 'data-role': 'pv-day' }, h('small', null, rel || 'Plan for'), h('h2', null, dayName(d.tomorrow))));
+    if (d.tomorrow < today) {
+      box.appendChild(msgBox('warn', 'This plan was for ' + fullDate(d.tomorrow) + ', which has passed. It updates when this phone has signal.'));
+      return;
+    }
+    if (!d.planned) {
+      box.appendChild(h('div', { class: 'card', 'data-role': 'pv-empty' }, emptyState('The SD has not planned tomorrow yet', 'calendar')));
+      return;
+    }
+    const sh = d.show,
+      pilot = sh.drone && !sh.manual && !sh.pluck;
+    const tile = function (cls, label, v, role) {
+      return h('div', { class: 'pv-tile ' + cls, 'data-role': role }, h('small', null, label), h('b', { class: 'num' }, numf(v, 2), h('small', null, ' ha')));
+    };
+    const tiles = h('div', { class: 'pv-tiles' });
+    if (pilot) {
+      tiles.appendChild(tile('drone', 'Morning', sum(d.rows, 'am_ha'), 'pv-t-am'));
+      tiles.appendChild(tile('drone', 'Evening', sum(d.rows, 'pm_ha'), 'pv-t-pm'));
+    } else {
+      if (sh.pluck) {
+        tiles.appendChild(tile('drone', 'Plucking drone', sum(d.rows, 'pluck_drone_ha'), 'pv-t-pluck-drone'));
+        tiles.appendChild(tile('manual', 'Plucking manual', sum(d.rows, 'pluck_man_ha'), 'pv-t-pluck-manual'));
+      }
+      if (sh.drone) tiles.appendChild(tile('drone', 'Foliar drone', sum(d.rows, 'drone_ha'), 'pv-t-foliar-drone'));
+      if (sh.manual) tiles.appendChild(tile('manual', 'Foliar manual', sum(d.rows, 'man_ha'), 'pv-t-foliar-manual'));
+    }
+    box.appendChild(tiles);
+    const divs = [];
+    d.rows.forEach(function (r) {
+      let g = divs.filter(function (x) {
+        return x.name === r.division;
+      })[0];
+      if (!g) divs.push((g = { name: r.division, abbr: r.abbr, seq: r.division_seq, rows: [] }));
+      g.rows.push(r);
+    });
+    if (pilot) {
+      // the drone blocks: Morning, Evening; the fields of a division together
+      [['Morning', 'am_ha'], ['Evening', 'pm_ha']].forEach(function (b) {
+        const rows = d.rows.filter(function (r) {
+          return r[b[1]] > 0;
+        });
+        if (!rows.length) return;
+        const card = h('section', { class: 'pv-card block ' + b[0].toLowerCase(), 'data-block': b[0].toLowerCase() }, h('div', { class: 'pv-ch' }, h('b', null, icon('wind'), b[0]), h('b', { class: 'num pv-ct' }, numf(sum(rows, b[1]), 2) + ' ha')));
+        divs.forEach(function (g) {
+          const mine = g.rows.filter(function (r) {
+            return r[b[1]] > 0;
+          });
+          if (!mine.length) return;
+          card.appendChild(h('div', { class: 'pv-dv', 'data-division': g.abbr }, h('span', null, g.name)));
+          mine.forEach(function (r) {
+            card.appendChild(h('div', { class: 'pv-line', 'data-code': r.code }, h('b', { class: 'pv-code' }, r.code), h('b', { class: 'pv-big num drone' }, numf(r[b[1]], 2), h('small', null, ' ha'))));
+          });
+        });
+        box.appendChild(card);
+      });
+      return;
+    }
+    // columns of what this person sees
+    const cols = [];
+    if (sh.pluck) cols.push(['Plucking', 'Drone', 'pluck_drone_ha'], ['Plucking', 'Manual', 'pluck_man_ha']);
+    if (sh.drone) cols.push(['Foliar', 'Drone', 'drone_ha']);
+    if (sh.manual) cols.push(['Foliar', 'Manual', 'man_ha']);
+    divs.forEach(function (g) {
+      const grid = h('div', { class: 'pv-grid', role: 'table', style: '--pv-cols:' + cols.length });
+      grid.appendChild(
+        h(
+          'div',
+          { class: 'pv-gh', role: 'row' },
+          h('span', { class: 'pv-h', role: 'columnheader' }, h('b', null, 'Field')),
+          cols.map(function (c) {
+            return h('span', { class: 'pv-h ' + c[1].toLowerCase(), role: 'columnheader' }, h('small', null, c[0]), h('b', null, c[1]));
+          })
+        )
+      );
+      g.rows.forEach(function (r) {
+        grid.appendChild(
+          h(
+            'div',
+            { class: 'pv-gr', role: 'row', 'data-code': r.code },
+            h('span', { class: 'pv-code', role: 'rowheader' }, r.code),
+            cols.map(function (c) {
+              const blk = c[2] === 'drone_ha' && r.drone_ha > 0 ? [r.am_ha > 0 ? 'Morning' : null, r.pm_ha > 0 ? 'Evening' : null].filter(Boolean) : [];
+              return h(
+                'span',
+                { class: 'pv-c num ' + c[1].toLowerCase(), role: 'cell', 'data-col': c[2] },
+                ha(r[c[2]]),
+                blk.length ? h('small', { class: 'pv-blk' }, blk.join(' + ')) : null
+              );
+            })
+          )
+        );
+      });
+      grid.appendChild(
+        h(
+          'div',
+          { class: 'pv-gr total', role: 'row' },
+          h('span', { class: 'pv-code', role: 'rowheader' }, 'Total'),
+          cols.map(function (c) {
+            return h('span', { class: 'pv-c num ' + c[1].toLowerCase(), role: 'cell' }, ha(sum(g.rows, c[2])));
+          })
+        )
+      );
+      box.appendChild(h('section', { class: 'pv-card', 'data-division': g.abbr }, h('div', { class: 'pv-ch' }, h('b', null, g.name), h('small', null, g.rows.length + (g.rows.length === 1 ? ' field' : ' fields'))), grid));
+    });
+  };
+  api('api_tomorrowView').then(draw, function (e) {
+    clear(box);
+    box.appendChild(msgBox('err', e.message));
+  });
+};
+
+/** Draw the picture of tomorrow's plan on a canvas: Drone foliar (Morning | Evening) and Manual foliar, then the plucking (Drone | Manual) when the model has it, every box division by division, one line per field, the hectares
+ *  right-aligned with the same decimals so the digits line up. Items: {label (field code), div (division name), ha, dflt}. Returns null when the browser has no canvas. */
 function tpDrawImage(m) {
   const cv = document.createElement('canvas');
   const ctx = cv.getContext && cv.getContext('2d');
@@ -20830,10 +21159,13 @@ function tpDrawImage(m) {
     return { cols: cs, h: Math.max(60, cs.reduce(function (n, c) { return Math.max(n, c.h); }, 0)) };
   };
   const boxW = (W - PAD * 3) / 2;
+  const hasPluck = !!(m.pluckD || m.pluckM);
   const L = [layout(m.am, 1), layout(m.pm, 1), layout(m.man, 2)];
+  const LP = hasPluck ? [layout(m.pluckD || [], 1), layout(m.pluckM || [], 1)] : null;
   const dh = HEAD + Math.max(L[0].h, L[1].h) + 14;
   const mh = HEAD + L[2].h + 14;
-  const H = 112 + 40 + dh + 50 + mh + 54;
+  const ph = LP ? HEAD + Math.max(LP[0].h, LP[1].h) + 14 : 0;
+  const H = 112 + 40 + dh + 50 + mh + (LP ? 50 + ph : 0) + 54;
   cv.width = W * SC;
   cv.height = H * SC;
   ctx.scale(SC, SC);
@@ -20916,17 +21248,25 @@ function tpDrawImage(m) {
   const top = 122;
   ctx.fillStyle = C.drone;
   ctx.font = '700 22px ' + F;
-  ctx.fillText('DRONE', PAD, top + 6);
+  ctx.fillText('DRONE FOLIAR SPRAY', PAD, top + 6);
   box(PAD, top + 18, boxW, dh, 'Morning', C.drone, m.am, L[0], ' / ' + numf(m.cap, 2));
   box(PAD * 2 + boxW, top + 18, boxW, dh, 'Evening', C.drone, m.pm, L[1], ' / ' + numf(m.cap, 2));
   const my = top + 18 + dh + 40;
   ctx.fillStyle = C.manual;
   ctx.font = '700 22px ' + F;
-  ctx.fillText('MANUAL', PAD, my);
+  ctx.fillText('MANUAL FOLIAR SPRAY', PAD, my);
   box(PAD, my + 12, W - PAD * 2, mh, 'Fields', C.manual, m.man, L[2], '');
+  if (LP) {
+    const py = my + 12 + mh + 40;
+    ctx.fillStyle = C.ink;
+    ctx.font = '700 22px ' + F;
+    ctx.fillText('PLUCKING', PAD, py);
+    box(PAD, py + 12, boxW, ph, 'Drone', C.drone, m.pluckD || [], LP[0], '');
+    box(PAD * 2 + boxW, py + 12, boxW, ph, 'Manual', C.manual, m.pluckM || [], LP[1], '');
+  }
   ctx.fillStyle = C.muted;
   ctx.font = '500 16px ' + F;
-  ctx.fillText('Hectares to spray. "default" = the default plan.', PAD, H - 22);
+  ctx.fillText(LP ? 'Hectares to spray or to pluck.' : 'Hectares to spray. "default" = the default plan.', PAD, H - 22);
   return cv;
 }
 </script>
