@@ -8645,6 +8645,7 @@ function tpPluckField_(recs, f, today, monthStart, resetDays) {
     rounds: b.rounds,
     room_ha: b.room_ha,
     latest_start: latest ? latest.start : '',
+    open_ha: latest && !latest.complete ? round_(Math.max(0, ext - latest.done_ha), 3) : 0, // ha left in the field's latest round when it is unfinished, however old it is (the carry-over of the % can drop a stale round; this does not)
     latest_by: latest ? { Drone: latest.by.Drone, Manual: latest.by.Manual } : { Drone: 0, Manual: 0 }, // the ha each side (drone / manual part) covered in the latest round: the foliar of that side cannot pass it
     days_since: latest ? daysBetween_(latest.start, today) : null
   };
@@ -8911,7 +8912,6 @@ function api_tomorrowAuto(token) {
       tomorrow = addDays_(today, 1);
     const t = tpTable_(today, params),
       recent = tpRecent_(today, tomorrow),
-      reset = Number(params.pluck_round_reset_days) || 0,
       dayMax = Number(params.foliar_day_max_ha) || 9;
     const picks = [],
       skipped = [],
@@ -8924,8 +8924,9 @@ function api_tomorrowAuto(token) {
         pl = f.pluck;
       // 1 / 2: plucking (the whole field)
       let pluck = 0;
-      if (pl && pl.room_ha > TP_TOL && pl.room_ha < f.area_ha - TP_TOL && !(reset > 0 && idle > reset)) {
-        pluck = pl.room_ha;
+      const openHa = pl ? Math.max(pl.open_ha || 0, pl.room_ha < f.area_ha - TP_TOL ? pl.room_ha : 0) : 0;
+      if (openHa > TP_TOL && openHa < f.area_ha - TP_TOL) { // a partly plucked field is ALWAYS completed, however long ago the round started or the last plucking was
+        pluck = openHa;
         p.why.push('plucking: round not finished' + (pl.latest_start ? ' (started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago)' : '') + ', complete it');
       } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
         pluck = Math.min(pl.room_ha, f.area_ha);
