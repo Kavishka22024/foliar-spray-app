@@ -7046,10 +7046,10 @@ td .rt-sees {
 /* ---- Tomorrow's plan: the SD's planning TABLE, the field window with two cards, the bubble window, and the plan page of AFOs / Field Officers / pilots ----
    Round colours (a colour has one meaning each, see DESIGN_STANDARDS.md): plucking rounds R0..R5 = greens-teals (R0 = the part done before the month began, subdued), foliar rounds F1..F4 = pinks-lilacs.
    The method colours (drone blue, manual amber-brown) stay on headings, cards and numbers; the text of a cell is always ink on a light fill (dark mode: ink on a dark fill), contrast 5:1 or more, and every cell says its round in letters (R2, F1). */
-:root{--pr0:#cdd6d0;--pr1:#d3e68a;--pr2:#9bd78f;--pr3:#5fc49c;--pr4:#55b9c2;--pr5:#d2bd62;--fr1:#f4b6cf;--fr2:#e58fb8;--fr3:#d7a3ec;--fr4:#bfb4f2;--hatch:rgba(19,34,26,.24)}
-@media (prefers-color-scheme: dark){:root{--pr0:#3a463f;--pr1:#5b6b20;--pr2:#2f6b32;--pr3:#1f6b53;--pr4:#1f5f68;--pr5:#6b5c1c;--fr1:#7a3552;--fr2:#8a3a68;--fr3:#6a3f86;--fr4:#54407d;--hatch:rgba(232,240,234,.34)}}
+:root{--pr0:#cdd6d0;--pr1:#d3e68a;--pr2:#9bd78f;--pr3:#5fc49c;--pr4:#55b9c2;--pr5:#d2bd62;--fr0:#e6d5dd;--fr1:#f4b6cf;--fr2:#e58fb8;--fr3:#d7a3ec;--fr4:#bfb4f2;--hatch:rgba(19,34,26,.24)}
+@media (prefers-color-scheme: dark){:root{--pr0:#3a463f;--pr1:#5b6b20;--pr2:#2f6b32;--pr3:#1f6b53;--pr4:#1f5f68;--pr5:#6b5c1c;--fr0:#4a3a42;--fr1:#7a3552;--fr2:#8a3a68;--fr3:#6a3f86;--fr4:#54407d;--hatch:rgba(232,240,234,.34)}}
 .k-p0{background-color:var(--pr0)}.k-p1{background-color:var(--pr1)}.k-p2{background-color:var(--pr2)}.k-p3{background-color:var(--pr3)}.k-p4{background-color:var(--pr4)}.k-p5{background-color:var(--pr5)}
-.k-f1{background-color:var(--fr1)}.k-f2{background-color:var(--fr2)}.k-f3{background-color:var(--fr3)}.k-f4{background-color:var(--fr4)}
+.k-f0{background-color:var(--fr0)}.k-f1{background-color:var(--fr1)}.k-f2{background-color:var(--fr2)}.k-f3{background-color:var(--fr3)}.k-f4{background-color:var(--fr4)}
 .tp{display:grid;gap:14px;max-width:1040px;padding-bottom:96px}
 .tp-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 .tp-head b{font-size:1.05rem}
@@ -20232,11 +20232,12 @@ const tpClamp = function (v, a, b) {
 };
 /** The colour class of a round: plucking rounds 0..5 (0 = the part done before the month began), foliar rounds 1..4. */
 function tpKl(kind, round) {
-  return kind === 'pluck' ? 'k-p' + tpClamp(round, 0, 5) : 'k-f' + tpClamp(round, 1, 4);
+  return kind === 'pluck' ? 'k-p' + tpClamp(round, 0, 5) : 'k-f' + tpClamp(round, 0, 4);
 }
-/** The number of the round a bar band stands for: plucking band 0 is round 0 when part of it was done before the month (carry-over), else round 1; foliar band 0 is round 1. */
+/** The number of the round a bar band stands for. What a round left unfinished at the month's start (carry-over, carry % of the part) belongs to the NEW month when less than half of it was done (it has
+ *  more than half to go: shown as round 1), else to the month before (round 0, most of it was done then). No carry-over: the first band is round 1. */
 function tpRoundNo(kind, band, carry) {
-  return kind === 'pluck' ? band + (carry > 0 ? 0 : 1) : band + 1;
+  return band + (carry >= 50 ? 0 : 1);
 }
 /** Where a part stands: the band (= rounds completed, the round the bar is in), the % of the band done, and whether a round has just been completed exactly. */
 function tpBase(x, ext) {
@@ -20533,8 +20534,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
     return h(
       'div',
       { class: 'tpk', 'data-role': 'tp-key' },
-      h('span', { class: 'tpk-g' }, h('b', null, 'Plucking round'), sw('pluck', 0, 'R0 (before this month)'), [1, 2, 3, 4, 5].map(function (n) { return sw('pluck', n, 'R' + n); })),
-      h('span', { class: 'tpk-g' }, h('b', null, 'Foliar round'), [1, 2, 3, 4].map(function (n) { return sw('foliar', n, 'F' + n); }))
+      h('span', { class: 'tpk-g' }, h('b', null, 'Plucking round'), sw('pluck', 0, 'R0 (from last month)'), [1, 2, 3, 4, 5].map(function (n) { return sw('pluck', n, 'R' + n); })),
+      h('span', { class: 'tpk-g' }, h('b', null, 'Foliar round'), [0, 1, 2, 3, 4].map(function (n) { return sw('foliar', n, 'F' + n); }))
     );
   }
 

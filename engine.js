@@ -8609,6 +8609,13 @@ function tpBand_(cumHa, ext) {
   return { rounds: k, room_ha: round_(Math.max(0, (k + 1) * ext - Math.max(cumHa, k * ext)), 3) };
 }
 
+/** ROUND 0: when half or more of the round that was open at the month's start was already done (carry % >= 50) that round belongs to last month (round 0) and is only finished here. When it is
+ *  complete the next round (round 1) starts again from 0%: the 100 of round 0 are taken off the running total and the carry-over no longer counts. Returns {cum, carry} in ha. */
+function tpShiftRound0_(cum, carry, ext) {
+  if (carry > 0 && round_((carry / ext) * 100, 1) >= 50 && cum >= ext - TP_TOL) return { cum: Math.max(0, cum - ext), carry: 0 };
+  return { cum: cum, carry: carry };
+}
+
 /** The plucking of one part this month as a running %: the part's rounds are worked out from every record (buildRounds_); the round that was OPEN at the start of the month is the carry-over (its ha done
  *  before the month count first: ROUND 0, a % below 100), then the ha plucked in the month are added, so the % counts on through the rounds. `recs` = the field's active plucking rows up to today. */
 function tpPluckPart_(recs, f, method, today, monthStart, resetDays) {
@@ -8629,7 +8636,9 @@ function tpPluckPart_(recs, f, method, today, monthStart, resetDays) {
     const last = i === rounds.length - 1;
     if (ps > 0 || (last && !rd.expired && !(resetDays > 0 && daysBetween_(rd.last, today) > resetDays))) carry = pre;
   });
-  const cum = carry + post,
+  const sh = tpShiftRound0_(carry + post, carry, ext);
+  carry = sh.carry;
+  const cum = sh.cum,
     b = tpBand_(cum, ext),
     latest = rounds.length ? rounds[rounds.length - 1] : null;
   return {
@@ -8643,14 +8652,25 @@ function tpPluckPart_(recs, f, method, today, monthStart, resetDays) {
     days_since: latest ? daysBetween_(latest.start, today) : null
   };
 }
-/** The foliar spraying of one part this month as a running % (the month's budget lines, see budgetLines_), over as many rounds as were sprayed. */
-function tpFoliarPart_(lines, ext) {
+/** The foliar spraying of one part this month as a running %, over as many rounds as were sprayed. Like the plucking, what a round left unfinished at the end of last month is carried in (the
+ *  ha sprayed last month beyond whole rounds of the part), then the month's own ha are added. `rows` = the part's active spray lines (date, ha). */
+function tpFoliarPart_(rows, ext, month) {
   if (!(ext > 0)) return null;
-  const done = (lines || []).reduce(function (n, l) {
-      return n + l.ha;
-    }, 0),
-    b = tpBand_(done, ext);
-  return { ha: round_(ext, 3), done_ha: round_(done, 3), pct: round_((done / ext) * 100, 1), rounds: b.rounds, room_ha: b.room_ha };
+  const prevMonth = addMonths_(month, -1);
+  let prev = 0,
+    done = 0;
+  (rows || []).forEach(function (l) {
+    const m = monthKey_(l.date);
+    if (m === prevMonth) prev += l.ha;
+    else if (m === month) done += l.ha;
+  });
+  let carry = prev - Math.floor((prev + TP_TOL) / ext) * ext;
+  if (carry < TP_TOL) carry = 0;
+  const sh = tpShiftRound0_(carry + done, carry, ext);
+  carry = sh.carry;
+  const cum = sh.cum,
+    b = tpBand_(cum, ext);
+  return { ha: round_(ext, 3), done_ha: round_(cum, 3), pct: round_((cum / ext) * 100, 1), carry_pct: round_((carry / ext) * 100, 1), rounds: b.rounds, room_ha: b.room_ha };
 }
 /** Every active, fully set up field with the table figures (see above). */
 function tpTable_(today, params) {
@@ -8665,10 +8685,12 @@ function tpTable_(today, params) {
     if (r.status !== 'Active' || r.date > today || ha <= 0) return;
     (leaf[r.field_id] = leaf[r.field_id] || []).push({ date: r.date, method: r.method, area_ha: ha, entered_at: r.entered_at });
   });
-  const sprayRows = dbAll_(SHEETS.SPRAY).filter(function (l) {
-    return l.date <= today;
+  const spray = { Drone: {}, Manual: {} };
+  dbAll_(SHEETS.SPRAY).forEach(function (l) {
+    const ha = Number(l.area_ha) || 0;
+    if (l.status !== 'Active' || l.date > today || ha <= 0 || !spray[l.method]) return;
+    (spray[l.method][l.field_id] = spray[l.method][l.field_id] || []).push({ date: l.date, ha: ha });
   });
-  const budget = { Drone: budgetLines_(sprayRows, idx, month, 'Drone'), Manual: budgetLines_(sprayRows, idx, month, 'Manual') };
   const out = [];
   Object.keys(idx).forEach(function (id) {
     const f = idx[id];
@@ -8677,7 +8699,7 @@ function tpTable_(today, params) {
     ['Drone', 'Manual'].forEach(function (m) {
       const ext = partExt_(f, m);
       if (!(ext > 0)) return;
-      parts[m] = { ha: round_(ext, 3), pluck: tpPluckPart_(leaf[id] || [], f, m, today, monthStart, reset), foliar: tpFoliarPart_(budget[m][id], ext) };
+      parts[m] = { ha: round_(ext, 3), pluck: tpPluckPart_(leaf[id] || [], f, m, today, monthStart, reset), foliar: tpFoliarPart_(spray[m][id], ext, month) };
     });
     out.push({
       field_id: id,
