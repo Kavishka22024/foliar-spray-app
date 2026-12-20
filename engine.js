@@ -8280,35 +8280,35 @@ function api_saveTomorrowPlan(token, p) {
         const f = byId[String(x.field_id || '')];
         if (!f) fail_('Row ' + (i + 1) + ': this is not a field that can be planned.', 'VALIDATION');
         // the planning TABLE sends one drone figure per field (drone_ha, man_ha, pluck_drone_ha, pluck_man_ha): the blocks are made below; the old form sends am_ha / pm_ha
-        const tableForm = x.drone_ha !== undefined || x.man_ha !== undefined && x.am_ha === undefined && x.pm_ha === undefined || x.pluck_drone_ha !== undefined || x.pluck_man_ha !== undefined;
+        const tableForm = x.drone_ha !== undefined || x.man_ha !== undefined && x.am_ha === undefined && x.pm_ha === undefined || x.pluck_ha !== undefined || x.pluck_drone_ha !== undefined || x.pluck_man_ha !== undefined;
         let am = tableForm ? 0 : num(x.am_ha, f.label + ' morning ha'),
           pm = tableForm ? 0 : num(x.pm_ha, f.label + ' evening ha'),
           man = num(x.man_ha, f.label + ' manual ha');
         let forced = x.forced === true || x.forced === 'true';
         let droneAll = 0,
-          pluckD = 0,
-          pluckM = 0;
+          pluckAll = 0;
         if (tableForm) {
           const tf = tableById()[f.field_id];
           droneAll = num(x.drone_ha, f.label + ' drone ha');
-          pluckD = num(x.pluck_drone_ha, f.label + ' drone plucking ha');
-          pluckM = num(x.pluck_man_ha, f.label + ' manual plucking ha');
+          // plucking: ONE figure per field (pluck_ha); the first version sent one per part, they add up
+          pluckAll = num(x.pluck_ha, f.label + ' plucking ha') + num(x.pluck_drone_ha, f.label + ' plucking ha') + num(x.pluck_man_ha, f.label + ' plucking ha');
           [
-            ['Drone', droneAll, 'foliar'],
-            ['Manual', man, 'foliar'],
-            ['Drone', pluckD, 'pluck'],
-            ['Manual', pluckM, 'pluck']
+            ['Drone', droneAll],
+            ['Manual', man]
           ].forEach(function (q) {
             if (q[1] < TP_TOL) return;
             const pt = tf && tf.parts[q[0]];
             if (!pt) fail_(f.label + ' has no ' + q[0].toLowerCase() + ' part.', 'VALIDATION');
-            const room = q[2] === 'foliar' ? pt.foliar.room_ha : pt.pluck.room_ha;
-            if (q[1] > room + TP_TOL)
-              fail_(f.label + ': ' + round_(q[1], 2) + ' ha of ' + (q[2] === 'foliar' ? 'foliar spraying' : 'plucking') + ' on the ' + q[0].toLowerCase() + ' part is more than is left of its round (' + round_(room, 2) + ' ha).', 'VALIDATION');
+            if (q[1] > pt.foliar.room_ha + TP_TOL)
+              fail_(f.label + ': ' + round_(q[1], 2) + ' ha of foliar spraying on the ' + q[0].toLowerCase() + ' part is more than is left of its round (' + round_(pt.foliar.room_ha, 2) + ' ha).', 'VALIDATION');
           });
+          if (pluckAll >= TP_TOL) {
+            if (!tf || !tf.pluck) fail_(f.label + ' has no area to pluck.', 'VALIDATION');
+            if (pluckAll > tf.pluck.room_ha + TP_TOL) fail_(f.label + ': ' + round_(pluckAll, 2) + ' ha of plucking is more than is left of its round (' + round_(tf.pluck.room_ha, 2) + ' ha).', 'VALIDATION');
+          }
           const fp = f.parts;
           forced = (fp.Drone && droneAll > fp.Drone.left_ha + TP_TOL) || (fp.Manual && man > fp.Manual.left_ha + TP_TOL) || false; // beyond what the month's first round has left: marked as added by force
-          if (droneAll + man + pluckD + pluckM < TP_TOL) fail_(f.label + ': choose the hectares.', 'VALIDATION');
+          if (droneAll + man + pluckAll < TP_TOL) fail_(f.label + ': choose the hectares.', 'VALIDATION');
         }
         const check = function (part, ha) {
           if (ha < TP_TOL) return;
@@ -8324,7 +8324,7 @@ function api_saveTomorrowPlan(token, p) {
           if (am + pm + man < TP_TOL) fail_(f.label + ': choose the hectares.', 'VALIDATION');
         }
         if (!clean[f.field_id]) order.push(f.field_id);
-        clean[f.field_id] = { f: f, am: am, pm: pm, man: man, forced: forced, drone: droneAll, pluckD: pluckD, pluckM: pluckM, table: tableForm };
+        clean[f.field_id] = { f: f, am: am, pm: pm, man: man, forced: forced, drone: droneAll, pluck: pluckAll, table: tableForm };
       });
 
       // the table form gives one drone figure per field: make the Morning and Evening blocks (one division's fields together)
@@ -8518,16 +8518,11 @@ function api_saveTomorrowPlan(token, p) {
       });
       const pluck = [];
       order.forEach(function (id) {
-        [
-          ['Drone', clean[id].pluckD],
-          ['Manual', clean[id].pluckM]
-        ].forEach(function (q) {
-          if (q[1] >= TP_TOL) pluck.push({ plan_id: newId_('PPL'), date: tomorrow, field_id: id, part: q[0], ha: q[1], status: 'Active', created_by: by, created_at: now });
-        });
+        if (clean[id].pluck >= TP_TOL) pluck.push({ plan_id: newId_('PPL'), date: tomorrow, field_id: id, part: 'Field', ha: clean[id].pluck, status: 'Active', created_by: by, created_at: now });
       });
       if (pluck.length) dbAppend_(SHEETS.PLUCK_PLAN, pluck);
       audit_(by, 'FOLIAR_TOMORROW_SAVE', 'foliar_stamp', tomorrow, {
-        pluck_ha: round_(order.reduce(function (n, id) { return n + (clean[id].pluckD || 0) + (clean[id].pluckM || 0); }, 0), 2),
+        pluck_ha: round_(order.reduce(function (n, id) { return n + (clean[id].pluck || 0); }, 0), 2),
         fields: order.length,
         drone_ha: round_(order.reduce(function (n, id) { return n + clean[id].am + clean[id].pm; }, 0), 2),
         manual_ha: round_(order.reduce(function (n, id) { return n + clean[id].man; }, 0), 2),
@@ -8616,12 +8611,13 @@ function tpShiftRound0_(cum, carry, ext) {
   return { cum: cum, carry: carry };
 }
 
-/** The plucking of one part this month as a running %: the part's rounds are worked out from every record (buildRounds_); the round that was OPEN at the start of the month is the carry-over (its ha done
+/** The plucking of one FIELD this month as a running %: the field's rounds are worked out from every record (buildRounds_); the round that was OPEN at the start of the month is the carry-over (its ha done
  *  before the month count first: ROUND 0, a % below 100), then the ha plucked in the month are added, so the % counts on through the rounds. `recs` = the field's active plucking rows up to today. */
-function tpPluckPart_(recs, f, method, today, monthStart, resetDays) {
-  const ext = partExt_(f, method);
+function tpPluckField_(recs, f, today, monthStart, resetDays) {
+  // PLUCKING IS PLANNED ON THE FIELD (nobody plucks 'the drone part' or 'the manual part'): every record of the field counts, against the whole area of the field
+  const ext = Number(f.area_ha) || 0;
   if (!(ext > 0)) return null;
-  const rounds = buildRounds_(partRecs_(f, method, recs), ext, resetDays);
+  const rounds = buildRounds_(recs, ext, resetDays);
   let carry = 0,
     post = 0;
   rounds.forEach(function (rd, i) {
@@ -8699,7 +8695,7 @@ function tpTable_(today, params) {
     ['Drone', 'Manual'].forEach(function (m) {
       const ext = partExt_(f, m);
       if (!(ext > 0)) return;
-      parts[m] = { ha: round_(ext, 3), pluck: tpPluckPart_(leaf[id] || [], f, m, today, monthStart, reset), foliar: tpFoliarPart_(spray[m][id], ext, month) };
+      parts[m] = { ha: round_(ext, 3), foliar: tpFoliarPart_(spray[m][id], ext, month) };
     });
     out.push({
       field_id: id,
@@ -8712,6 +8708,7 @@ function tpTable_(today, params) {
       seq: f.seq,
       area_ha: Number(f.area_ha) || 0,
       method: f.method,
+      pluck: tpPluckField_(leaf[id] || [], f, today, monthStart, reset),
       parts: parts
     });
   });
@@ -8771,7 +8768,7 @@ function tpAssignBlocks_(items, blockMax) {
 function tpSavedPlan_(tomorrow) {
   const rows = {};
   const row = function (id) {
-    return rows[id] || (rows[id] = { field_id: id, drone_ha: 0, am_ha: 0, pm_ha: 0, man_ha: 0, pluck_drone_ha: 0, pluck_man_ha: 0, forced: false });
+    return rows[id] || (rows[id] = { field_id: id, drone_ha: 0, am_ha: 0, pm_ha: 0, man_ha: 0, pluck_ha: 0, forced: false });
   };
   dbAll_(SHEETS.STAMPS).forEach(function (s) {
     if (s.status !== 'Active' || s.date !== tomorrow || !tpSdStamp_(s) || s.part !== 'Drone') return;
@@ -8786,9 +8783,8 @@ function tpSavedPlan_(tomorrow) {
   });
   dbAll_(SHEETS.PLUCK_PLAN).forEach(function (m) {
     if (m.status !== 'Active' || m.date !== tomorrow) return;
-    const r = row(m.field_id),
-      k = m.part === 'Manual' ? 'pluck_man_ha' : 'pluck_drone_ha';
-    r[k] = round_(r[k] + (Number(m.ha) || 0), 3);
+    const r = row(m.field_id); // (plucking is one figure per field; rows of the first version had a part, they add up)
+    r.pluck_ha = round_(r.pluck_ha + (Number(m.ha) || 0), 3);
   });
   return Object.keys(rows).map(function (k) {
     return rows[k];
@@ -8856,10 +8852,9 @@ function api_tomorrowView(token) {
         am_ha: show.drone ? r.am_ha : 0,
         pm_ha: show.drone ? r.pm_ha : 0,
         man_ha: show.manual ? r.man_ha : 0,
-        pluck_drone_ha: show.pluck ? r.pluck_drone_ha : 0,
-        pluck_man_ha: show.pluck ? r.pluck_man_ha : 0
+        pluck_ha: show.pluck ? r.pluck_ha : 0
       };
-      if (o.drone_ha + o.man_ha + o.pluck_drone_ha + o.pluck_man_ha < TP_TOL) return;
+      if (o.drone_ha + o.man_ha + o.pluck_ha < TP_TOL) return;
       rows.push(o);
     });
     rows.sort(function (a, b) {
@@ -8880,25 +8875,25 @@ function api_tomorrowView(token) {
 // =====================================================================================================================================================================================
 const TP_AUTO = { gap_days: 7, fresh_days: 2 };
 
-/** Per field and part: the date of the last plucking record and the ha plucked / sprayed in the last `fresh_days` days (counted back from tomorrow, the day of the spraying). */
+/** Per field: the date of the last plucking record and the ha plucked in the last `fresh_days` days (counted back from tomorrow, the day of the spraying), plucking being one thing for the whole field;
+ *  and per method the ha sprayed in those days. Returns {field_id: {last, pluck_ha, spray: {Drone, Manual}}}. */
 function tpRecent_(today, tomorrow) {
   const from = addDays_(tomorrow, -TP_AUTO.fresh_days),
     out = {};
-  const slot = function (fid, m) {
-    out[fid] = out[fid] || {};
-    return out[fid][m] || (out[fid][m] = { last: '', pluck_ha: 0, spray_ha: 0 });
+  const slot = function (fid) {
+    return out[fid] || (out[fid] = { last: '', pluck_ha: 0, spray: { Drone: 0, Manual: 0 } });
   };
   dbAll_(SHEETS.LEAF).forEach(function (r) {
     const ha = Number(r.area_ha) || 0;
-    if (r.status !== 'Active' || r.date > today || ha <= 0 || (r.method !== 'Drone' && r.method !== 'Manual')) return;
-    const s = slot(r.field_id, r.method);
+    if (r.status !== 'Active' || r.date > today || ha <= 0) return;
+    const s = slot(r.field_id);
     if (r.date > s.last) s.last = r.date;
     if (r.date >= from) s.pluck_ha += ha;
   });
   dbAll_(SHEETS.SPRAY).forEach(function (r) {
     const ha = Number(r.area_ha) || 0;
     if (r.status !== 'Active' || r.date > today || r.date < from || ha <= 0 || (r.method !== 'Drone' && r.method !== 'Manual')) return;
-    slot(r.field_id, r.method).spray_ha += ha;
+    slot(r.field_id).spray[r.method] += ha;
   });
   return out;
 }
@@ -8918,41 +8913,37 @@ function api_tomorrowAuto(token) {
       skipped = [],
       droneC = [];
     t.fields.forEach(function (f) {
-      const p = { field_id: f.field_id, code: f.code, label: f.label, drone_ha: 0, man_ha: 0, pluck_drone_ha: 0, pluck_man_ha: 0, why: [] };
+      const p = { field_id: f.field_id, code: f.code, label: f.label, drone_ha: 0, man_ha: 0, pluck_ha: 0, why: [] };
+      const rc = recent[f.field_id];
+      if (!rc || !rc.last) return; // never plucked: the SD decides
+      const idle = daysBetween_(rc.last, tomorrow), // days since the last plucking, at tomorrow
+        pl = f.pluck;
+      // 1 / 2: plucking (the whole field)
+      let pluck = 0;
+      if (pl && pl.room_ha > TP_TOL && pl.room_ha < f.area_ha - TP_TOL && !(reset > 0 && idle > reset)) {
+        pluck = pl.room_ha;
+        p.why.push('plucking: partly plucked, finish the round');
+      } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
+        pluck = Math.min(pl.room_ha, f.area_ha);
+        p.why.push('plucking: last round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago, start the next');
+      }
+      if (pluck > TP_TOL) p.pluck_ha = round_(pluck, 3);
+      // 3 / 4 / 5: foliar of each part, only on what was plucked within the last 2 days and not sprayed yet
       ['Drone', 'Manual'].forEach(function (pn) {
-        const part = f.parts[pn];
-        if (!part) return;
-        const rc = (recent[f.field_id] && recent[f.field_id][pn]) || { last: '', pluck_ha: 0, spray_ha: 0 },
-          pl = part.pluck,
-          fo = part.foliar,
-          pnL = pn.toLowerCase();
-        if (!rc.last) return; // never plucked: the SD decides
-        const idle = daysBetween_(rc.last, tomorrow); // days since the last plucking, at tomorrow
-        // 1 / 2: plucking
-        let pluck = 0;
-        if (pl && pl.room_ha > TP_TOL && pl.room_ha < part.ha - TP_TOL && !(reset > 0 && idle > reset)) {
-          pluck = pl.room_ha;
-          p.why.push(pnL + ' plucking: partly plucked, finish the round');
-        } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
-          pluck = Math.min(pl.room_ha, part.ha);
-          p.why.push(pnL + ' plucking: last round started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago, start the next');
-        }
-        if (pluck > TP_TOL) p[pn === 'Drone' ? 'pluck_drone_ha' : 'pluck_man_ha'] = round_(pluck, 3);
-        // 3 / 4 / 5: foliar, only on what was plucked within the last 2 days and not sprayed yet
-        if (fo && fo.rounds === 0 && idle <= TP_AUTO.fresh_days + 0 && rc.pluck_ha > TP_TOL) {
-          const ha = Math.min(fo.room_ha, Math.max(0, rc.pluck_ha - rc.spray_ha));
-          if (ha > TP_TOL) {
-            if (pn === 'Drone') droneC.push({ pick: p, ha: ha, last: rc.last });
-            else {
-              p.man_ha = round_(ha, 3);
-              p.why.push('manual foliar: plucked recently, spray it');
-            }
-          }
+        const part = f.parts[pn],
+          fo = part && part.foliar;
+        if (!fo || fo.rounds !== 0 || idle > TP_AUTO.fresh_days || rc.pluck_ha <= TP_TOL) return;
+        const ha = Math.min(fo.room_ha, part.ha, Math.max(0, rc.pluck_ha - rc.spray[pn]));
+        if (ha <= TP_TOL) return;
+        if (pn === 'Drone') droneC.push({ pick: p, ha: ha, last: rc.last });
+        else {
+          p.man_ha = round_(ha, 3);
+          p.why.push('manual foliar: plucked recently, spray it');
         }
       });
-      if (p.pluck_drone_ha + p.pluck_man_ha + p.man_ha > 0 || droneC.some(function (c) { return c.pick === p; })) picks.push(p);
+      picks.push(p);
     });
-    // the drone spraying within the day limit, the part plucked longest ago first
+    // the drone spraying within the day limit, the field plucked longest ago first
     droneC.sort(function (a, b) {
       return a.last < b.last ? -1 : a.last > b.last ? 1 : 0;
     });
@@ -8967,7 +8958,7 @@ function api_tomorrowAuto(token) {
       if (c.ha - ha > TP_TOL) skipped.push({ field_id: c.pick.field_id, code: c.pick.code, ha: round_(c.ha - ha, 2), reason: 'drone day limit (' + dayMax + ' ha)' });
     });
     const out = picks.filter(function (p) {
-      return p.pluck_drone_ha + p.pluck_man_ha + p.drone_ha + p.man_ha > TP_TOL;
+      return p.pluck_ha + p.drone_ha + p.man_ha > TP_TOL;
     });
     const sum = function (k) {
       return round_(out.reduce(function (n, p) { return n + p[k]; }, 0), 2);
@@ -8976,7 +8967,7 @@ function api_tomorrowAuto(token) {
       tomorrow: tomorrow,
       picks: out,
       skipped: skipped,
-      totals: { fields: out.length, pluck_ha: round_(sum('pluck_drone_ha') + sum('pluck_man_ha'), 2), foliar_ha: round_(sum('drone_ha') + sum('man_ha'), 2) },
+      totals: { fields: out.length, pluck_ha: sum('pluck_ha'), foliar_ha: round_(sum('drone_ha') + sum('man_ha'), 2) },
       rules: TP_AUTO
     };
   });

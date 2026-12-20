@@ -7061,7 +7061,7 @@ td .rt-sees {
 .tpk-i i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line-strong)}
 /* the table: one row per field, one cell per bar */
 .tpt{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:clip}
-.tpt-head,.tpt-row{display:grid;grid-template-columns:minmax(78px,.9fr) repeat(4,minmax(0,1fr))}
+.tpt-head,.tpt-row{display:grid;grid-template-columns:minmax(78px,.9fr) repeat(3,minmax(0,1fr))}
 .tpt-stick{position:sticky;top:0;z-index:3;background:var(--surface);border-bottom:1px solid var(--line-strong)}
 @media (max-width:880px){.tpt-stick{top:58px}}
 body.pilot-mode .tpt-stick{top:58px}
@@ -7203,7 +7203,7 @@ body.pilot-mode .tpt-stick{top:58px}
 .tpp-dm b{font-size:1.15rem}
 .tpp-dv>svg{width:16px;height:16px;color:var(--muted)}
 .tpp-fl{display:grid;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
-.tpp-fh,.tpp-fr{display:grid;grid-template-columns:minmax(64px,.8fr) repeat(4,minmax(0,1fr));align-items:center}
+.tpp-fh,.tpp-fr{display:grid;grid-template-columns:minmax(64px,.8fr) repeat(3,minmax(0,1fr));align-items:center}
 .tpp-fh{background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
 .tpp-h{display:grid;padding:6px;text-align:right;font-size:.7rem;border-left:1px solid var(--line)}
 .tpp-h:first-child{text-align:left;border-left:0;padding-left:10px}
@@ -7326,7 +7326,7 @@ th.m-manual{color:var(--manual)}
 .tpk-wrap summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--ink-2);padding:4px 0}
 [data-role=tp-table]{margin-bottom:120px}
 @media (max-width:520px){
-.tpt-head,.tpt-row{grid-template-columns:minmax(46px,.62fr) repeat(4,minmax(0,1fr))}
+.tpt-head,.tpt-row{grid-template-columns:minmax(46px,.62fr) repeat(3,minmax(0,1fr))}
 .tpt-h.pluck,.tpt-h.foliar{align-content:center;justify-items:center;gap:5px;padding:7px 2px 6px}
 .tpt-h.pluck small,.tpt-h.foliar small,.tpt-h.pluck b,.tpt-h.foliar b{font-size:0;gap:0}
 .tpt-h.pluck small svg,.tpt-h.foliar small svg{width:22px;height:22px}
@@ -7481,6 +7481,14 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 .tpt-tabs{min-width:0}
 .tpt{min-width:0;max-width:100%}
 .tp-head+.msg,.msg div{min-width:0;overflow-wrap:anywhere}
+/* plucking is one column / one card for the whole field (no drone / manual split); only foliar is split by method */
+.tpt-h.pluck.field{border-left:0}
+.tpc.pluck.field{border-left:0}
+.tpf-card.pluck{grid-column:1/-1;border-top:3px solid var(--kc-pluck)}
+.tpf-card.pluck .tpf-t{color:var(--kc-pluck)}
+.tpf-clear{display:flex;justify-content:flex-end}
+.tpp-c.pluck,.tpp-fl .pluck b{color:var(--kc-pluck)}
+.pv-tile.pluck b,.pv-c.pluck{color:var(--kc-pluck)}
 </style>
 
 </head>
@@ -20406,9 +20414,9 @@ VIEWS['division.home'] = function (root) {
 
 <script>
 // ================================================================ TOMORROW'S PLAN (task foliar.tomorrow = the SD; task plan.view = everybody who carries the plan out)
-// THE SD's PAGE is a TABLE: every field of the estate, division by division. Columns: Field | Plucking Drone | Foliar Drone | Plucking Manual | Foliar Manual (each method's two columns together). A plucking cell is a progress bar drawn in the
+// THE SD's PAGE is a TABLE: every field of the estate, division by division. Columns: Field | Plucking | Foliar Drone | Foliar Manual (plucking is one thing for the whole field: nobody plucks 'the drone part'; only foliar is split by method). A plucking cell is a progress bar drawn in the
 // cell, the running % over the rounds (350% = the 4th round, half done), a colour per round and how long ago the latest round started; a foliar cell is the same with the % only. A tap on a row opens a window with
-// two cards (Drone, Manual): the plucking bar and the foliar bar can be dragged FORWARD (or the ha typed) up to the end of the round they are in. "Save field" puts the field in tomorrow's plan.
+// three cards (Plucking of the field, Foliar Drone, Foliar Manual): each bar can be dragged FORWARD (or the ha typed) up to the end of the round they are in. "Save field" puts the field in tomorrow's plan.
 // The round bubble is the ONLY place that shows the finished plan: estate totals -> divisions -> fields, with Share (WhatsApp / picture) and Save plan (api_saveTomorrowPlan).
 // THE OTHER PAGE (plan.view) shows the SAVED plan, simply, to AFOs, Field Officers and pilots, only their own part (api_tomorrowView).
 // Server figures: api_tomorrowTable (pct = running %, rounds = rounds completed, room_ha = what is left of the round the bar is in, carry_pct = done before the month began = round 0).
@@ -20552,8 +20560,8 @@ function tpSlider(kind, pn, part, start, onChange) {
     pl = h('i', { class: 'tpc-plan ' + tpKl(kind, round) }),
     thumb = h('i', { class: 'tps-thumb', 'aria-hidden': 'true' }),
     to = h('b', { class: 'tps-to num', 'data-role': 'to-' + id }),
-    range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': pn + (kind === 'pluck' ? ' plucking' : ' foliar spray') + ' bar', 'data-role': 'bar-' + id }),
-    inp = h('input', { type: 'number', min: '0', max: String(room), step: '0.01', inputmode: 'decimal', 'aria-label': pn + (kind === 'pluck' ? ' plucking' : ' foliar spray') + ' hectares for tomorrow', 'data-role': 'ha-' + id }),
+    range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' bar', 'data-role': 'bar-' + id }),
+    inp = h('input', { type: 'number', min: '0', max: String(room), step: '0.01', inputmode: 'decimal', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' hectares for tomorrow', 'data-role': 'ha-' + id }),
     note = h('small', { class: 'tps-note' }, 'to the end of the round: ' + numf(room, 2) + ' ha');
   if (prev !== null) layers.appendChild(h('i', { class: 'tpc-prev ' + tpKl(kind, prev) }));
   layers.appendChild(fill);
@@ -20629,7 +20637,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
   root.appendChild(box);
   box.appendChild(skeleton(4));
   let data = null,
-    plan = {}, // field_id -> {drone, man, pd, pm}: ha planned for tomorrow (foliar drone, foliar manual, plucking drone, plucking manual)
+    plan = {}, // field_id -> {drone, man, pl}: ha planned for tomorrow (foliar drone, foliar manual, plucking of the whole field)
     saved = '', // the plan as last saved, to know whether something changed
     savedRows = {}, // the plan as the server has it (with the Morning / Evening shares of the drone ha): field_id -> {drone, am, pm}
     selDiv = null, // the division whose fields the table shows ('__plan' = the Plan tab: every planned field of the estate)
@@ -20657,7 +20665,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         .sort()
         .map(function (id) {
           const p = plan[id];
-          return [id, tpR3(p.drone), tpR3(p.man), tpR3(p.pd), tpR3(p.pm)];
+          return [id, tpR3(p.drone), tpR3(p.man), tpR3(p.pl)];
         })
     );
   };
@@ -20665,7 +20673,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     return sigOf() !== saved;
   };
   const anyHa = function (p) {
-    return p.drone + p.man + p.pd + p.pm >= TPX.EPS / 5;
+    return p.drone + p.man + p.pl >= TPX.EPS / 5;
   };
   const dayName = function (iso) {
     return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(iso);
@@ -20678,9 +20686,9 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const col = function (what, pn) {
       return h(
         'div',
-        { class: 'tpt-h ' + (what === 'Plucking' ? 'pluck ' : 'foliar ') + pn.toLowerCase(), role: 'columnheader' },
+        { class: 'tpt-h ' + (what === 'Plucking' ? 'pluck field' : 'foliar ' + pn.toLowerCase()), role: 'columnheader' },
         h('small', null, icon(what === 'Plucking' ? 'leaf' : 'droplet'), what),
-        h('b', null, icon(pn === 'Drone' ? 'drone' : 'hand'), pn)
+        pn ? h('b', null, icon(pn === 'Drone' ? 'drone' : 'hand'), pn) : null // (plucking is one column for the whole field: no method)
       );
     };
     // the division tabs and the column names are ONE sticky block: always in view while the fields scroll under it
@@ -20735,7 +20743,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         'div',
         { class: 'tpt-stick' },
         tabs,
-        h('div', { class: 'tpt-head', role: 'row' }, h('div', { class: 'tpt-h tpt-hf', role: 'columnheader' }, h('b', null, 'Field')), col('Plucking', 'Drone'), col('Foliar', 'Drone'), col('Plucking', 'Manual'), col('Foliar', 'Manual'))
+        h('div', { class: 'tpt-head', role: 'row' }, h('div', { class: 'tpt-h tpt-hf', role: 'columnheader' }, h('b', null, 'Field')), col('Plucking', ''), col('Foliar', 'Drone'), col('Foliar', 'Manual'))
       )
     );
     if (selDiv === PLAN_TAB) {
@@ -20792,9 +20800,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
         }
       },
       h('div', { class: 'tpt-f', role: 'rowheader' }, h('span', { class: 'tpt-fc' }, on ? icon('check') : null, h('b', null, f.code)), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')),
-      tpCell('pluck', 'Drone', d, on ? p.pd : 0),
+      tpCell('pluck', 'Field', f.pluck ? { ha: f.area_ha, pluck: f.pluck } : null, on ? p.pl : 0),
       tpCell('foliar', 'Drone', d, on ? p.drone : 0),
-      tpCell('pluck', 'Manual', m, on ? p.pm : 0),
       tpCell('foliar', 'Manual', m, on ? p.man : 0)
     );
   }
@@ -20817,16 +20824,16 @@ VIEWS['foliar.tomorrow'] = function (root) {
 
   // ---- the window of a field: two cards
   function openEditor(f) {
-    const cur = plan[f.field_id] || { drone: 0, man: 0, pd: 0, pm: 0 };
-    const work = { Drone: { pluck: cur.pd, foliar: cur.drone }, Manual: { pluck: cur.pm, foliar: cur.man } };
+    const cur = plan[f.field_id] || { drone: 0, man: 0, pl: 0 };
+    const work = { pluck: cur.pl, Drone: cur.drone, Manual: cur.man };
     const cards = h('div', { class: 'tpf-cards' });
-    const sl = { Drone: {}, Manual: {} };
-    // the TOTAL planned for this field tomorrow (drone + manual): plucking and foliar spraying
+    const sl = {};
+    // the TOTAL planned for this field tomorrow: plucking (one figure for the whole field) and foliar spraying (drone + manual)
     const totP = h('b', { class: 'num', 'data-role': 'tot-pluck' }),
       totF = h('b', { class: 'num', 'data-role': 'tot-foliar' });
     const totals = function () {
-      totP.textContent = numf(work.Drone.pluck + work.Manual.pluck, 2);
-      totF.textContent = numf(work.Drone.foliar + work.Manual.foliar, 2);
+      totP.textContent = numf(work.pluck, 2);
+      totF.textContent = numf(work.Drone + work.Manual, 2);
     };
     const totBox = h(
       'div',
@@ -20834,26 +20841,35 @@ VIEWS['foliar.tomorrow'] = function (root) {
       h('span', { class: 'tpf-tot-i pluck' }, icon('leaf'), h('span', null, h('small', null, 'Plucking tomorrow'), h('span', null, totP, ' ha'))),
       h('span', { class: 'tpf-tot-i foliar' }, icon('droplet'), h('span', null, h('small', null, 'Foliar spray tomorrow'), h('span', null, totF, ' ha')))
     );
+    // the plucking card: the whole field (drone and manual parts are not told apart for plucking)
+    if (f.pluck) {
+      sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
+        work.pluck = v;
+        totals();
+      });
+      cards.appendChild(
+        h(
+          'div',
+          { class: 'tpf-card pluck', 'data-card': 'pluck' },
+          h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field'))),
+          sl.pluck.el
+        )
+      );
+    }
     ['Drone', 'Manual'].forEach(function (pn) {
       const part = f.parts[pn],
         cls = pn.toLowerCase();
       const head = function (extra) {
-        return h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, pn), part ? h('small', { class: 'num' }, numf(part.ha, 2) + ' ha') : null), extra || null);
+        return h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, 'Foliar ' + cls), part ? h('small', { class: 'num' }, numf(part.ha, 2) + ' ha') : null), extra || null);
       };
       if (!part) {
         cards.appendChild(h('div', { class: 'tpf-card off ' + cls, 'data-card': cls }, head(), h('div', { class: 'tpf-na' }, 'This field has no ' + cls + ' part.')));
         return;
       }
-      const sums = function () {
+      sl[pn] = tpSlider('foliar', pn, part, work[pn], function (v) {
+        work[pn] = v;
         totals();
-      };
-      const mk = function (kind) {
-        sl[pn][kind] = tpSlider(kind, pn, part, work[pn][kind], function (v) {
-          work[pn][kind] = v;
-          sums();
-        });
-        return sl[pn][kind].el;
-      };
+      });
       const clearBtn = h(
         'button',
         {
@@ -20861,26 +20877,24 @@ VIEWS['foliar.tomorrow'] = function (root) {
           class: 'btn small ghost',
           'data-role': 'clear-' + cls,
           onclick: function () {
-            sl[pn].pluck.set(0);
-            sl[pn].foliar.set(0);
+            sl[pn].set(0);
           }
         },
         icon('x'),
         'Clear'
       );
-      const card = h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), mk('pluck'), mk('foliar'));
-      sums();
-      cards.appendChild(card);
+      cards.appendChild(h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), sl[pn].el));
     });
     totals();
-    const body = h('div', { class: 'stack' }, why[f.field_id] && why[f.field_id].length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), why[f.field_id].map(function (w) { return h('div', null, w); })) : null, totBox, cards);
+    const clearAll = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-all', onclick: function () { Object.keys(sl).forEach(function (k) { sl[k].set(0); }); } }, icon('x'), 'Clear all');
+    const body = h('div', { class: 'stack' }, why[f.field_id] && why[f.field_id].length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), why[f.field_id].map(function (w) { return h('div', null, w); })) : null, totBox, cards, h('div', { class: 'tpf-clear' }, clearAll));
     modal(f.label || f.code, body, [
       { label: 'Cancel', onclick: function (m) { m.close(); } },
       {
         label: 'Save field',
         kind: 'primary',
         onclick: function (m) {
-          const e = { drone: tpR3(work.Drone.foliar), man: tpR3(work.Manual.foliar), pd: tpR3(work.Drone.pluck), pm: tpR3(work.Manual.pluck) };
+          const e = { drone: tpR3(work.Drone), man: tpR3(work.Manual), pl: tpR3(work.pluck) };
           if (anyHa(e)) plan[f.field_id] = e;
           else delete plan[f.field_id];
           m.close();
@@ -20891,13 +20905,13 @@ VIEWS['foliar.tomorrow'] = function (root) {
   }
 
   // ---- what is planned, in numbers
-  /** The planned fields in the order of the table: [{f, d (division), drone, man, pd, pm, am, pmB}]; am / pmB = the Morning / Evening share of the drone ha. */
+  /** The planned fields in the order of the table: [{f, d (division), drone, man, pl (plucking), am, pmB}]; am / pmB = the Morning / Evening share of the drone ha. */
   function items() {
     const out = [];
     data.divisions.forEach(function (d) {
       d.fields.forEach(function (f) {
         const p = plan[f.field_id];
-        if (p && anyHa(p)) out.push({ f: f, d: d, drone: p.drone, man: p.man, pd: p.pd, pm: p.pm, am: 0, pmB: 0 });
+        if (p && anyHa(p)) out.push({ f: f, d: d, drone: p.drone, man: p.man, pl: p.pl, am: 0, pmB: 0 });
       });
     });
     const dr = out.filter(function (i) {
@@ -20928,18 +20942,16 @@ VIEWS['foliar.tomorrow'] = function (root) {
     return out;
   }
   function stats(list) {
-    const s = { fields: list.length, pluck: { n: 0, ha: 0, d: 0, m: 0 }, spray: { n: 0, ha: 0, d: 0, m: 0 }, am: 0, pm: 0 };
+    const s = { fields: list.length, pluck: { n: 0, ha: 0 }, spray: { n: 0, ha: 0, d: 0, m: 0 }, am: 0, pm: 0 };
     list.forEach(function (i) {
-      if (i.pd + i.pm > 0) s.pluck.n++;
+      if (i.pl > 0) s.pluck.n++;
       if (i.drone + i.man > 0) s.spray.n++;
-      s.pluck.d += i.pd;
-      s.pluck.m += i.pm;
+      s.pluck.ha += i.pl;
       s.spray.d += i.drone;
       s.spray.m += i.man;
       s.am += i.am;
       s.pm += i.pmB;
     });
-    s.pluck.ha = s.pluck.d + s.pluck.m;
     s.spray.ha = s.spray.d + s.spray.m;
     return s;
   }
@@ -20997,7 +21009,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           h('span', { class: 'tpp-k' }, icon(ic), title),
           h('b', { class: 'tpp-big num' }, numf(o.ha, 2), h('small', null, ' ha')),
           h('span', { class: 'tpp-n' }, fieldsWord(o.n)),
-          split(o.d, o.m),
+          o.d === undefined ? null : split(o.d, o.m),
           h('span', { class: 'tpp-go' }, 'By division', icon('right'))
         );
       };
@@ -21046,9 +21058,9 @@ VIEWS['foliar.tomorrow'] = function (root) {
       });
       const g = h('div', { class: 'tpp-fl', role: 'table', 'data-role': 'tpp-fields' });
       const hd = function (what, pn) {
-        return h('span', { class: 'tpp-h ' + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), h('b', null, pn));
+        return h('span', { class: 'tpp-h ' + pn.toLowerCase(), role: 'columnheader' }, h('small', null, what), pn ? h('b', null, pn) : null);
       };
-      g.appendChild(h('div', { class: 'tpp-fh', role: 'row' }, h('span', { class: 'tpp-h', role: 'columnheader' }, h('b', null, 'Field')), hd('Plucking', 'Drone'), hd('Plucking', 'Manual'), hd('Foliar', 'Drone'), hd('Foliar', 'Manual')));
+      g.appendChild(h('div', { class: 'tpp-fh', role: 'row' }, h('span', { class: 'tpp-h', role: 'columnheader' }, h('b', null, 'Field')), hd('Plucking', ''), hd('Foliar', 'Drone'), hd('Foliar', 'Manual')));
       mine.forEach(function (i) {
         const blocks = [];
         if (i.am > 0) blocks.push(['Morning', i.am]);
@@ -21058,8 +21070,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
             'div',
             { class: 'tpp-fr', role: 'row', 'data-code': i.f.code },
             h('span', { class: 'tpp-fc', role: 'rowheader' }, h('b', null, i.f.code)),
-            h('span', { class: 'tpp-c num drone', 'data-role': 'f-pluck-drone', role: 'cell' }, dash(i.pd)),
-            h('span', { class: 'tpp-c num manual', 'data-role': 'f-pluck-manual', role: 'cell' }, dash(i.pm)),
+            h('span', { class: 'tpp-c num pluck', 'data-role': 'f-pluck', role: 'cell' }, dash(i.pl)),
             h(
               'span',
               { class: 'tpp-c num drone', 'data-role': 'f-foliar-drone', role: 'cell' },
@@ -21084,8 +21095,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           'div',
           { class: 'tpp-fr total', role: 'row' },
           h('span', { class: 'tpp-fc', role: 'rowheader' }, h('b', null, 'Total')),
-          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.pd; }, 0))),
-          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.pm; }, 0))),
+          h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.pl; }, 0))),
           h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.drone; }, 0))),
           h('span', { class: 'tpp-c num', role: 'cell' }, dash(mine.reduce(function (n, i) { return n + i.man; }, 0)))
         )
@@ -21122,7 +21132,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
             return api('api_saveTomorrowPlan', {
               tomorrow: data.tomorrow,
               picks: items().map(function (i) {
-                return { field_id: i.f.field_id, drone_ha: i.drone, man_ha: i.man, pluck_drone_ha: i.pd, pluck_man_ha: i.pm };
+                return { field_id: i.f.field_id, drone_ha: i.drone, man_ha: i.man, pluck_ha: i.pl };
               })
             }).then(
               function (res) {
@@ -21168,8 +21178,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
       am: pick('am', function (i) { return i.am; }),
       pm: pick('pm', function (i) { return i.pmB; }),
       man: pick('man', function (i) { return i.man; }),
-      pluckD: pick('pd', function (i) { return i.pd; }),
-      pluckM: pick('pm', function (i) { return i.pm; }),
+      pluck: pick('pl', function (i) { return i.pl; }),
       cap: data.limits.block_max,
       order: order
     };
@@ -21244,7 +21253,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           plan = {};
           why = {};
           r.picks.forEach(function (p) {
-            plan[p.field_id] = { drone: p.drone_ha, man: p.man_ha, pd: p.pluck_drone_ha, pm: p.pluck_man_ha };
+            plan[p.field_id] = { drone: p.drone_ha, man: p.man_ha, pl: p.pluck_ha };
             why[p.field_id] = p.why;
           });
           selDiv = PLAN_TAB;
@@ -21278,7 +21287,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           plan = {};
           savedRows = {};
           d.plan.forEach(function (p) {
-            const e = { drone: p.drone_ha, man: p.man_ha, pd: p.pluck_drone_ha, pm: p.pluck_man_ha };
+            const e = { drone: p.drone_ha, man: p.man_ha, pl: p.pluck_ha };
             if (anyHa(e)) plan[p.field_id] = e;
             if (p.drone_ha >= TPX.TOL) savedRows[p.field_id] = { drone: p.drone_ha, am: p.am_ha, pm: p.pm_ha };
           });
@@ -21348,8 +21357,7 @@ VIEWS['plan.view'] = function (root) {
       tiles.appendChild(tile('drone', 'Evening', sum(d.rows, 'pm_ha'), 'pv-t-pm'));
     } else {
       if (sh.pluck) {
-        tiles.appendChild(tile('drone', 'Plucking drone', sum(d.rows, 'pluck_drone_ha'), 'pv-t-pluck-drone'));
-        tiles.appendChild(tile('manual', 'Plucking manual', sum(d.rows, 'pluck_man_ha'), 'pv-t-pluck-manual'));
+        tiles.appendChild(tile('pluck', 'Plucking', sum(d.rows, 'pluck_ha'), 'pv-t-pluck'));
       }
       if (sh.drone) tiles.appendChild(tile('drone', 'Foliar drone', sum(d.rows, 'drone_ha'), 'pv-t-foliar-drone'));
       if (sh.manual) tiles.appendChild(tile('manual', 'Foliar manual', sum(d.rows, 'man_ha'), 'pv-t-foliar-manual'));
@@ -21387,9 +21395,8 @@ VIEWS['plan.view'] = function (root) {
     }
     // columns of what this person sees
     const cols = [];
-    if (sh.pluck) cols.push(['Plucking', 'Drone', 'pluck_drone_ha']);
+    if (sh.pluck) cols.push(['Plucking', '', 'pluck_ha']);
     if (sh.drone) cols.push(['Foliar', 'Drone', 'drone_ha']);
-    if (sh.pluck) cols.push(['Plucking', 'Manual', 'pluck_man_ha']);
     if (sh.manual) cols.push(['Foliar', 'Manual', 'man_ha']);
     divs.forEach(function (g) {
       const grid = h('div', { class: 'pv-grid', role: 'table', style: '--pv-cols:' + cols.length });
@@ -21399,7 +21406,7 @@ VIEWS['plan.view'] = function (root) {
           { class: 'pv-gh', role: 'row' },
           h('span', { class: 'pv-h', role: 'columnheader' }, h('b', null, 'Field')),
           cols.map(function (c) {
-            return h('span', { class: 'pv-h ' + c[1].toLowerCase(), role: 'columnheader' }, h('small', null, c[0]), h('b', null, c[1]));
+            return h('span', { class: 'pv-h ' + (c[1].toLowerCase() || 'pluck'), role: 'columnheader' }, h('small', null, c[0]), c[1] ? h('b', null, c[1]) : null);
           })
         )
       );
@@ -21413,7 +21420,7 @@ VIEWS['plan.view'] = function (root) {
               const blk = c[2] === 'drone_ha' && r.drone_ha > 0 ? [r.am_ha > 0 ? 'Morning' : null, r.pm_ha > 0 ? 'Evening' : null].filter(Boolean) : [];
               return h(
                 'span',
-                { class: 'pv-c num ' + c[1].toLowerCase(), role: 'cell', 'data-col': c[2] },
+                { class: 'pv-c num ' + (c[1].toLowerCase() || 'pluck'), role: 'cell', 'data-col': c[2] },
                 ha(r[c[2]]),
                 blk.length ? h('small', { class: 'pv-blk' }, blk.join(' + ')) : null
               );
@@ -21427,7 +21434,7 @@ VIEWS['plan.view'] = function (root) {
           { class: 'pv-gr total', role: 'row' },
           h('span', { class: 'pv-code', role: 'rowheader' }, 'Total'),
           cols.map(function (c) {
-            return h('span', { class: 'pv-c num ' + c[1].toLowerCase(), role: 'cell' }, ha(sum(g.rows, c[2])));
+            return h('span', { class: 'pv-c num ' + (c[1].toLowerCase() || 'pluck'), role: 'cell' }, ha(sum(g.rows, c[2])));
           })
         )
       );
@@ -21440,7 +21447,7 @@ VIEWS['plan.view'] = function (root) {
   });
 };
 
-/** Draw the picture of tomorrow's plan on a canvas: Drone foliar (Morning | Evening) and Manual foliar, then the plucking (Drone | Manual) when the model has it, every box division by division, one line per field, the hectares
+/** Draw the picture of tomorrow's plan on a canvas: Drone foliar (Morning | Evening) and Manual foliar, then the plucking (the whole field) when the model has it, every box division by division, one line per field, the hectares
  *  right-aligned with the same decimals so the digits line up. Items: {label (field code), div (division name), ha, dflt}. Returns null when the browser has no canvas. */
 function tpDrawImage(m) {
   const cv = document.createElement('canvas');
@@ -21451,7 +21458,7 @@ function tpDrawImage(m) {
     SC = 2,
     F = 'Inter, Segoe UI, Arial, sans-serif';
   // the colour language of the app (see Styles.html tokens): drone = blue, manual = amber; ink and grey for the rest. A picture is always light.
-  const C = { drone: '#2b5f8a', manual: '#8c5a2b', ink: '#14181f', muted: '#5c6673', line: '#e3e6ea', paper: '#ffffff' };
+  const C = { drone: '#2b5f8a', manual: '#8c5a2b', pluck: '#1f5f46', ink: '#14181f', muted: '#5c6673', line: '#e3e6ea', paper: '#ffffff' };
   const ROW = 30,
     DVH = 36,
     HEAD = 46;
@@ -21492,12 +21499,12 @@ function tpDrawImage(m) {
     return { cols: cs, h: Math.max(60, cs.reduce(function (n, c) { return Math.max(n, c.h); }, 0)) };
   };
   const boxW = (W - PAD * 3) / 2;
-  const hasPluck = !!(m.pluckD || m.pluckM);
+  const hasPluck = !!m.pluck;
   const L = [layout(m.am, 1), layout(m.pm, 1), layout(m.man, 2)];
-  const LP = hasPluck ? [layout(m.pluckD || [], 1), layout(m.pluckM || [], 1)] : null;
+  const LP = hasPluck ? layout(m.pluck || [], 2) : null;
   const dh = HEAD + Math.max(L[0].h, L[1].h) + 14;
   const mh = HEAD + L[2].h + 14;
-  const ph = LP ? HEAD + Math.max(LP[0].h, LP[1].h) + 14 : 0;
+  const ph = LP ? HEAD + LP.h + 14 : 0;
   const H = 112 + 40 + dh + 50 + mh + (LP ? 50 + ph : 0) + 54;
   cv.width = W * SC;
   cv.height = H * SC;
@@ -21591,11 +21598,10 @@ function tpDrawImage(m) {
   box(PAD, my + 12, W - PAD * 2, mh, 'Fields', C.manual, m.man, L[2], '');
   if (LP) {
     const py = my + 12 + mh + 40;
-    ctx.fillStyle = C.ink;
+    ctx.fillStyle = C.pluck;
     ctx.font = '700 22px ' + F;
     ctx.fillText('PLUCKING', PAD, py);
-    box(PAD, py + 12, boxW, ph, 'Drone', C.drone, m.pluckD || [], LP[0], '');
-    box(PAD * 2 + boxW, py + 12, boxW, ph, 'Manual', C.manual, m.pluckM || [], LP[1], '');
+    box(PAD, py + 12, W - PAD * 2, ph, 'Fields', C.pluck, m.pluck || [], LP, '');
   }
   ctx.fillStyle = C.muted;
   ctx.font = '500 16px ' + F;
