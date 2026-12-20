@@ -7486,6 +7486,18 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 .tpc.pluck.field{border-left:0}
 .tpf-card.pluck{grid-column:1/-1;border-top:3px solid var(--kc-pluck)}
 .tpf-card.pluck .tpf-t{color:var(--kc-pluck)}
+.tpf-sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tpf-side{display:grid;gap:5px;padding:8px 10px;border-radius:var(--r-sm,6px);border:1px solid var(--line);background:var(--surface-2,var(--surface))}
+.tpf-side.none{opacity:.5;border-style:dashed}
+.tpf-side-h{display:flex;align-items:center;gap:6px;font-size:12px}
+.tpf-side-h .tpf-side-p{margin-left:auto}
+.tpf-side.drone .tpf-side-h{color:var(--drone)}
+.tpf-side.manual .tpf-side-h{color:var(--manual)}
+.tpf-side-bar{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.tpf-side-bar i{display:block;height:100%;border-radius:4px}
+.tpf-side.drone .tpf-side-bar i{background:var(--drone-solid)}
+.tpf-side.manual .tpf-side-bar i{background:var(--manual-solid)}
+.tpf-side small{color:var(--muted,#667)}
 .tpf-clear{display:flex;justify-content:flex-end}
 .tpp-c.pluck,.tpp-fl .pluck b{color:var(--kc-pluck)}
 .pv-tile.pluck b,.pv-c.pluck{color:var(--kc-pluck)}
@@ -20470,6 +20482,31 @@ function tpWhen(x) {
   if (x.days_since === null || x.days_since === undefined) return 'none yet';
   return x.days_since <= 0 ? 'today' : x.days_since + ' d ago';
 }
+/** The plucking progress of a field's two sides, side by side (the field window only; the table keeps one bar): what the drone part and the manual part covered in the field's latest plucking round, of their own area. */
+function tpSides(f) {
+  const by = (f.pluck && f.pluck.latest_by) || {},
+    box = h('div', { class: 'tpf-sides', 'data-role': 'pluck-sides' });
+  ['Drone', 'Manual'].forEach(function (pn) {
+    const part = f.parts[pn],
+      cls = pn.toLowerCase();
+    if (!part || !(part.ha > 0)) {
+      box.appendChild(h('div', { class: 'tpf-side none ' + cls, 'data-role': 'side-' + cls }, h('b', null, pn), h('small', null, 'no ' + cls + ' part')));
+      return;
+    }
+    const done = Math.min(part.ha, Number(by[pn]) || 0),
+      pct = Math.round((done / part.ha) * 100);
+    box.appendChild(
+      h(
+        'div',
+        { class: 'tpf-side ' + cls, 'data-role': 'side-' + cls, 'data-pct': String(pct) },
+        h('span', { class: 'tpf-side-h' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, pn), h('b', { class: 'num tpf-side-p' }, pct + '%')),
+        h('span', { class: 'tpf-side-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })),
+        h('small', { class: 'num' }, numf(done, 2) + ' of ' + numf(part.ha, 2) + ' ha')
+      )
+    );
+  });
+  return box;
+}
 /** The layers of a bar: the colour of the round before (full, in the background), the part of this round done, the part planned (hatched). */
 function tpLayers(kind, v) {
   const w = h('span', { class: 'tpc-bar', 'aria-hidden': 'true' });
@@ -20852,6 +20889,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           'div',
           { class: 'tpf-card pluck', 'data-card': 'pluck' },
           h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field'))),
+          tpSides(f),
           sl.pluck.el
         )
       );
