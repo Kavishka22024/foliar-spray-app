@@ -20588,6 +20588,7 @@ function tpSlider(kind, pn, part, start, onChange) {
     room = tpR3(x.room_ha),
     base = tpBase(x, ext),
     carry = x.carry_pct || 0,
+    baseHa = tpR3(Math.max(0, ext - room)), // the ha of this round done already: the number box counts on from here (done + planned), not from 0
     round = tpRoundNo(kind, base.band, carry),
     prev = base.band > 0 ? tpRoundNo(kind, base.band - 1, carry) : null,
     id = pn.toLowerCase() + '-' + kind;
@@ -20598,8 +20599,8 @@ function tpSlider(kind, pn, part, start, onChange) {
     thumb = h('i', { class: 'tps-thumb', 'aria-hidden': 'true' }),
     to = h('b', { class: 'tps-to num', 'data-role': 'to-' + id }),
     range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' bar', 'data-role': 'bar-' + id }),
-    inp = h('input', { type: 'number', min: '0', max: String(room), step: '0.01', inputmode: 'decimal', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' hectares for tomorrow', 'data-role': 'ha-' + id }),
-    note = h('small', { class: 'tps-note' }, 'to the end of the round: ' + numf(room, 2) + ' ha');
+    inp = h('input', { type: 'number', min: String(baseHa), max: String(tpR3(baseHa + room)), step: '0.01', inputmode: 'decimal', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' hectares of the round after tomorrow (done so far plus planned)', 'data-role': 'ha-' + id, 'data-base': String(baseHa) }),
+    note = h('small', { class: 'tps-note' }, 'done ' + numf(baseHa, 2) + ' ha, to the end of the round ' + numf(tpR3(baseHa + room), 2) + ' ha');
   if (prev !== null) layers.appendChild(h('i', { class: 'tpc-prev ' + tpKl(kind, prev) }));
   layers.appendChild(fill);
   layers.appendChild(pl);
@@ -20615,7 +20616,7 @@ function tpSlider(kind, pn, part, start, onChange) {
   };
   const set = function (v) {
     val = tpClamp(v, 0, room);
-    inp.value = val.toFixed(2);
+    inp.value = (baseHa + val).toFixed(2);
     paint();
     onChange(val);
   };
@@ -20624,7 +20625,7 @@ function tpSlider(kind, pn, part, start, onChange) {
     set(f >= 99.95 ? room : tpClamp(Math.round((Math.max(0, f - base.start) / 100) * ext * 100) / 100, 0, room)); // forward only: left of where the part stands is the same as 0
   });
   inp.addEventListener('input', function () {
-    const t = parseFloat(inp.value);
+    const t = parseFloat(inp.value) - baseHa; // the box holds the ha of the round after tomorrow (done + planned); the plan is what is added to what is done
     let v = isNaN(t) ? 0 : Math.round(t * 100) / 100;
     const over = v > room + TPX.EPS;
     if (over) v = room;
@@ -20634,9 +20635,9 @@ function tpSlider(kind, pn, part, start, onChange) {
     onChange(val);
   });
   inp.addEventListener('change', function () {
-    inp.value = val.toFixed(2);
+    inp.value = (baseHa + val).toFixed(2);
   });
-  inp.value = val.toFixed(2);
+  inp.value = (baseHa + val).toFixed(2);
   paint();
   const el = h(
     'div',
