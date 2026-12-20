@@ -7161,10 +7161,10 @@ body.pilot-mode .tpt-stick{top:58px}
 .tps-note{color:var(--muted);font-size:.72rem}
 .tps-note.warn{color:var(--bad);font-weight:600}
 /* the bubble and its window */
-.tp-bubble{position:fixed;right:16px;bottom:84px;z-index:60;width:60px;height:60px;border-radius:50%;border:0;background:var(--drone-solid);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
-.tp-bubble svg{width:26px;height:26px}
-.tp-bubble b{position:absolute;top:-6px;right:-6px;min-width:26px;padding:1px 6px;border-radius:13px;background:var(--manual-solid);color:#fff;font-size:.78rem;text-align:center}
-.tp-bubble.dirty::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--warn-soft);border:2px solid var(--warn)}
+.tp-bubble{position:fixed;right:14px;bottom:84px;z-index:60;height:52px;padding:0 8px 0 18px;border-radius:26px;border:0;background:var(--drone-solid);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;align-items:center;gap:10px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
+.tp-bubble svg{width:24px;height:24px;flex:none}
+.tp-bubble b{min-width:32px;height:32px;display:grid;place-items:center;border-radius:16px;background:#fff;color:var(--drone-solid);font-size:.95rem}
+.tp-bubble.dirty::after{content:"";position:absolute;left:6px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--warn-soft);border:2px solid var(--warn)}
 .tpp{display:grid;gap:12px;min-width:min(520px,100%)}
 .tpp-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
 .tpp-crumbs{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.85rem}
@@ -7319,6 +7319,28 @@ th.m-manual{color:var(--manual)}
 .login-known{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .login-known .chip{border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;cursor:pointer}
 .login-known .chip:hover{background:var(--hover)}
+
+/* the planning table on a phone: icons carry the column names, the colour key folds away, the plan button is a bar at the bottom */
+.tpk-wrap{margin:4px 0 8px}
+.tpk-wrap summary{cursor:pointer;font-size:.78rem;font-weight:700;color:var(--ink-2);padding:4px 0}
+[data-role=tp-table]{margin-bottom:120px}
+@media (max-width:520px){
+.tpt-head,.tpt-row{grid-template-columns:minmax(46px,.62fr) repeat(4,minmax(0,1fr))}
+.tpt-h.pluck,.tpt-h.foliar{align-content:center;justify-items:center;gap:5px;padding:7px 2px 6px}
+.tpt-h.pluck small,.tpt-h.foliar small,.tpt-h.pluck b,.tpt-h.foliar b{font-size:0;gap:0}
+.tpt-h.pluck small svg,.tpt-h.foliar small svg{width:24px;height:24px}
+.tpt-h.pluck b,.tpt-h.foliar b{padding:4px;border-width:2px}
+.tpt-h.pluck b svg,.tpt-h.foliar b svg{width:18px;height:18px}
+.tpt-f{padding-left:7px;padding-right:2px}
+.tpt-f small{font-size:.62rem}
+.tpc{padding:4px 3px;justify-items:center;text-align:center}
+.tpc-l1{justify-content:center;gap:3px;flex-wrap:wrap}
+.tpc-p{font-size:.86rem}
+.tpc-d,.tpc-pl{font-size:.6rem;white-space:nowrap}
+.tp-bubble{left:12px;right:12px;bottom:12px;justify-content:center;padding:0 14px}
+.tp-bubble b{margin-left:auto}
+.tpt-tab{font-size:.78rem;padding:7px 4px}
+}
 </style>
 
 </head>
@@ -20598,10 +20620,15 @@ VIEWS['foliar.tomorrow'] = function (root) {
       return h('span', { class: 'tpk-i' }, h('i', { class: tpKl(kind, n) }), label);
     };
     return h(
-      'div',
-      { class: 'tpk', 'data-role': 'tp-key' },
-      h('span', { class: 'tpk-g' }, h('b', null, 'Plucking round'), sw('pluck', 0, 'R0 (from last month)'), [1, 2, 3, 4, 5].map(function (n) { return sw('pluck', n, 'R' + n); })),
-      h('span', { class: 'tpk-g' }, h('b', null, 'Foliar round'), [0, 1, 2, 3, 4].map(function (n) { return sw('foliar', n, 'F' + n); }))
+      'details',
+      { class: 'tpk-wrap' },
+      h('summary', null, 'Colour key'),
+      h(
+        'div',
+        { class: 'tpk', 'data-role': 'tp-key' },
+        h('span', { class: 'tpk-g' }, h('b', null, 'Plucking round'), sw('pluck', 0, 'R0 (from last month)'), [1, 2, 3, 4, 5].map(function (n) { return sw('pluck', n, 'R' + n); })),
+        h('span', { class: 'tpk-g' }, h('b', null, 'Foliar round'), [0, 1, 2, 3, 4].map(function (n) { return sw('foliar', n, 'F' + n); }))
+      )
     );
   }
 
@@ -20742,6 +20769,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         onclick: openPanel
       },
       icon('binoculars'),
+      h('span', { class: 'tp-bubble-t' }, "Tomorrow's plan"),
       h('b', { 'data-role': 'tp-count' }, String(n))
     );
     document.body.appendChild(bubble);
