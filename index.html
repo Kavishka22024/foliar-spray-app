@@ -11561,6 +11561,27 @@ function sprayPart(f, m) {
   };
 }
 
+/** THE SD'S SAVED PLAN AS A RESTRICTION (the day's `plan_gate` from api_sprayDay; null for the Admin or when nothing is saved). For a method with a saved plan only the planned fields are shown and each may be
+ *  entered up to its planned ha over the whole day. The server refuses anything else; these helpers make the screens match. */
+function planGateOf(gate, method) {
+  return gate && gate[method] && gate[method].on ? gate[method] : null;
+}
+/** The fields of the list that may be entered by this method today: all of them when no plan restricts the method; else only the planned ones (and `keep`, the fields of an entry being changed). */
+function planFilter(fields, gate, method, keep) {
+  const g = planGateOf(gate, method);
+  if (!g) return fields;
+  return fields.filter(function (f) {
+    return !!g.fields[f.field_id] || (keep || []).indexOf(f.field_id) >= 0;
+  });
+}
+/** The ha of a field that may still be entered today (the plan minus what OTHER entries already hold; `ownHa` = what the entry being changed holds), or null when the plan does not restrict it. */
+function planLeftHa(gate, method, id, ownHa) {
+  const g = planGateOf(gate, method);
+  if (!g) return null;
+  const p = g.fields[id];
+  return p ? Math.max(0, p.ha - Math.max(0, p.used - (ownHa || 0))) : 0;
+}
+
 /** The whole field as one bar for a field that is sprayed partly by drone and partly by hand: this method's part (the slider below sets how much of it
  *  this event covered) next to the other method's part, which is locked here because it is sprayed in a separate event. */
 function fieldStrip(ctx) {
@@ -11897,8 +11918,20 @@ function openSprayEvent(o) {
   const isMember = function (id) {
     return members[id] !== undefined && st.method === origMethod;
   }; // a field of the event being changed (its earlier % is what came before THIS event)
+  /** The highest % of the part this event may reach on a field, from the SD plan: what was done before + the ha still free in the plan (100 when no plan restricts it). */
+  const planCap = function (id) {
+    if (o.byManual || !byId[id]) return 100;
+    const ext = sprayPart(byId[id], st.method).ha;
+    let own = 0;
+    if (o.existing && st.method === origMethod)
+      o.existing.lines.forEach(function (l) {
+        if (l.field_id === id && !l.hidden) own += Number(l.area_ha) || 0;
+      });
+    const left = planLeftHa(o.gate, st.method, id, own);
+    return left === null || !(ext > 0) ? 100 : Math.max(0, Math.min(100, beforeOf(id) + (left / ext) * 100));
+  };
   const maxOf = function (id) {
-    return isMember(id) && maxes[id] !== undefined ? maxes[id] : 100;
+    return Math.min(planCap(id), isMember(id) && maxes[id] !== undefined ? maxes[id] : 100);
   };
   const beforeOf = function (id) {
     return isMember(id) ? members[id] : sprayPart(byId[id], st.method).done_pct;
@@ -12267,7 +12300,7 @@ function openSprayEvent(o) {
   function toggle(f) {
     const id = f.field_id;
     if (st.pct[id] !== undefined) delete st.pct[id];
-    else st.pct[id] = 100;
+    else st.pct[id] = Math.round(Math.min(100, planCap(id)) * 100) / 100; // the whole part, or as much as the SD plan allows
     save();
     renderPick();
     renderCover();
@@ -12293,7 +12326,8 @@ function openSprayEvent(o) {
     const host = pickBox.querySelector('.pick-grids');
     clear(host);
     const t = q.trim().toLowerCase();
-    const plannedOnly = report && st.method === 'Drone' && !showAllFields && o.planned && o.planned.length;
+    const gated = !o.byManual && !!planGateOf(o.gate, st.method);
+    const plannedOnly = !gated && report && st.method === 'Drone' && !showAllFields && o.planned && o.planned.length;
     const list = fields.filter(function (f) {
       if (plannedOnly && o.planned.indexOf(f.field_id) < 0 && st.pct[f.field_id] === undefined) return false;
       return sprayPart(f, st.method).ha > 0 && (!t || (f.code + ' ' + f.name + ' ' + f.division).toLowerCase().indexOf(t) >= 0);
@@ -12307,12 +12341,14 @@ function openSprayEvent(o) {
             return sprayPart(f, st.method).ha > 0;
           })
             ? 'No field matches.'
-            : 'You have no fields with a ' + st.method.toLowerCase() + ' part.'
+            : gated
+              ? 'The SD has planned no ' + st.method.toLowerCase() + ' spraying of your fields for this day.'
+              : 'You have no fields with a ' + st.method.toLowerCase() + ' part.'
         )
       );
       return;
     }
-    if (plannedOnly) host.appendChild(h('div', { class: 'planned-head', 'data-role': 'planned-head' }, icon('calendar'), 'Planned for today'));
+    if (plannedOnly || gated) host.appendChild(h('div', { class: 'planned-head', 'data-role': 'planned-head' }, icon('calendar'), 'Planned by the SD'));
     groupBy(list, function (f) {
       return f.division || '';
     }).forEach(function (g) {
@@ -12328,7 +12364,8 @@ function openSprayEvent(o) {
           mixed = f.method === 'Mixed',
           om = otherMethod(st.method),
           op = sprayPart(f, om);
-        const planHa = report && st.method === 'Drone' && o.plannedHa ? o.plannedHa[id] : 0,
+        const gp = !o.byManual && planGateOf(o.gate, st.method),
+          planHa = gp && gp.fields[id] ? gp.fields[id].ha : report && st.method === 'Drone' && o.plannedHa ? o.plannedHa[id] : 0,
           blocked = !isMember(id) && (f.done_today || part.done),
           before = beforeOf(id),
           why = mixed ? st.method + ' part done today' : 'Fully sprayed today';
@@ -12390,7 +12427,7 @@ function openSprayEvent(o) {
           )
         )
       );
-    else if (report && st.method === 'Drone' && (!o.planned || !o.planned.length))
+    else if (!gated && report && st.method === 'Drone' && (!o.planned || !o.planned.length))
       host.insertBefore(
         h('div', { class: 'muted small planned-note' }, 'Nothing is planned for today. Choose the fields that were sprayed.'),
         host.firstChild
@@ -13665,6 +13702,7 @@ function foliarEntriesView(root, only) {
           methods: cf.methods,
           events: cd ? cd.events : [],
           due: cd ? cd.due || [] : [],
+          plan_gate: cd ? cd.plan_gate : null,
           plans: cf.plans || [],
           fourth_options: cf.fourth,
           tolerance_pct: cf.tolerance,
@@ -14731,7 +14769,8 @@ function foliarEntriesView(root, only) {
     openSprayEvent({
       byManual: rel,
       st: st,
-      fields: rel ? releasedFields(lineIds) : data.fields, // every field of the person: one entry may cover fields of several divisions (a drone team travels), the picker groups them by division
+      gate: data.plan_gate,
+      fields: rel ? releasedFields(lineIds) : planFilter(data.fields, data.plan_gate, m, lineIds), // every field of the person: one entry may cover fields of several divisions (a drone team travels), the picker groups them by division
       methods: [m],
       plans: data.plans,
       fourth: data.fourth_options,
@@ -14975,9 +15014,14 @@ VIEWS['foliar.drone'] = function (root) {
     return m;
   };
   const droneFields = function () {
-    return data.fields.filter(function (f) {
-      return sprayPart(f, 'Drone').ha > 0;
-    });
+    return planFilter(
+      data.fields.filter(function (f) {
+        return sprayPart(f, 'Drone').ha > 0;
+      }),
+      data.plan_gate,
+      'Drone',
+      Object.keys(st && st.blocks ? Object.assign({}, st.blocks.Morning.pct, st.blocks.Evening.pct) : {})
+    );
   };
   const serverEvents = function () {
     return (data.events || [])
@@ -15006,7 +15050,24 @@ VIEWS['foliar.drone'] = function (root) {
   const maxOf = function (b, f) {
     const e = st.blocks.Evening.pct[f.field_id],
       m = st.blocks.Morning.pct[f.field_id];
-    return b === 'Morning' && e !== undefined && m !== undefined ? Math.max(m, 100 - (e - m)) : 100;
+    const room = b === 'Morning' && e !== undefined && m !== undefined ? Math.max(m, 100 - (e - m)) : 100;
+    const cap = planCapHa(f);
+    if (cap === null) return room;
+    const ext = sprayPart(f, 'Drone').ha;
+    if (!(ext > 0)) return room;
+    // the SD plan: the two blocks together may not go past the planned ha of the day
+    const other = haOf(b === 'Morning' ? 'Evening' : 'Morning', f);
+    return Math.min(room, before(b, f) + (Math.max(0, cap - other) / ext) * 100);
+  };
+  /** The ha of the day the SD plan lets this sheet enter on a field (the plan minus what entries other than this sheet hold), or null when nothing restricts the field. */
+  const planCapHa = function (f) {
+    let mine = 0;
+    serverEvents().forEach(function (e) {
+      e.lines.forEach(function (l) {
+        if (l.field_id === f.field_id && !l.hidden) mine += Number(l.area_ha) || 0;
+      });
+    });
+    return planLeftHa(data.plan_gate, 'Drone', f.field_id, mine);
   };
   const haOf = function (b, f) {
     const p = st.blocks[b].pct[f.field_id];
@@ -15088,7 +15149,7 @@ VIEWS['foliar.drone'] = function (root) {
           clear(sheetBox).appendChild(msgBox('warn', 'No signal, and this phone has not loaded the fields yet. Open this page once with signal, then it works offline.'));
           return;
         }
-        data = { fields: cf.fields, methods: cf.methods, events: cd ? cd.events : [], plans: cf.plans || [], fourth_options: cf.fourth, tolerance_pct: cf.tolerance };
+        data = { fields: cf.fields, methods: cf.methods, events: cd ? cd.events : [], plans: cf.plans || [], fourth_options: cf.fourth, tolerance_pct: cf.tolerance, plan_gate: cd ? cd.plan_gate : null };
         offlineInfo = 'No signal. Showing what this phone saved on ' + String(cf.saved).replace('T', ' ').slice(0, 16) + '. The sheet you save is kept on this phone and uploads when you have signal.';
         start();
       });
@@ -15178,7 +15239,11 @@ VIEWS['foliar.drone'] = function (root) {
       );
     clear(sheetBox);
     if (!droneFields().length) {
-      sheetBox.appendChild(emptyState('No field has a drone part yet. Ask the Admin to set the drone hectares of the fields.', 'wind'));
+      sheetBox.appendChild(
+        planGateOf(data.plan_gate, 'Drone')
+          ? emptyState('The SD plan for this day has no drone field of yours.', 'wind')
+          : emptyState('No field has a drone part yet. Ask the Admin to set the drone hectares of the fields.', 'wind')
+      );
       return;
     }
     const on = editable();
@@ -15294,6 +15359,7 @@ VIEWS['foliar.drone'] = function (root) {
         from = before(b, f),
         left = Math.max(0, s.ha - (s.done_ha || 0));
       bl.pct[f.field_id] = Math.min(100, Math.round((from + (left / part.ha) * 100) * 100) / 100);
+      bl.pct[f.field_id] = Math.min(bl.pct[f.field_id], Math.round(maxOf(b, f) * 100) / 100);
       n++;
     });
     save();
@@ -15378,7 +15444,7 @@ VIEWS['foliar.drone'] = function (root) {
         paint();
       });
     const host = h('div', { class: 'pick-grids' });
-    body.appendChild(h('div', { class: 'muted small' }, 'Tap a field to add it. Tap it again to remove it. These are the fields that have a drone part.'));
+    body.appendChild(h('div', { class: 'muted small' }, planGateOf(data.plan_gate, 'Drone') ? 'Tap a field to add it. Tap it again to remove it. These are the fields the SD planned for this day.' : 'Tap a field to add it. Tap it again to remove it. These are the fields that have a drone part.'));
     if (finder) body.appendChild(finder);
     body.appendChild(host);
     function paint() {
@@ -15455,7 +15521,7 @@ VIEWS['foliar.drone'] = function (root) {
         st.blocks.Evening.pct[id] = Math.min(100, base(f) + Math.max(0, e - m));
       }
       delete bl.pct[id];
-    } else bl.pct[id] = 100;
+    } else bl.pct[id] = Math.round(Math.min(100, maxOf(b, f)) * 100) / 100; // the whole part, or as much as the SD plan allows
     save();
   }
 

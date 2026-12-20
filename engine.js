@@ -6755,7 +6755,8 @@ function api_sprayDay(token, date) {
       horizon_to: planHorizon_(today),
       day_max_ha: params.foliar_day_max_ha,
       block_max_ha: params.foliar_block_max_ha,
-      plan_load: planLoad_(today) // what is already planned in each block and day (for the places a block can be moved to)
+      plan_load: planLoad_(today), // what is already planned in each block and day (for the places a block can be moved to)
+      plan_gate: sprayPlanGate_(c, date) // the SD's saved plan as a restriction for this day (null for the Admin): per method the planned fields, their ha and what is already entered
     };
   });
 }
@@ -7081,6 +7082,68 @@ function persistEvent_(c, s) {
   });
 }
 
+/** THE SD'S SAVED PLAN AS A RESTRICTION. When the SD has saved a plan for a day (Tomorrow's foliar spray), the people who enter that day's spraying may only enter the planned fields, and at most the planned
+ *  hectares of a field and method over the whole day (all their entries added up). Each method is on its own: drone ha planned (stamps 'SD:<date>') restrict the drone entries, manual ha planned (ManualPlan)
+ *  restrict the manual entries; a method with nothing planned stays free. Only a plan the SD saved counts (never the default calendar). The Admin is not restricted, and neither is the drone part sprayed by the
+ *  manual crew (a released field: the release decides). Returns { Drone: {on, fields:{field_id:{ha, used}}}, Manual: {...} } (used = ha already entered that day), or null for the Admin. */
+const PLAN_TOL_ = 0.05;
+function sprayPlanGate_(c, date) {
+  if (c.isAdmin) return null;
+  const out = { Drone: { on: false, fields: {} }, Manual: { on: false, fields: {} } };
+  dbAll_(SHEETS.STAMPS).forEach(function (s) {
+    if (s.status !== 'Active' || s.date !== date || s.part !== 'Drone' || String(s.template_id || '').indexOf('SD:') !== 0) return;
+    const ha = Number(s.ha) || 0;
+    if (ha <= 0) return;
+    const g = out.Drone;
+    g.on = true;
+    g.fields[s.field_id] = g.fields[s.field_id] || { ha: 0, used: 0 };
+    g.fields[s.field_id].ha += ha;
+  });
+  dbAll_(SHEETS.MANUAL_PLAN).forEach(function (m) {
+    if (m.status !== 'Active' || m.date !== date) return;
+    const ha = Number(m.ha) || 0;
+    if (ha <= 0) return;
+    const g = out.Manual;
+    g.on = true;
+    g.fields[m.field_id] = g.fields[m.field_id] || { ha: 0, used: 0 };
+    g.fields[m.field_id].ha += ha;
+  });
+  if (!out.Drone.on && !out.Manual.on) return out;
+  dbAll_(SHEETS.SPRAY).forEach(function (l) {
+    if (l.status !== 'Active' || l.date !== date || isByManual_(l)) return;
+    const g = out[l.method === 'Manual' ? 'Manual' : 'Drone'];
+    if (g.on && g.fields[l.field_id]) g.fields[l.field_id].used += Number(l.area_ha) || 0;
+  });
+  ['Drone', 'Manual'].forEach(function (m) {
+    Object.keys(out[m].fields).forEach(function (id) {
+      out[m].fields[id].ha = round_(out[m].fields[id].ha, 2);
+      out[m].fields[id].used = round_(out[m].fields[id].used, 2);
+    });
+  });
+  return out;
+}
+/** Refuse an entry that goes outside the SD's saved plan for its day (see sprayPlanGate_). `others` = the day's other lines of this save (this event left out), `mine` = this event's lines. */
+function sprayPlanCheck_(c, date, method, byManual, mine, others, idx) {
+  if (byManual || c.isAdmin) return;
+  const gate = sprayPlanGate_(c, date),
+    g = gate && gate[method];
+  if (!g || !g.on) return;
+  const label = function (id) {
+    return idx[id] ? fieldLabel_(idx[id]) : id;
+  };
+  const used = {};
+  others.forEach(function (l) {
+    if (l.date === date && l.method === method && !isByManual_(l)) used[l.field_id] = (used[l.field_id] || 0) + (Number(l.area_ha) || 0);
+  });
+  mine.forEach(function (l) {
+    const p = g.fields[l.field_id];
+    if (!p) fail_(label(l.field_id) + ' is not in the SD plan for ' + date + '. Only the planned fields can be entered that day.', 'VALIDATION');
+    const total = (used[l.field_id] || 0) + (Number(l.area_ha) || 0);
+    if (total > p.ha + PLAN_TOL_)
+      fail_(label(l.field_id) + ': the SD planned ' + round_(p.ha, 2) + ' ha for ' + date + ' (' + method.toLowerCase() + '), and ' + round_(total, 2) + ' ha would be entered.', 'VALIDATION');
+  });
+}
+
 /** Check one spray event and work out what it would change. NOTHING is written.
  *  opts (used by the Drone sheet, which saves its Morning and Evening events together): others = the lines the event has to fit with instead of every other event of the sheet
  *  (the sheet's own events are left out and replaced by the ones already planned), row = the sheet row a new event will get. */
@@ -7179,6 +7242,7 @@ function planEvent_(c, ev, opts) {
     };
   });
   checkReplay_('spray', all, others.concat(mine), idx, Object.keys(touched));
+  sprayPlanCheck_(c, ev.date, method, byManual, mine, others, idx);
 
   const total = round_(
     lines.reduce(function (t, l) {
@@ -7564,7 +7628,8 @@ const SYNC_TABLES = [
   SHEETS.LEAF,
   SHEETS.PLANS,
   SHEETS.TEMPLATE,
-  SHEETS.STAMPS
+  SHEETS.STAMPS,
+  SHEETS.MANUAL_PLAN // the SD's manual plan: the phone needs it to limit a manual entry to the planned fields
 ];
 const SYNC_FORMAT = 1; // changes when the way a copy is made changes: every phone then takes everything again
 const SYNC_OVERLAP_MS = 60000; // a pull also reads the last minute again (a slow request may write a little after a faster one): rows are replaced by key, so this is harmless
