@@ -7188,16 +7188,6 @@ body.pilot-mode .tpt-stick{top:58px}
 .tpp-ct small{font-size:.75rem;color:var(--muted)}
 .tpp-n{margin-left:8px;color:var(--muted);font-size:.74rem}
 .tpp-none{padding:2px 10px 8px;color:var(--muted);font-size:.8rem}
-.tpp-blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px;padding:0 10px 6px;font-size:.74rem}
-.tpp-blocks.over{background:var(--bad-soft)}
-@media (max-width:560px){.tpp-blocks{grid-template-columns:1fr}}
-.tpp-lane{display:grid;gap:2px}
-.tpp-lane.over .tpp-ln{color:var(--bad);font-weight:700}
-.tpp-ln{color:var(--ink-2)}
-.tpp-track{display:flex;height:14px;border-radius:var(--r-sm);overflow:hidden;background:var(--tile);border:1px solid var(--line)}
-.tpp-track i{display:grid;place-items:center;min-width:0;background:var(--drone-solid);border-right:1px solid var(--surface);overflow:hidden}
-.tpp-track em{font-style:normal;font-size:.6rem;font-weight:700;color:#fff;white-space:nowrap;padding:0 2px;overflow:hidden}
-.tpp-lane.over .tpp-track i{background:var(--bad)}
 .tpp-dv{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center;padding:5px 10px 7px;border-top:1px solid var(--line)}
 .tpp-dh{flex:0 0 100%;display:flex;gap:2px 8px;align-items:baseline}
 .tpp-dh b{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
@@ -21097,43 +21087,6 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const bar = function (ha, max) {
       return h('span', { class: 'tpp-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(6, Math.min(100, (ha / (max || 1)) * 100)).toFixed(1) + '%' }));
     };
-    // the drone day: Morning and Evening blocks and the day, each a bar against its limit, cut in the fields that fill it (shown inside the Drone card)
-    const blocks = function (list, s) {
-      const L = data.limits,
-        dayTot = s.am + s.pm,
-        over = s.am > L.block_max + 1e-9 || s.pm > L.block_max + 1e-9 || dayTot > L.day_max + 1e-9;
-      const lane = function (key, label, val, cap, parts) {
-        const o = val > cap + 1e-9;
-        return h(
-          'div',
-          { class: 'tpp-lane' + (o ? ' over' : ''), 'data-block': key },
-          h('span', { class: 'tpp-ln' }, label, ' ', h('b', { class: 'num' }, numf(val, 2)), ' / ' + numf(cap, 2)),
-          h(
-            'span',
-            { class: 'tpp-track', 'aria-hidden': 'true' },
-            parts.map(function (p) {
-              return h('i', { style: 'width:' + Math.min(100, (p.ha / cap) * 100).toFixed(1) + '%', title: p.code + ' ' + numf(p.ha, 2) + ' ha' }, (p.ha / cap) * 100 >= 14 ? h('em', null, p.code) : null);
-            })
-          )
-        );
-      };
-      const part = function (k) {
-        return list
-          .filter(function (i) {
-            return i[k] > 0;
-          })
-          .map(function (i) {
-            return { code: i.f.code, ha: i[k] };
-          });
-      };
-      return h(
-        'div',
-        { class: 'tpp-blocks' + (over ? ' over' : ''), 'data-role': 'tpp-blocks' },
-        lane('morning', 'Morning', s.am, L.block_max, part('am')),
-        lane('evening', 'Evening', s.pm, L.block_max, part('pmB')),
-        lane('day', 'Day', dayTot, L.day_max, part('am').concat(part('pmB')))
-      );
-    };
     // ---- Edit mode: change a field stamp (tap), delete it (hold, or right-click), add a field under a division
     const KEY = { drone: 'drone', manual: 'man', pluck: 'pl' };
     const KTITLE = { drone: 'Foliar drone', manual: 'Foliar manual', pluck: 'Plucking' };
@@ -21368,7 +21321,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         h(
           'div',
           { class: 'tpp-cards', 'data-role': 'tpp-estate' },
-          card('drone', 'tpp-drone', 'Foliar drone', 'drone', function (i) { return i.drone; }, list, s.am + s.pm > 0 ? blocks(list, s) : null),
+          card('drone', 'tpp-drone', 'Foliar drone', 'drone', function (i) { return i.drone; }, list),
           card('manual', 'tpp-manual', 'Foliar manual', 'hand', function (i) { return i.man; }, list),
           card('pluck', 'tpp-pluck', 'Plucking', 'leaf', function (i) { return i.pl; }, list)
         )
