@@ -10972,6 +10972,13 @@ function validDay(v, last) {
   return /^\d{4}-\d\d-\d\d$/.test(v) && v <= (last || S.today) ? v : S.today;
 }
 
+/** A percentage as people read it: 100 only when the part is really finished, 0 only when nothing is covered (99.6 shows 99, 0.2 shows 1; Math.round would show 100 and 0). */
+function pctShow(p) {
+  if (!(p > 0)) return 0;
+  if (p >= 99.95) return 100;
+  return Math.max(1, Math.min(99, Math.round(p)));
+}
+
 function sliderTicks() {
   return h(
     'div',
@@ -11001,7 +11008,7 @@ function roundSlider(maxHa, doneHa, startToday) {
     type: 'range',
     min: '0',
     max: String(maxHa),
-    step: '0.01',
+    step: 'any', // (a fixed step makes a max that is not a multiple of it unreachable; the snapping below does the stepping)
     value: String(pos),
     'aria-label': 'How much of the field is done, in hectares'
   });
@@ -11043,7 +11050,7 @@ function roundSlider(maxHa, doneHa, startToday) {
     track.style.setProperty('--q', String(maxHa ? pos / maxHa : 0));
     track.style.setProperty('--p', String(maxHa ? doneHa / maxHa : 0));
     today.textContent = (pos - doneHa > 0.0001 ? '+' : '') + r2(pos - doneHa).toFixed(2) + ' ha today';
-    total.textContent = 'round total ' + r2(pos).toFixed(2) + ' of ' + r2(maxHa).toFixed(2) + ' ha (' + Math.round((pos / maxHa) * 100) + '%)';
+    total.textContent = 'round total ' + r2(pos).toFixed(2) + ' of ' + r2(maxHa).toFixed(2) + ' ha (' + pctShow(maxHa ? (pos / maxHa) * 100 : 0) + '%)';
     clear(tag);
     if (pos >= maxHa - 0.0049) tag.appendChild(h('span', { class: 'badge good' }, icon('check'), 'Round complete'));
     minus.disabled = pos <= doneHa + 1e-9;
@@ -11962,7 +11969,7 @@ function donut(pct, method, size) {
   svg.appendChild(label);
   const set = function (p) {
     arc.setAttribute('stroke-dasharray', (C * Math.max(0, Math.min(100, p))) / 100 + ' ' + C);
-    label.textContent = Math.round(p) + '%';
+    label.textContent = pctShow(p) + '%';
   };
   set(pct);
   return { node: svg, set: set };
@@ -12075,8 +12082,8 @@ function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct, since) {
     beforeHa = (ext * beforePct) / 100;
   const hiPct = maxPct === undefined || maxPct === null ? 100 : Math.max(0, Math.min(100, maxPct)),
     hiHa = (ext * hiPct) / 100; // an earlier event cannot go past what the later events on the part already use
-  const loHa = Math.min(hiHa, ext, beforeHa + step),
-    loPct = ext ? (loHa / ext) * 100 : 0; // at least one step more than before
+  const loHa = Math.min(hiHa, ext, beforeHa),
+    loPct = ext ? (loHa / ext) * 100 : 0; // the left end = what earlier events already covered (nothing added yet; the Hectares step will not go on until something is added)
   const toPct = function (ha) {
     return ext && ha < ext - 0.0049 ? (ha / ext) * 100 : 100;
   };
@@ -12091,7 +12098,7 @@ function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct, since) {
     type: 'range',
     min: '0',
     max: String(ext),
-    step: '0.01',
+    step: 'any',
     value: String(pos),
     'aria-label': 'Hectares of the ' + what + ' sprayed up to the end of this event'
   });
@@ -12146,7 +12153,7 @@ function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct, since) {
     track.style.setProperty('--p', String(ext ? beforeHa / ext : 0));
     head.textContent = r2(Math.max(0, pos - beforeHa)).toFixed(2) + ' ha';
     sub.textContent =
-      'sprayed in this event. The ' + what + ' is covered up to ' + r2(pos).toFixed(2) + ' of ' + r2(ext).toFixed(2) + ' ha (' + Math.round(p) + '%)';
+      'sprayed in this event. The ' + what + ' is covered up to ' + r2(pos).toFixed(2) + ' of ' + r2(ext).toFixed(2) + ' ha (' + pctShow(p) + '%)';
     clear(tag);
     if (p >= 100) tag.appendChild(h('span', { class: 'badge good' }, icon('check'), 'Round complete'));
     if (strip) strip.set(ext ? (beforeHa / ext) * 100 : 0, ext ? (pos / ext) * 100 : 0);
@@ -12164,7 +12171,7 @@ function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct, since) {
     // dragging snaps to 0 / 25 / 50 / 75 / 100% of the part (and to the highest allowed point) when close
     const raw = parseFloat(range.value),
       pc = ext ? (raw / ext) * 100 : 0,
-      mp = magnet(pc, loPct, hiPct, hiPct < 100 ? [hiPct] : []);
+      mp = magnet(pc, loPct, hiPct, (hiPct < 100 ? [hiPct] : []).concat(loPct > 0 ? [loPct] : []));
     pos = mp !== pc ? Math.round(Math.max(loHa, Math.min(hiHa, (mp / 100) * ext)) * 1000) / 1000 : snap(raw); // on a mark: exactly the mark; between marks: in steps of 0.05 ha
     range.value = String(pos);
     show(true);
@@ -12185,7 +12192,7 @@ function haSlider(partHa, beforePct, pct, onChange, ctx, maxPct, since) {
             'div',
             { class: 'sl-note' },
             icon('lock'),
-            r2(beforeHa).toFixed(2) + ' ha (' + Math.round(beforePct) + '%) of the ' + what + ' done earlier' + (since && since.last ? ' (' + lastOn(since) + ')' : '') + ' (locked)'
+            r2(beforeHa).toFixed(2) + ' ha (' + pctShow(beforePct) + '%) of the ' + what + ' done earlier' + (since && since.last ? ' (' + lastOn(since) + ')' : '') + ' (locked)'
           )
         : null,
       hiPct < 100
@@ -12524,7 +12531,7 @@ function openSprayEvent(o) {
                     'span',
                     { class: 'rd-f', 'data-code': f.code },
                     h('b', null, fieldFull(f)),
-                    ' ' + r2(t).toFixed(2) + ' ha, ' + Math.round(st.pct[id]) + '%'
+                    ' ' + r2(t).toFixed(2) + ' ha, ' + pctShow(st.pct[id]) + '%'
                   );
                 })
             )
@@ -15865,7 +15872,7 @@ VIEWS['foliar.drone'] = function (root) {
           { type: 'button', class: 'dsh-fc', 'data-code': f.code, 'data-block': b, onclick: function () { openPct(b, f, on); } },
           h('b', null, fieldFull(f)),
           h('span', { class: 'dsh-ha' }, r2(haOf(b, f)).toFixed(2) + ' ha'),
-          h('span', { class: 'dsh-pc' }, Math.round(p) + '% of ' + r2(part.ha) + ' ha'),
+          h('span', { class: 'dsh-pc' }, pctShow(p) + '% of ' + r2(part.ha) + ' ha'),
           h('span', { class: 'dsh-bar' }, h('i', { class: 'lock', style: 'width:' + Math.min(100, bf) + '%' }), h('i', { class: 'fill', style: 'left:' + Math.min(100, bf) + '%;width:' + Math.max(0, Math.min(100, p) - Math.min(100, bf)) + '%' }))
         )
       );
@@ -20865,7 +20872,7 @@ function tpSlider(kind, pn, part, start, onChange) {
     pl = h('i', { class: 'tpc-plan ' + tpKl(kind, round) }),
     thumb = h('i', { class: 'tps-thumb', 'aria-hidden': 'true' }),
     to = h('b', { class: 'tps-to num', 'data-role': 'to-' + id }),
-    range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': what + ' bar', 'data-role': 'bar-' + id }),
+    range = h('input', { type: 'range', min: '0', max: '100', step: 'any', value: '0', 'aria-label': what + ' bar', 'data-role': 'bar-' + id }),
     inp = h('input', { type: 'number', min: String(baseHa), max: String(tpR3(baseHa + room)), step: '0.01', inputmode: 'decimal', 'aria-label': what + ' hectares of the round after tomorrow (done so far plus planned)', 'data-role': 'ha-' + id, 'data-base': String(baseHa) }),
     note = h('small', { class: 'tps-note' });
   if (prev !== null) layers.appendChild(h('i', { class: 'tpc-prev ' + tpKl(kind, prev) }));
@@ -20890,7 +20897,8 @@ function tpSlider(kind, pn, part, start, onChange) {
   };
   range.addEventListener('input', function () {
     const f = Number(range.value);
-    set(f >= 99.95 ? room : tpClamp(Math.round((Math.max(0, f - base.start) / 100) * ext * 100) / 100, 0, room)); // forward only: left of where the part stands is the same as 0
+    // forward only: left of where the part stands is the same as 0. The two ends are generous (within 1.5% of the bar): the far right is the end of the round, the part standing now is 0
+    set(f >= 98.5 ? room : f - base.start <= 1.5 ? 0 : tpClamp(Math.round((Math.max(0, f - base.start) / 100) * ext * 100) / 100, 0, room));
   });
   inp.addEventListener('input', function () {
     const t = parseFloat(inp.value) - baseHa; // the box holds the ha of the round after tomorrow (done + planned); the plan is what is added to what is done
