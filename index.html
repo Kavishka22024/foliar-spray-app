@@ -8523,7 +8523,7 @@ function renderShell() {
   if (labels['foliar.tomorrow'] && VIEWS['op.plucking']) { // the people who plan (SD, Admin) get the two monitoring screens; they are the planning screens' other door
     labels['op.plucking'] = 'Plucking monitoring';
     labels['op.foliar'] = 'Foliar monitoring';
-    labels['op.today'] = 'Today';
+    labels['op.today'] = 'Plan vs done';
   }
   const shown = function (id) {
     if (!showMenu) return false;
@@ -20162,7 +20162,7 @@ function pilotHome(root) {
     { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's plan", sub: 'Plan the plucking and the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
     { id: 'op.plucking', ic: 'basket', title: 'Plucking monitoring', sub: 'Every field, green yellow red', show: sd && has('foliar.tomorrow'), key: 'mon-pluck' },
     { id: 'op.foliar', ic: 'droplet', title: 'Foliar monitoring', sub: 'Every field, green yellow red', show: sd && has('foliar.tomorrow'), key: 'mon-foliar' },
-    { id: 'op.today', ic: 'clock', title: "Today's work", sub: 'Planned against entered', show: sd && has('foliar.tomorrow'), key: 'mon-today' },
+    { id: 'op.today', ic: 'clock', title: 'Plan vs done', sub: 'Planned against entered', show: sd && has('foliar.tomorrow'), key: 'mon-today' },
     { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: 'The drone blocks the SD planned', show: has('plan.view'), key: 'tplan' },
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
     { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
@@ -23864,7 +23864,7 @@ VIEWS['op.today'] = function (root) {
   }
   root.appendChild(
     pageHead(
-      'Today',
+      'Plan vs done',
       'Grey: nothing entered yet. Yellow: entered, less than planned. Green: the planned area is done. Red: nothing entered after 19:00. Tap a field to see the plan and what was entered.',
       h('span', { class: 'row' }, clock, h('button', { type: 'button', class: 'btn small', 'data-role': 'opt-refresh', onclick: function () { load(); } }, icon('refresh'), 'Refresh'))
     )
