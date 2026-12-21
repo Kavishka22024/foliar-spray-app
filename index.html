@@ -8426,7 +8426,7 @@ function renderShell() {
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-id') === id);
     });
-    syncNav();
+    syncNav(true);
     clear(title);
     const ttext = [h('span', { class: 'estate' }, me.estate || 'Foliar spray'), labels[id]];
     if ((pilotMode || afoMode) && id !== 'home') {
@@ -8599,7 +8599,7 @@ function renderShell() {
             'aria-expanded': navOpen[it.group] ? 'true' : 'false',
             onclick: function () {
               navOpen[it.group] = !navOpen[it.group];
-              syncNav();
+              syncNav(false);
             }
           },
           icon(it.ic),
@@ -8616,12 +8616,12 @@ function renderShell() {
     if (s.head && leafCount > 3) nav.appendChild(h('div', { class: 'navgroup' }, s.head));
     s.nodes.forEach(function (x) { nav.appendChild(x); });
   });
-  /** Show which parent tab is unfolded; the parent of the open screen is always unfolded and marked. */
-  function syncNav() {
+  /** Show which parent tab is unfolded. Opening a screen (open = true) unfolds its parent; folding a parent by hand must work even while its own screen is open. */
+  function syncNav(open) {
     Array.prototype.forEach.call(nav.querySelectorAll('.navkids'), function (box) {
       const g = box.getAttribute('data-group'),
         on = !!box.querySelector('button.on');
-      if (on) navOpen[g] = true;
+      if (on && open) navOpen[g] = true;
       const par = nav.querySelector('.navparent[data-group="' + g + '"]');
       box.hidden = !navOpen[g];
       par.classList.toggle('open', !!navOpen[g]);
