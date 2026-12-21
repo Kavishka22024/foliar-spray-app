@@ -10694,6 +10694,81 @@ body .rps small {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* ================= FIELD PICKER (manual sheet) + SHEET SUMMARY ================= */
+body .pick {
+  --s: var(--k-pluck);
+  border: 0;
+  border-radius: 14px;
+  padding: 9px 4px 10px;
+  color: var(--ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s) 17%, var(--surface)), color-mix(in srgb, var(--s) 7%, var(--surface)));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--s) 32%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, var(--s) 65%, transparent),
+    0 6px 12px -8px color-mix(in srgb, var(--s) 55%, transparent);
+}
+body .pick.drone,
+body .pick.drone:hover { --s: var(--k-drone); color: var(--ink); background: linear-gradient(180deg, color-mix(in srgb, var(--s) 17%, var(--surface)), color-mix(in srgb, var(--s) 7%, var(--surface))); }
+body .pick.manual,
+body .pick.manual:hover { --s: var(--k-manual); color: var(--ink); background: linear-gradient(180deg, color-mix(in srgb, var(--s) 17%, var(--surface)), color-mix(in srgb, var(--s) 7%, var(--surface))); }
+body .pick.mixed,
+body .pick.mixed:hover,
+body .pick.mixed:not(.on) {
+  color: var(--ink);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--k-drone) 16%, var(--surface)) 50%, color-mix(in srgb, var(--k-manual) 16%, var(--surface)) 50%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 6px 12px -8px rgba(20, 30, 36, 0.4);
+}
+body .pick:hover { filter: none; transform: translateY(-2px); }
+body .pick .pk-code {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: var(--fs-title);
+  color: var(--ink);
+}
+body .pick .pk-ha,
+body .pick .pk-other,
+body .pick .pk-state {
+  font-size: var(--fs-min);
+  font-weight: 700;
+  color: var(--ink-2);
+  opacity: 1;
+}
+body .pick.on.drone { background: linear-gradient(180deg, var(--k-drone), color-mix(in srgb, var(--k-drone) 80%, #000)); color: #fff; box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--k-drone) 70%, transparent); }
+body .pick.on.manual { background: linear-gradient(180deg, var(--k-manual), color-mix(in srgb, var(--k-manual) 80%, #000)); color: #fff; box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--k-manual) 70%, transparent); }
+body .pick.on.mixed { background: linear-gradient(100deg, var(--k-drone) 50%, var(--k-manual) 50%); color: #fff; box-shadow: 0 6px 14px -6px rgba(20, 30, 36, 0.5); }
+body .pick.on .pk-code,
+body .pick.on .pk-ha,
+body .pick.on .pk-other,
+body .pick.on .pk-state { color: #fff; }
+body .pick.dis,
+body .pick.dis:hover { background: color-mix(in srgb, var(--ink) 5%, var(--surface)); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+body .evsum {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+body .evsum-s b { font-family: var(--font-head); font-weight: 600; }
+body .evsum-s span,
+body .rd-s span,
+body .rp-big span { font-size: var(--fs-min); }
+html[data-theme='dark'] body .pick.on.drone,
+html[data-theme='dark'] body .pick.on.manual,
+html[data-theme='dark'] body .pick.on.mixed { color: #10181b; }
+html[data-theme='dark'] body .pick.on .pk-code,
+html[data-theme='dark'] body .pick.on .pk-ha,
+html[data-theme='dark'] body .pick.on .pk-other,
+html[data-theme='dark'] body .pick.on .pk-state { color: #10181b; }
+body .rd-f,
+body .rd-f b { font-size: var(--fs-min); }
+body .fs-seg .fs-t { font-size: var(--fs-min); }
+body .repdash {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+body .repdash .rd-s b { font-family: var(--font-head); font-weight: 600; }
 /* ================= TYPE SCALE (user rule: the same size for the same job on every screen and every device; letters are never squeezed to make things fit, the layout gives way instead) ================= */
 :root {
   --fs-hero: 26px;
