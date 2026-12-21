@@ -7166,76 +7166,50 @@ body.pilot-mode .tpt-stick{top:58px}
 .tp-bubble svg{width:18px;height:18px;flex:none}
 .tp-bubble b{min-width:28px;height:28px;padding:0 6px;display:grid;place-items:center;border-radius:4px;background:rgba(255,255,255,.16);color:#fff;font-size:.88rem}
 .tp-bubble.dirty::after{content:"";position:absolute;left:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--on-dark-warn)}
-.tpp{display:grid;gap:14px;min-width:min(640px,100%)}
+.tpp{display:grid;gap:14px;min-width:min(600px,100%)}
 .tpp-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
-.tpp-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:520px){.tpp-tiles{grid-template-columns:1fr}}
-.tpp-tile{display:grid;gap:4px;align-content:start;padding:14px;border-radius:var(--r-md);border:1px solid var(--line-strong);border-top:3px solid var(--kc-pluck);background:var(--surface);color:var(--ink)}
-.tpp-tile.spray{border-top-color:var(--kc-foliar)}
-.tpp-k{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink-2);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
-.tpp-tile.pluck .tpp-k svg{color:var(--kc-pluck)}
-.tpp-tile.spray .tpp-k svg{color:var(--kc-foliar)}
-.tpp-k svg{width:18px;height:18px}
-.tpp-big{font-size:2.2rem;line-height:1.1;text-align:left}
-.tpp-big small{font-size:.9rem;color:var(--muted);font-weight:500}
-.tpp-n{color:var(--ink-2);font-size:.85rem}
-.tpp-split{display:grid;gap:6px;margin-top:4px}
-.tpp-sbar{display:flex;height:8px;border-radius:var(--r-sm);overflow:hidden;background:var(--tile)}
-.tpp-sbar i{display:block;height:100%}
-.tpp-sbar i.drone,.tpp-lg i.drone svg{background:var(--drone-solid);color:var(--drone)}
-.tpp-sbar i.manual,.tpp-lg i.manual svg{background:var(--manual-solid);color:var(--manual)}
-.tpp-lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.8rem}
-.tpp-lg i{font-style:normal;font-weight:600;display:inline-flex;align-items:center;gap:4px}
-.tpp-lg i.drone{color:var(--drone)}
-.tpp-lg i.manual{color:var(--manual)}
-.tpp-lg i svg{width:14px;height:14px;background:none}
-.tpp-blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;align-items:end;padding:10px 12px;border-radius:var(--r-md);border:1px solid var(--line);border-left:3px solid var(--drone-solid);background:var(--surface-2);font-size:.85rem}
-.tpp-blocks.over{background:var(--bad-soft);border-color:var(--bad)}
-.tpp-bk{grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--drone)}
-.tpp-bk svg{width:16px;height:16px}
-.tpp-blocks.over .tpp-bk{color:var(--bad)}
-@media (max-width:520px){.tpp-blocks{grid-template-columns:1fr}}
+.tpp-cards{display:grid;gap:14px}
+.tpp-card{display:grid;gap:0;border:1px solid var(--line-strong);border-top:3px solid var(--kc-pluck);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.tpp-card.drone{border-top-color:var(--drone-solid)}
+.tpp-card.manual{border-top-color:var(--manual-solid)}
+.tpp-ch{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:12px 14px}
+.tpp-k{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);font-size:.95rem}
+.tpp-k svg{width:20px;height:20px}
+.tpp-card.pluck .tpp-k svg{color:var(--kc-pluck)}
+.tpp-card.drone .tpp-k svg{color:var(--drone)}
+.tpp-card.manual .tpp-k svg{color:var(--manual)}
+.tpp-ct{display:inline-flex;align-items:baseline;gap:4px}
+.tpp-big{font-size:1.7rem;line-height:1.1;text-align:left}
+.tpp-ct small{font-size:.85rem;color:var(--muted)}
+.tpp-n{margin-left:10px;color:var(--muted);font-size:.82rem}
+.tpp-none{padding:10px 14px 14px;color:var(--muted);font-size:.88rem}
+.tpp-blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;align-items:end;padding:4px 14px 12px;font-size:.85rem}
+.tpp-blocks.over{background:var(--bad-soft)}
+@media (max-width:560px){.tpp-blocks{grid-template-columns:1fr}}
 .tpp-lane{display:grid;gap:4px}
 .tpp-lane.over .tpp-ln{color:var(--bad);font-weight:700}
 .tpp-ln{color:var(--ink-2)}
 .tpp-track{display:flex;height:22px;border-radius:var(--r-sm);overflow:hidden;background:var(--tile);border:1px solid var(--line)}
 .tpp-track i{display:grid;place-items:center;min-width:0;background:var(--drone-solid);border-right:1px solid var(--surface);overflow:hidden}
-.tpp-track em{font-style:normal;font-size:.68rem;font-weight:700;color:#fff;white-space:nowrap;padding:0 3px;overflow:hidden;text-overflow:clip}
+.tpp-track em{font-style:normal;font-size:.68rem;font-weight:700;color:#fff;white-space:nowrap;padding:0 3px;overflow:hidden}
 .tpp-lane.over .tpp-track i{background:var(--bad)}
-.tpp-divs{display:grid;gap:12px}
-.tpp-dv{display:grid;border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;background:var(--surface)}
-.tpp-dh{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
-.tpp-dn{display:grid}
-.tpp-dn small{color:var(--muted);font-size:.75rem}
-.tpp-dm{display:inline-flex;align-items:center;gap:6px;font-size:1.05rem}
-.tpp-dm svg{width:16px;height:16px}
-.tpp-dm.pluck{color:var(--kc-pluck)}
-.tpp-dm.spray{color:var(--kc-foliar)}
-.tpp-fh,.tpp-fr{display:grid;grid-template-columns:minmax(56px,.6fr) repeat(3,minmax(0,1fr));align-items:stretch}
-.tpp-fh{position:sticky;top:0;z-index:1;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-md)}
-.tpp-h{display:grid;align-content:center;padding:8px 10px;font-size:.78rem;border-left:1px solid var(--line)}
-.tpp-h:first-child{border-left:0}
-.tpp-h b{display:inline-flex;align-items:center;gap:5px}
-.tpp-h svg{width:15px;height:15px}
-.tpp-h.pluck{box-shadow:inset 0 3px 0 var(--kc-pluck)}
-.tpp-h.drone{box-shadow:inset 0 3px 0 var(--drone-solid)}
-.tpp-h.manual{box-shadow:inset 0 3px 0 var(--manual-solid)}
-.tpp-h.pluck b{color:var(--kc-pluck)}
-.tpp-h.drone b{color:var(--drone)}
-.tpp-h.manual b{color:var(--manual)}
-.tpp-fr{position:relative;border-bottom:1px solid var(--line)}
-.tpp-fr:last-child{border-bottom:0}
-.tpp-fc{display:flex;align-items:center;padding:10px 6px 10px 12px;white-space:nowrap}
-.tpp-c{display:grid;gap:4px;align-content:center;padding:8px 10px;border-left:1px solid var(--line);font-size:.95rem;font-weight:600;color:var(--muted)}
-.tpp-c.on.pluck{color:var(--kc-pluck)}
-.tpp-c.on.drone{color:var(--drone)}
-.tpp-c.on.manual{color:var(--manual)}
-.tpp-bar{display:block;height:6px;border-radius:var(--r-sm);background:var(--tile)}
+.tpp-dv{display:grid;border-top:1px solid var(--line)}
+.tpp-dh{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:7px 14px;background:var(--surface-2)}
+.tpp-dh b{font-size:.85rem}
+.tpp-dh small{color:var(--muted);font-size:.74rem}
+.tpp-dh .num{margin-left:auto;font-weight:700;font-size:.88rem}
+.tpp-fr{display:grid;grid-template-columns:minmax(48px,.5fr) minmax(0,3fr) minmax(54px,.6fr);gap:4px 12px;align-items:center;padding:7px 14px;border-top:1px solid var(--line)}
+.tpp-fc{font-size:.95rem}
+.tpp-v{text-align:right;font-weight:700}
+.tpp-card.pluck .tpp-v{color:var(--kc-pluck)}
+.tpp-card.drone .tpp-v{color:var(--drone)}
+.tpp-card.manual .tpp-v{color:var(--manual)}
+.tpp-bar{display:block;height:8px;border-radius:var(--r-sm);background:var(--tile)}
 .tpp-bar i{display:block;height:100%;border-radius:var(--r-sm)}
-.tpp-c.pluck .tpp-bar i{background:var(--kc-pluck)}
-.tpp-c.drone .tpp-bar i{background:var(--drone-solid)}
-.tpp-c.manual .tpp-bar i{background:var(--manual-solid)}
-.tpp-blk{display:flex;flex-wrap:wrap;gap:3px;font-weight:500}
+.tpp-card.pluck .tpp-bar i{background:var(--kc-pluck)}
+.tpp-card.drone .tpp-bar i{background:var(--drone-solid)}
+.tpp-card.manual .tpp-bar i{background:var(--manual-solid)}
+.tpp-blk{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:3px}
 .tpp-blk small{font-size:.66rem;font-weight:600;padding:1px 5px;border-radius:var(--r-sm);background:var(--drone-soft);color:var(--drone);white-space:nowrap}
 /* the plan page of the people who carry it out */
 .pv{display:grid;gap:14px;max-width:760px}
@@ -21038,37 +21012,11 @@ VIEWS['foliar.tomorrow'] = function (root) {
     if (panel) return;
     const msg = h('div', { 'data-role': 'tpp-msg' }),
       body = h('div', { class: 'tpp', 'data-role': 'tp-panel' });
-    const dash = function (v) {
-      return v > 0 ? numf(v, 2) : '-';
-    };
     // a bar as long as its share of `max` (a bar is never shorter than a sliver, so a small ha still shows)
     const bar = function (ha, max) {
       return h('span', { class: 'tpp-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(6, Math.min(100, (ha / (max || 1)) * 100)).toFixed(1) + '%' }));
     };
-    // the two totals of the day: to pluck / to spray (the spray tile also shows the drone / manual share as one split bar)
-    const summary = function (list, s) {
-      const wrap = h('div', { class: 'tpp-estate', 'data-role': 'tpp-estate' });
-      const tile = function (cls, ic, title, o, role, extra) {
-        return h(
-          'div',
-          { class: 'tpp-tile ' + cls, 'data-role': role },
-          h('span', { class: 'tpp-k' }, icon(ic), title),
-          h('b', { class: 'tpp-big num' }, numf(o.ha, 2), h('small', null, ' ha')),
-          h('span', { class: 'tpp-n' }, fieldsWord(o.n)),
-          extra || null
-        );
-      };
-      const tot = s.spray.d + s.spray.m;
-      const split = h(
-        'span',
-        { class: 'tpp-split' },
-        h('span', { class: 'tpp-sbar', 'aria-hidden': 'true' }, tot > 0 ? [h('i', { class: 'drone', style: 'width:' + ((s.spray.d / tot) * 100).toFixed(1) + '%' }), h('i', { class: 'manual', style: 'width:' + ((s.spray.m / tot) * 100).toFixed(1) + '%' })] : null),
-        h('span', { class: 'tpp-lg' }, h('i', { class: 'drone' }, icon('drone'), 'Drone ' + numf(s.spray.d, 2)), h('i', { class: 'manual' }, icon('hand'), 'Manual ' + numf(s.spray.m, 2)))
-      );
-      wrap.appendChild(h('div', { class: 'tpp-tiles' }, tile('pluck', 'leaf', 'To pluck', s.pluck, 'tpp-pluck'), tile('spray', 'droplet', 'To spray', s.spray, 'tpp-spray', split)));
-      return wrap;
-    };
-    // the drone day: Morning and Evening blocks and the day, each a bar against its limit, cut in the fields that fill it
+    // the drone day: Morning and Evening blocks and the day, each a bar against its limit, cut in the fields that fill it (shown inside the Drone card)
     const blocks = function (list, s) {
       const L = data.limits,
         dayTot = s.am + s.pm,
@@ -21100,62 +21048,67 @@ VIEWS['foliar.tomorrow'] = function (root) {
       return h(
         'div',
         { class: 'tpp-blocks' + (over ? ' over' : ''), 'data-role': 'tpp-blocks' },
-        h('span', { class: 'tpp-bk' }, icon('drone'), 'Drone day'),
         lane('morning', 'Morning', s.am, L.block_max, part('am')),
         lane('evening', 'Evening', s.pm, L.block_max, part('pmB')),
         lane('day', 'Day', dayTot, L.day_max, part('am').concat(part('pmB')))
       );
     };
-    // every division with its fields, all on this one window
-    const divisions = function (list, max) {
-      const wrap = h('div', { class: 'tpp-divs', 'data-role': 'tpp-divisions' });
-      const head = h(
-        'div',
-        { class: 'tpp-fh', role: 'row' },
-        h('span', { class: 'tpp-h', role: 'columnheader' }, h('b', null, 'Field')),
-        h('span', { class: 'tpp-h pluck', role: 'columnheader' }, h('b', null, icon('leaf'), 'Plucking')),
-        h('span', { class: 'tpp-h drone', role: 'columnheader' }, h('b', null, icon('drone'), 'Drone foliar')),
-        h('span', { class: 'tpp-h manual', role: 'columnheader' }, h('b', null, icon('hand'), 'Manual foliar'))
+    // one of the three cards (Foliar Drone, Foliar Manual, Plucking): a header with its total, then the fields, division by division
+    const card = function (kind, role, title, ic, val, list, extra) {
+      const mine = list.filter(function (i) {
+        return val(i) > 0;
+      });
+      const tot = mine.reduce(function (n, i) {
+        return n + val(i);
+      }, 0);
+      let max = 0;
+      mine.forEach(function (i) {
+        max = Math.max(max, val(i));
+      });
+      const el = h(
+        'section',
+        { class: 'tpp-card ' + kind, 'data-role': role },
+        h(
+          'div',
+          { class: 'tpp-ch' },
+          h('span', { class: 'tpp-k' }, icon(ic), title),
+          h('span', { class: 'tpp-ct' }, h('b', { class: 'tpp-big num' }, numf(tot, 2)), h('small', null, ' ha'), h('span', { class: 'tpp-n' }, fieldsWord(mine.length)))
+        )
       );
-      wrap.appendChild(head);
+      if (extra) el.appendChild(extra);
+      if (!mine.length) {
+        el.appendChild(h('div', { class: 'tpp-none' }, 'Nothing planned'));
+        return el;
+      }
       data.divisions.forEach(function (d) {
-        const mine = list.filter(function (i) {
+        const rows = mine.filter(function (i) {
           return i.d.division_id === d.division_id;
         });
-        if (!mine.length) return;
-        const s = stats(mine);
-        const sec = h(
-          'section',
-          { class: 'tpp-dv', 'data-division': d.abbr, 'data-role': 'tpp-fields' },
-          h(
-            'div',
-            { class: 'tpp-dh' },
-            h('span', { class: 'tpp-dn' }, h('b', null, d.name), h('small', null, fieldsWord(mine.length))),
-            h('span', { class: 'tpp-dm pluck' }, icon('leaf'), h('b', { class: 'num', 'data-role': 'dv-pluck' }, numf(s.pluck.ha, 2))),
-            h('span', { class: 'tpp-dm spray' }, icon('droplet'), h('b', { class: 'num', 'data-role': 'dv-spray' }, numf(s.spray.ha, 2)))
-          )
-        );
-        mine.forEach(function (i) {
+        if (!rows.length) return;
+        const sub = rows.reduce(function (n, i) {
+          return n + val(i);
+        }, 0);
+        const dv = h('div', { class: 'tpp-dv', 'data-division': d.abbr }, h('div', { class: 'tpp-dh' }, h('b', null, d.name), h('small', null, fieldsWord(rows.length)), h('span', { class: 'num', 'data-role': 'dv-ha' }, numf(sub, 2) + ' ha')));
+        rows.forEach(function (i) {
           const bl = [];
-          if (i.am > 0) bl.push(['Morning', i.am]);
-          if (i.pmB > 0) bl.push(['Evening', i.pmB]);
-          const cell = function (kind, role, ha, extra) {
-            return h('span', { class: 'tpp-c num ' + kind + (ha > 0 ? ' on' : ''), 'data-role': role, role: 'cell' }, dash(ha), ha > 0 ? bar(ha, max) : null, extra || null);
-          };
-          sec.appendChild(
+          if (kind === 'drone') {
+            if (i.am > 0) bl.push(['Morning', i.am]);
+            if (i.pmB > 0) bl.push(['Evening', i.pmB]);
+          }
+          dv.appendChild(
             h(
               'div',
-              { class: 'tpp-fr', role: 'row', 'data-code': i.f.code },
-              h('span', { class: 'tpp-fc', role: 'rowheader' }, h('b', null, i.f.code)),
-              cell('pluck', 'f-pluck', i.pl),
-              cell('drone', 'f-foliar-drone', i.drone, bl.length ? h('span', { class: 'tpp-blk' }, bl.map(function (b) { return h('small', { class: 'blk ' + b[0].toLowerCase(), 'data-block': b[0].toLowerCase() }, b[0] + ' ' + numf(b[1], 2)); })) : null),
-              cell('manual', 'f-foliar-manual', i.man)
+              { class: 'tpp-fr', 'data-code': i.f.code },
+              h('b', { class: 'tpp-fc' }, i.f.code),
+              h('span', { class: 'tpp-bw' }, bar(val(i), max)),
+              h('span', { class: 'tpp-v num', 'data-role': 'f-ha' }, numf(val(i), 2)),
+              bl.length ? h('span', { class: 'tpp-blk' }, bl.map(function (b) { return h('small', { class: 'blk ' + b[0].toLowerCase(), 'data-block': b[0].toLowerCase() }, b[0] + ' ' + numf(b[1], 2)); })) : null
             )
           );
         });
-        wrap.appendChild(sec);
+        el.appendChild(dv);
       });
-      return wrap;
+      return el;
     };
     function paint() {
       const list = items();
@@ -21167,13 +21120,15 @@ VIEWS['foliar.tomorrow'] = function (root) {
         return;
       }
       const s = stats(list);
-      let max = 0;
-      list.forEach(function (i) {
-        max = Math.max(max, i.pl, i.drone, i.man);
-      });
-      body.appendChild(summary(list, s));
-      if (s.am + s.pm > 0) body.appendChild(blocks(list, s));
-      body.appendChild(divisions(list, max));
+      body.appendChild(
+        h(
+          'div',
+          { class: 'tpp-cards', 'data-role': 'tpp-estate' },
+          card('drone', 'tpp-drone', 'Foliar drone', 'drone', function (i) { return i.drone; }, list, s.am + s.pm > 0 ? blocks(list, s) : null),
+          card('manual', 'tpp-manual', 'Foliar manual', 'hand', function (i) { return i.man; }, list),
+          card('pluck', 'tpp-pluck', 'Plucking', 'leaf', function (i) { return i.pl; }, list)
+        )
+      );
     }
     const showErr = function (text) {
       clear(msg);
