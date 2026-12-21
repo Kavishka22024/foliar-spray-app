@@ -7423,6 +7423,47 @@ nav.tabs button.soon.on{opacity:1}
 .addfield-bar svg.ico{width:18px;height:18px}
 .addfield-bar .muted{margin-left:auto}
 .tiles+.planned-head,.planned-head+.divhead.fdiv{margin-top:6px}
+/* ---------- Operation monitoring: Plucking / Foliar monitoring (one square grid per division, a colour per field) */
+:root{--st-g:#2f8f5f;--st-g-ink:#fff;--st-y:#f0b429;--st-y-ink:#3d2a00;--st-r:#c9453c;--st-r-ink:#fff;--st-n:#b4bac3;--st-n-ink:#2a3038}
+@media (prefers-color-scheme: dark){:root{--st-g:#3aa673;--st-y:#e0a526;--st-r:#d65a50;--st-n:#5a626d;--st-n-ink:#eef0f3}}
+.opm{display:flex;flex-direction:column;gap:16px}
+.opm-sum{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;box-shadow:var(--shadow-sm)}
+.opm-stats{display:flex;flex-wrap:wrap;gap:8px}
+.opm-stat{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-2);font:inherit;cursor:pointer}
+.opm-stat b{font-size:1.15rem;color:var(--ink)}
+.opm-stat:hover{background:var(--hover)}
+.opm-stat.on{border-color:var(--ink);background:var(--hover)}
+.opm-dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+.opm-dot.s-g,.opm-bar i.s-g{background:var(--st-g)}.opm-dot.s-y,.opm-bar i.s-y{background:var(--st-y)}.opm-dot.s-r,.opm-bar i.s-r{background:var(--st-r)}.opm-dot.s-n,.opm-bar i.s-n{background:var(--st-n)}
+.opm-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--line)}
+.opm-bar i{display:block;height:100%}
+.opm-divs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.opm-div{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;box-shadow:var(--shadow-sm)}
+.opm-dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.opm-dh b{font-size:1rem}
+.opm-dc{display:inline-flex;gap:10px}
+.opm-dn{display:inline-flex;align-items:center;gap:5px;font-size:.85rem;color:var(--muted)}
+.opm-dn .opm-dot{width:9px;height:9px}
+.opm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.opc{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;border-radius:10px;padding:2px;font:inherit;cursor:pointer;transition:transform .08s,opacity .15s,box-shadow .15s;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)}
+.opc:hover{transform:translateY(-1px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),0 3px 10px rgba(16,24,40,.18)}
+.opc:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.opc.s-g{background:var(--st-g);color:var(--st-g-ink)}.opc.s-y{background:var(--st-y);color:var(--st-y-ink)}.opc.s-r{background:var(--st-r);color:var(--st-r-ink)}.opc.s-n{background:var(--st-n);color:var(--st-n-ink)}
+.opc.dim{opacity:.22}
+.opc-c{font-size:1.02rem;line-height:1.1;letter-spacing:.01em}
+.opc-r{font-size:.72rem;font-weight:700;line-height:1;opacity:.92}
+.opc-a{font-size:.64rem;line-height:1;opacity:.8}
+.opc-pl{position:absolute;top:-5px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--surface);color:var(--primary);border:2px solid var(--primary);display:flex;align-items:center;justify-content:center}
+.opc-pl.hand{background:var(--primary);color:#fff}
+.opc-pl svg{width:11px;height:11px}
+.opm-pop{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
+.opm-pop-i{display:flex;align-items:flex-start;gap:10px}
+.opm-pop-i .opm-dot{margin-top:4px;width:14px;height:14px}
+.opm-pop-i span{display:flex;flex-direction:column}
+.opm-pop-i small{color:var(--muted)}
+.tpt-fc.hand b::after{content:'';display:inline-block;width:6px;height:6px;margin-left:4px;border-radius:50%;background:var(--primary);vertical-align:middle}
+.tp-clear{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:560px){.opm-grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}.opm-stat{padding:6px 10px}}
 </style>
 
 </head>
@@ -8455,14 +8496,16 @@ function renderShell() {
   if (showMenu) {
     // screens that are shown under another name in the menu
     if (labels['pluck.entry'] && VIEWS['pluck.drone']) labels['pluck.drone'] = labels['pluck.entry']; // (Plucking > Drone opens the same Plucking entries sheet)
-    if (me.is_admin && labels['monitor.daily'] && VIEWS['op.plucking']) { // (the three screens that are not built yet are shown to the Admin only)
-      labels['op.plucking'] = 'Plucking monitoring';
-      labels['op.foliar'] = 'Foliar monitoring';
-      labels['op.today'] = 'Today';
-    }
-    if (labels['foliar.plan']) labels['foliar.plan'] = 'Foliar default monthly plan';
+    if (me.is_admin && labels['monitor.daily'] && VIEWS['op.today']) labels['op.today'] = 'Today'; // (Today is not built yet: shown to the Admin only)
+    if (labels['foliar.plan']) labels['foliar.plan'] = 'Default foliar calendar';
+    if (labels['foliar.calendar']) labels['foliar.calendar'] = 'Default foliar calendar';
+    if (labels['foliar.schedule']) labels['foliar.schedule'] = 'Default foliar calendar';
     if (labels['monitor.day']) labels['monitor.day'] = 'Today dashboard';
     if (labels['monitor.daily']) labels['monitor.daily'] = 'Experiment dashboard';
+  }
+  if (labels['foliar.tomorrow'] && VIEWS['op.plucking']) { // the people who plan (SD, Admin) get the two monitoring screens; they are the planning screens' other door
+    labels['op.plucking'] = 'Plucking monitoring';
+    labels['op.foliar'] = 'Foliar monitoring';
   }
   const shown = function (id) {
     if (!showMenu) return false;
@@ -8481,7 +8524,7 @@ function renderShell() {
         { group: 'Foliar', ic: 'droplet', kids: [{ id: 'foliar.drone', text: 'Drone', ic: 'drone' }, { id: 'foliar.manual', text: 'Manual', ic: 'hand' }] }
       ]
     },
-    { head: 'Operation monitoring', items: [{ id: 'op.plucking', soon: true }, { id: 'op.foliar', soon: true }, { id: 'op.today', soon: true }] },
+    { head: 'Operation monitoring', items: [{ id: 'op.plucking' }, { id: 'op.foliar' }, { id: 'op.today', soon: true }] },
     { head: 'Planning', items: [{ id: 'foliar.tomorrow' }, { id: 'plan.view' }, { id: 'foliar.plan' }, { id: 'foliar.calendar' }, { id: 'foliar.schedule' }] },
     { head: 'Experiment monitoring', items: [{ id: 'monitor.day' }, { id: 'monitor.daily' }] },
     { head: 'Special case', items: [{ id: 'foliar.release' }] },
@@ -20096,9 +20139,11 @@ function pilotHome(root) {
     : [
     { id: 'foliar.drone', ic: 'wind', title: 'Drone spray entry', sub: "Enter today's drone spraying", show: has('foliar.drone'), key: 'entry' },
     sd
-      ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
+      ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Default foliar calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
       : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: false, key: 'plan' }, // (the pilot has no calendar: Today's plan and Tomorrow's plan show the drone blocks)
     { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's plan", sub: 'Plan the plucking and the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
+    { id: 'op.plucking', ic: 'basket', title: 'Plucking monitoring', sub: 'Every field, green yellow red', show: sd && has('foliar.tomorrow'), key: 'mon-pluck' },
+    { id: 'op.foliar', ic: 'droplet', title: 'Foliar monitoring', sub: 'Every field, green yellow red', show: sd && has('foliar.tomorrow'), key: 'mon-foliar' },
     { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: 'The drone blocks the SD planned', show: has('plan.view'), key: 'tplan' },
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
     { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
@@ -20944,6 +20989,129 @@ function tpSlider(kind, pn, part, start, onChange) {
   };
 }
 
+const tpAnyHa = function (p) {
+  return p.drone + p.man + p.pl >= TPX.EPS / 5;
+};
+// ---- the window of a field: a total on top, then the Plucking card (the round it is in, one bar for each side to drag forward), Foliar drone, Foliar manual
+function tpOpenEditor(f, curIn, whyList, opts) {
+  const cur = curIn || { drone: 0, man: 0, pl: 0 };
+  const work = { pluck: cur.pl, Drone: cur.drone, Manual: cur.man, P: { Drone: 0, Manual: 0 } };
+  const cards = h('div', { class: 'tpf-cards' });
+  const sl = {};
+  // the TOTAL planned for this field tomorrow: plucking (one figure for the whole field), foliar drone and foliar manual
+  const totP = h('b', { class: 'num', 'data-role': 'tot-pluck' }),
+    totD = h('b', { class: 'num', 'data-role': 'tot-drone' }),
+    totM = h('b', { class: 'num', 'data-role': 'tot-manual' });
+  const totals = function () {
+    totP.textContent = numf(work.pluck, 2);
+    totD.textContent = numf(work.Drone, 2);
+    totM.textContent = numf(work.Manual, 2);
+  };
+  const totBox = h(
+    'div',
+    { class: 'tpf-tot', 'data-role': 'tpf-tot' },
+    h('span', { class: 'tpf-tot-i pluck' }, icon('leaf'), h('span', null, h('small', null, 'Plucking tomorrow'), h('span', null, totP, ' ha'))),
+    h('span', { class: 'tpf-tot-i drone' }, icon('drone'), h('span', null, h('small', null, 'Foliar drone'), h('span', null, totD, ' ha'))),
+    h('span', { class: 'tpf-tot-i manual' }, icon('hand'), h('span', null, h('small', null, 'Foliar manual'), h('span', null, totM, ' ha')))
+  );
+  // the plucking card: the round the field is in, and ONE BAR PER SIDE (drone part, manual part) to drag forward from where that side stands now. The plan keeps one figure for the field (the two sides added up);
+  // a figure that was saved is shown with the drone side filled first, then the manual side. The sides together cannot pass what is left of the field's round.
+  if (f.pluck) {
+    const sides = ['Drone', 'Manual'].filter(function (pn) {
+      return tpSideX(f, pn);
+    });
+    const fieldRoom = f.pluck.room_ha;
+    const clearP = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-pluck', onclick: function () { sides.forEach(function (pn) { sl['p' + pn].set(0); }); if (!sides.length) sl.pluck.set(0); } }, icon('x'), 'Clear');
+    const body = [];
+    if (sides.length) {
+      let left = cur.pl;
+      const start = {};
+      const kept = cur.ps && Math.abs((cur.ps.Drone || 0) + (cur.ps.Manual || 0) - cur.pl) < TPX.EPS * 4;
+      sides.forEach(function (pn) {
+        const room = tpSideX(f, pn).pluck.room_ha,
+          v = kept ? cur.ps[pn] || 0 : Math.min(left, room);
+        start[pn] = tpClamp(v, 0, room);
+        left -= start[pn];
+      });
+      work.P.Drone = start.Drone || 0;
+      work.P.Manual = start.Manual || 0;
+      work.pluck = tpR3(work.P.Drone + work.P.Manual);
+      sides.forEach(function (pn) {
+        const other = pn === 'Drone' ? 'Manual' : 'Drone';
+        sl['p' + pn] = tpSlider('pluck', pn, tpSideX(f, pn), start[pn], function (v) {
+          const allowed = Math.max(0, fieldRoom - (work.P[other] || 0));
+          if (v > allowed + TPX.EPS) return sl['p' + pn].set(allowed); // (the sides together stop at the end of the field's round; set() comes back here with the allowed figure)
+          work.P[pn] = v;
+          work.pluck = tpR3(work.P.Drone + work.P.Manual);
+          totals();
+        });
+        sl['p' + pn].el.setAttribute('data-role', 'side-' + pn.toLowerCase());
+        body.push(sl['p' + pn].el);
+      });
+    } else {
+      // (a field with no part at all: the old single bar for the whole field)
+      sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
+        work.pluck = v;
+        totals();
+      });
+      body.push(sl.pluck.el);
+    }
+    cards.appendChild(
+      h(
+        'div',
+        { class: 'tpf-card pluck', 'data-card': 'pluck' },
+        h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field')), clearP),
+        tpRoundBanner(f),
+        h('div', { class: 'tpf-psides', 'data-role': 'pluck-sides' }, body)
+      )
+    );
+  }
+  ['Drone', 'Manual'].forEach(function (pn) {
+    const part = f.parts[pn],
+      cls = pn.toLowerCase();
+    const head = function (extra) {
+      return h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, 'Foliar ' + cls), part ? h('small', { class: 'num' }, numf(part.ha, 2) + ' ha') : null), extra || null);
+    };
+    if (!part) {
+      cards.appendChild(h('div', { class: 'tpf-card off ' + cls, 'data-card': cls }, head(), h('div', { class: 'tpf-na' }, 'This field has no ' + cls + ' part.')));
+      return;
+    }
+    sl[pn] = tpSlider('foliar', pn, part, work[pn], function (v) {
+      work[pn] = v;
+      totals();
+    });
+    const clearBtn = h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn small ghost',
+        'data-role': 'clear-' + cls,
+        onclick: function () {
+          sl[pn].set(0);
+        }
+      },
+      icon('x'),
+      'Clear'
+    );
+    cards.appendChild(h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), sl[pn].el));
+  });
+  totals();
+  const clearAll = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-all', onclick: function () { Object.keys(sl).forEach(function (k) { sl[k].set(0); }); } }, icon('x'), 'Clear all');
+  const msg = h('div', { 'data-role': 'tpf-msg' });
+  const body = h('div', { class: 'stack' }, msg, opts && opts.head ? opts.head : null, whyList && whyList.length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), whyList.map(function (w) { return h('div', null, w); })) : null, totBox, cards, h('div', { class: 'tpf-clear' }, clearAll));
+  modal((opts && opts.title) || f.label || f.code, body, [
+    { label: 'Cancel', onclick: function (m) { m.close(); } },
+    {
+      label: (opts && opts.saveLabel) || 'Save field',
+      kind: 'primary',
+      onclick: function (m, b) {
+        const e = { drone: tpR3(work.Drone), man: tpR3(work.Manual), pl: tpR3(work.pluck), ps: { Drone: tpR3(work.P.Drone), Manual: tpR3(work.P.Manual) } };
+        opts.onSave(e, m, b, msg);
+      }
+    }
+  ], { wide: true });
+}
+
 // ----------------------------------------------------------------------------------------------------------------------------------------------------------------- THE SD's TABLE
 VIEWS['foliar.tomorrow'] = function (root) {
   const box = h('div', { class: 'tp', 'data-role': 'tomorrow', 'data-no-refresh': '' }); // (the page is never redrawn quietly under the SD's hands)
@@ -20956,6 +21124,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     savedRows = {}, // the plan as the server has it (with the Morning / Evening shares of the drone ha): field_id -> {drone, am, pm}
     selDiv = null, // the division whose fields the table shows ('__plan' = the Plan tab: every planned field of the estate)
     why = {}, // field_id -> the reasons the system gave when it planned the field
+    hand = {}, // field_id -> true: planned by a person (the monitoring popup, or Save field here): 'Let system plan' never changes it
     bubble = null,
     panel = null; // {paint, api}: the open bubble window
 
@@ -20986,9 +21155,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
   const dirty = function () {
     return sigOf() !== saved;
   };
-  const anyHa = function (p) {
-    return p.drone + p.man + p.pl >= TPX.EPS / 5;
-  };
+  const anyHa = tpAnyHa;
   const dayName = function (iso) {
     return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(iso);
   };
@@ -21113,7 +21280,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           }
         }
       },
-      h('div', { class: 'tpt-f', role: 'rowheader' }, h('span', { class: 'tpt-fc' }, on ? icon('check') : null, h('b', null, f.code)), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')),
+      h('div', { class: 'tpt-f', role: 'rowheader' }, h('span', { class: 'tpt-fc' + (on && hand[f.field_id] ? ' hand' : ''), title: on && hand[f.field_id] ? 'Planned by you: the system plan leaves it alone' : null }, on ? icon('check') : null, h('b', null, f.code)), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha')),
       tpCell('pluck', 'Field', f.pluck ? { ha: f.area_ha, pluck: f.pluck } : null, on ? p.pl : 0),
       tpCell('foliar', 'Drone', d, on ? p.drone : 0),
       tpCell('foliar', 'Manual', m, on ? p.man : 0)
@@ -21136,126 +21303,22 @@ VIEWS['foliar.tomorrow'] = function (root) {
     );
   }
 
-  // ---- the window of a field: a total on top, then the Plucking card (the round it is in, one bar for each side to drag forward), Foliar drone, Foliar manual
+  // ---- the window of a field (tpOpenEditor, shared with Operation monitoring): Save field puts the field in the plan on this screen, marked as planned by hand
   function openEditor(f) {
-    const cur = plan[f.field_id] || { drone: 0, man: 0, pl: 0 };
-    const work = { pluck: cur.pl, Drone: cur.drone, Manual: cur.man, P: { Drone: 0, Manual: 0 } };
-    const cards = h('div', { class: 'tpf-cards' });
-    const sl = {};
-    // the TOTAL planned for this field tomorrow: plucking (one figure for the whole field), foliar drone and foliar manual
-    const totP = h('b', { class: 'num', 'data-role': 'tot-pluck' }),
-      totD = h('b', { class: 'num', 'data-role': 'tot-drone' }),
-      totM = h('b', { class: 'num', 'data-role': 'tot-manual' });
-    const totals = function () {
-      totP.textContent = numf(work.pluck, 2);
-      totD.textContent = numf(work.Drone, 2);
-      totM.textContent = numf(work.Manual, 2);
-    };
-    const totBox = h(
-      'div',
-      { class: 'tpf-tot', 'data-role': 'tpf-tot' },
-      h('span', { class: 'tpf-tot-i pluck' }, icon('leaf'), h('span', null, h('small', null, 'Plucking tomorrow'), h('span', null, totP, ' ha'))),
-      h('span', { class: 'tpf-tot-i drone' }, icon('drone'), h('span', null, h('small', null, 'Foliar drone'), h('span', null, totD, ' ha'))),
-      h('span', { class: 'tpf-tot-i manual' }, icon('hand'), h('span', null, h('small', null, 'Foliar manual'), h('span', null, totM, ' ha')))
-    );
-    // the plucking card: the round the field is in, and ONE BAR PER SIDE (drone part, manual part) to drag forward from where that side stands now. The plan keeps one figure for the field (the two sides added up);
-    // a figure that was saved is shown with the drone side filled first, then the manual side. The sides together cannot pass what is left of the field's round.
-    if (f.pluck) {
-      const sides = ['Drone', 'Manual'].filter(function (pn) {
-        return tpSideX(f, pn);
-      });
-      const fieldRoom = f.pluck.room_ha;
-      const clearP = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-pluck', onclick: function () { sides.forEach(function (pn) { sl['p' + pn].set(0); }); if (!sides.length) sl.pluck.set(0); } }, icon('x'), 'Clear');
-      const body = [];
-      if (sides.length) {
-        let left = cur.pl;
-        const start = {};
-        const kept = cur.ps && Math.abs((cur.ps.Drone || 0) + (cur.ps.Manual || 0) - cur.pl) < TPX.EPS * 4;
-        sides.forEach(function (pn) {
-          const room = tpSideX(f, pn).pluck.room_ha,
-            v = kept ? cur.ps[pn] || 0 : Math.min(left, room);
-          start[pn] = tpClamp(v, 0, room);
-          left -= start[pn];
-        });
-        work.P.Drone = start.Drone || 0;
-        work.P.Manual = start.Manual || 0;
-        work.pluck = tpR3(work.P.Drone + work.P.Manual);
-        sides.forEach(function (pn) {
-          const other = pn === 'Drone' ? 'Manual' : 'Drone';
-          sl['p' + pn] = tpSlider('pluck', pn, tpSideX(f, pn), start[pn], function (v) {
-            const allowed = Math.max(0, fieldRoom - (work.P[other] || 0));
-            if (v > allowed + TPX.EPS) return sl['p' + pn].set(allowed); // (the sides together stop at the end of the field's round; set() comes back here with the allowed figure)
-            work.P[pn] = v;
-            work.pluck = tpR3(work.P.Drone + work.P.Manual);
-            totals();
-          });
-          sl['p' + pn].el.setAttribute('data-role', 'side-' + pn.toLowerCase());
-          body.push(sl['p' + pn].el);
-        });
-      } else {
-        // (a field with no part at all: the old single bar for the whole field)
-        sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
-          work.pluck = v;
-          totals();
-        });
-        body.push(sl.pluck.el);
-      }
-      cards.appendChild(
-        h(
-          'div',
-          { class: 'tpf-card pluck', 'data-card': 'pluck' },
-          h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field')), clearP),
-          tpRoundBanner(f),
-          h('div', { class: 'tpf-psides', 'data-role': 'pluck-sides' }, body)
-        )
-      );
-    }
-    ['Drone', 'Manual'].forEach(function (pn) {
-      const part = f.parts[pn],
-        cls = pn.toLowerCase();
-      const head = function (extra) {
-        return h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, 'Foliar ' + cls), part ? h('small', { class: 'num' }, numf(part.ha, 2) + ' ha') : null), extra || null);
-      };
-      if (!part) {
-        cards.appendChild(h('div', { class: 'tpf-card off ' + cls, 'data-card': cls }, head(), h('div', { class: 'tpf-na' }, 'This field has no ' + cls + ' part.')));
-        return;
-      }
-      sl[pn] = tpSlider('foliar', pn, part, work[pn], function (v) {
-        work[pn] = v;
-        totals();
-      });
-      const clearBtn = h(
-        'button',
-        {
-          type: 'button',
-          class: 'btn small ghost',
-          'data-role': 'clear-' + cls,
-          onclick: function () {
-            sl[pn].set(0);
-          }
-        },
-        icon('x'),
-        'Clear'
-      );
-      cards.appendChild(h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), sl[pn].el));
-    });
-    totals();
-    const clearAll = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-all', onclick: function () { Object.keys(sl).forEach(function (k) { sl[k].set(0); }); } }, icon('x'), 'Clear all');
-    const body = h('div', { class: 'stack' }, why[f.field_id] && why[f.field_id].length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), why[f.field_id].map(function (w) { return h('div', null, w); })) : null, totBox, cards, h('div', { class: 'tpf-clear' }, clearAll));
-    modal(f.label || f.code, body, [
-      { label: 'Cancel', onclick: function (m) { m.close(); } },
-      {
-        label: 'Save field',
-        kind: 'primary',
-        onclick: function (m) {
-          const e = { drone: tpR3(work.Drone), man: tpR3(work.Manual), pl: tpR3(work.pluck), ps: { Drone: tpR3(work.P.Drone), Manual: tpR3(work.P.Manual) } };
-          if (anyHa(e)) plan[f.field_id] = e;
-          else delete plan[f.field_id];
-          m.close();
-          draw();
+    tpOpenEditor(f, plan[f.field_id], why[f.field_id], {
+      saveLabel: 'Save field',
+      onSave: function (e, m) {
+        if (tpAnyHa(e)) {
+          plan[f.field_id] = e;
+          hand[f.field_id] = true; // planned by a person: the system plan leaves it alone
+        } else {
+          delete plan[f.field_id];
+          delete hand[f.field_id];
         }
+        m.close();
+        draw();
       }
-    ], { wide: true });
+    });
   }
 
   // ---- what is planned, in numbers
@@ -21602,7 +21665,8 @@ VIEWS['foliar.tomorrow'] = function (root) {
               tomorrow: data.tomorrow,
               picks: items().map(function (i) {
                 return { field_id: i.f.field_id, drone_ha: i.drone, man_ha: i.man, pluck_ha: i.pl };
-              })
+              }),
+              hand: items().filter(function (i) { return hand[i.f.field_id]; }).map(function (i) { return i.f.field_id; })
             }).then(
               function (res) {
                 toast(res.fields ? 'Saved: ' + fieldsWord(res.fields) + '.' : 'Saved: the plan is empty.');
@@ -21703,6 +21767,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         { class: 'tp-head' },
         h('b', { 'data-role': 'tp-day' }, dayName(data.tomorrow)),
         dirty() ? h('small', { class: 'tag warn' }, 'not saved yet') : null,
+        h('button', { type: 'button', class: 'btn small ghost tp-clear', 'data-role': 'tp-clear', disabled: !items().length, onclick: function (ev) { clearPlan(ev.currentTarget); } }, icon('x'), 'Clear plan'),
         h('button', { type: 'button', class: 'btn primary small tp-auto', 'data-role': 'tp-auto', onclick: function (ev) { letSystemPlan(ev.currentTarget); } }, icon('sliders'), 'Let system plan')
       )
     );
@@ -21712,27 +21777,53 @@ VIEWS['foliar.tomorrow'] = function (root) {
     paintBubble();
     if (panel) panel.paint();
   }
-  /** The button: the system makes the plan an SD would ideally make (server rules, api_tomorrowAuto); it replaces the plan on the screen (nothing is saved until the SD presses Save plan). */
+  /** The button: the system plans what is due (server rules, api_tomorrowAuto) and ADDS it to what people planned by hand: a hand-planned field is never changed or dropped, and its drone ha count against the day limit.
+   *  The earlier system plan on the screen is replaced (nothing is saved until Save plan). */
   function letSystemPlan(btn) {
     const go = function () {
       run(btn, function () {
-        return api('api_tomorrowAuto').then(function (r) {
-          plan = {};
+        const mine = Object.keys(hand).filter(function (id) { return plan[id]; });
+        return api('api_tomorrowAuto', { hand: mine.map(function (id) { return { field_id: id, drone_ha: plan[id].drone }; }) }).then(function (r) {
+          const keep = {};
+          mine.forEach(function (id) { keep[id] = plan[id]; });
+          plan = keep;
           why = {};
           r.picks.forEach(function (p) {
+            if (keep[p.field_id]) return;
             plan[p.field_id] = { drone: p.drone_ha, man: p.man_ha, pl: p.pluck_ha };
             why[p.field_id] = p.why;
           });
           selDiv = PLAN_TAB;
-          if (!r.picks.length) toast('Nothing is due for tomorrow.'); // (no green message above the table any more: the plan speaks for itself)
+          if (!r.picks.length && !mine.length) toast('Nothing is due for tomorrow.');
           draw();
         });
       }).then(function () {}, function (e) { toast(e.message || 'The system could not plan.'); });
     };
-    if (!items().length) return go();
-    modal('Replace the plan?', h('p', null, 'The plan on the screen will be replaced by the system plan. Nothing is saved until you press Save plan.'), [
-      { label: 'Keep my plan', onclick: function (m) { m.close(); } },
+    const system = items().filter(function (i) { return !hand[i.f.field_id]; }).length;
+    if (!system) return go();
+    modal('Replace the system plan?', h('p', null, 'The fields the system planned will be planned again. The fields you planned yourself stay exactly as they are. Nothing is saved until you press Save plan.'), [
+      { label: 'Keep it', onclick: function (m) { m.close(); } },
       { label: 'Replace', kind: 'primary', onclick: function (m) { m.close(); go(); } }
+    ]);
+  }
+  /** CLEAR PLAN: everything planned for tomorrow goes (what was planned here AND on the monitoring tabs); the saved plan is emptied at once. */
+  function clearPlan(btn) {
+    modal('Clear tomorrow\'s plan?', h('p', null, 'Every planned field goes: the system plan and everything planned by hand, here and on Plucking / Foliar monitoring. The saved plan is emptied now.'), [
+      { label: 'Keep the plan', onclick: function (m) { m.close(); } },
+      {
+        label: 'Clear plan',
+        kind: 'danger',
+        onclick: function (m, b) {
+          run(b, function () {
+            return api('api_clearTomorrowPlan').then(function () {
+              m.close();
+              toast('The plan is cleared.');
+              why = {};
+              return load(true);
+            });
+          }).then(function () {}, function (e) { toast(e.message || 'The plan could not be cleared.', true); });
+        }
+      }
     ]);
   }
   /** (Re)load the figures. keep = the SD's unsaved plan stays; otherwise the plan is the one saved on the server. */
@@ -21743,9 +21834,13 @@ VIEWS['foliar.tomorrow'] = function (root) {
         if (afterSave || !saved) {
           plan = {};
           savedRows = {};
+          hand = {};
           d.plan.forEach(function (p) {
             const e = { drone: p.drone_ha, man: p.man_ha, pl: p.pluck_ha };
-            if (anyHa(e)) plan[p.field_id] = e;
+            if (anyHa(e)) {
+              plan[p.field_id] = e;
+              if (p.hand) hand[p.field_id] = true;
+            }
             if (p.drone_ha >= TPX.TOL) savedRows[p.field_id] = { drone: p.drone_ha, am: p.am_ha, pm: p.pm_ha };
           });
           saved = sigOf();
@@ -23376,11 +23471,222 @@ VIEWS['monitor.daily'] = function (root) {
   }
 };
 
-/** The three screens of Operation monitoring are not built yet: a quiet placeholder with what each is for. */
+// ================================================================ OPERATION MONITORING: Plucking monitoring and Foliar monitoring
+// A square grid per division, one cell per field, coloured by how the field is doing (the rules are in TomorrowPlan.gs, monPluck_ / monFoliarPart_):
+//   green = on track, yellow = warning, red = out of hand, grey = no foliar round yet. A tap on a cell opens the SAME window as a row of Tomorrow's plan: the SD adjusts the bars and plans the field
+//   for tomorrow (api_saveTomorrowField: saved at once, marked planned by hand, so "Let system plan" leaves it alone). Server: api_opMonitor (the figures of the planning table, each field with its colours).
+const OPM_WORD = { g: 'On track', y: 'Warning', r: 'Out of hand', n: 'No round yet' };
+const OPM_ORDER = ['r', 'y', 'g', 'n'];
+const OPM_RANK = { r: 4, y: 3, n: 2, g: 1 }; // the worst first, the same as the server (a field shows its worst part)
+function opmWhen(d) {
+  return d === null || d === undefined ? '' : d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+}
+/** One sentence on why a field has its colour. */
+function opmWhyPluck(m) {
+  if (m.s === 'n') return 'No plucking recorded yet.';
+  const base = 'Round started ' + opmWhen(m.days) + (m.complete ? ', finished.' : ', not finished: last plucked ' + opmWhen(m.idle) + '.');
+  if (m.s === 'r' && m.days >= 7) return base + ' 7 days or more since it began.';
+  if (m.s === 'r') return base + ' A day was missed.';
+  if (m.s === 'y') return base + ' The next day is due.';
+  return base;
+}
+function opmWhyFoliar(m) {
+  const one = function (pn, p) {
+    if (!p) return '';
+    if (p.s === 'n') return pn + ': no round yet.';
+    return pn + ': round started ' + opmWhen(p.days) + (p.open ? ', not finished.' : ', finished.');
+  };
+  return ['Drone', 'Manual'].map(function (pn) { return one(pn, m.parts[pn]); }).filter(Boolean).join(' ');
+}
+function opMonitorView(kind) {
+  return function (root) {
+    const isP = kind === 'pluck';
+    const box = h('div', { class: 'opm', 'data-role': 'opm-' + kind, 'data-no-refresh': '' });
+    let data = null,
+      plan = {}, // field_id -> {drone, man, pl, hand}
+      filter = null; // a status the grid is narrowed to (tap its tile again to clear)
+    const stOf = function (f) {
+      return isP ? f.mon.pluck.s : f.mon.foliar.s;
+    };
+    /** The worst foliar part of a field (its round and age are what the cell shows). */
+    const worstPart = function (f) {
+      let best = null;
+      Object.keys(f.mon.foliar.parts).forEach(function (pn) {
+        if (!best || OPM_RANK[f.mon.foliar.parts[pn].s] > OPM_RANK[f.mon.foliar.parts[best].s]) best = pn;
+      });
+      return best;
+    };
+    const roundOf = function (f) {
+      if (isP) return f.pluck ? 'R' + tpView('pluck', f.pluck, f.area_ha, 0).round : '';
+      const pn = worstPart(f);
+      return pn && f.mon.foliar.parts[pn].s !== 'n' && f.parts[pn] && f.parts[pn].foliar ? 'F' + tpView('foliar', f.parts[pn].foliar, f.parts[pn].ha, 0).round : '';
+    };
+    const ageOf = function (f) {
+      if (isP) return f.mon.pluck.days === null ? '' : f.mon.pluck.days + 'd';
+      const pn = worstPart(f);
+      const p = pn ? f.mon.foliar.parts[pn] : null;
+      return p && p.days !== null && p.days !== undefined ? p.days + 'd' : '';
+    };
+    const plannedHa = function (f) {
+      const p = plan[f.field_id];
+      return p ? (isP ? p.pl : p.drone + p.man) : 0;
+    };
+    const countOf = function (fields) {
+      const c = { r: 0, y: 0, g: 0, n: 0 };
+      fields.forEach(function (f) {
+        c[stOf(f)]++;
+      });
+      return c;
+    };
+    const flat = function () {
+      const out = [];
+      data.divisions.forEach(function (d) {
+        d.fields.forEach(function (f) {
+          out.push(f);
+        });
+      });
+      return out;
+    };
+    function cell(f) {
+      const s = stOf(f),
+        ph = plannedHa(f),
+        p = plan[f.field_id];
+      const why = isP ? opmWhyPluck(f.mon.pluck) : opmWhyFoliar(f.mon.foliar);
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: 'opc s-' + s + (filter && filter !== s ? ' dim' : '') + (ph > 0 ? ' planned' : ''),
+          'data-field': f.field_id,
+          'data-code': f.code,
+          'data-status': s,
+          'aria-label': f.label + ': ' + OPM_WORD[s] + (ph > 0 ? ', planned for tomorrow' : ''),
+          title: f.label + ' - ' + OPM_WORD[s] + '. ' + why + (ph > 0 ? ' Planned for tomorrow: ' + numf(ph, 2) + ' ha.' : ''),
+          onclick: function () {
+            openField(f);
+          }
+        },
+        ph > 0 ? h('i', { class: 'opc-pl' + (p && p.hand ? ' hand' : ''), 'aria-hidden': 'true' }, icon('check')) : null,
+        h('b', { class: 'opc-c' }, f.code),
+        h('span', { class: 'opc-r' }, roundOf(f)),
+        h('small', { class: 'opc-a num' }, ageOf(f))
+      );
+    }
+    function bar(c, total) {
+      const w = h('span', { class: 'opm-bar', 'aria-hidden': 'true' });
+      OPM_ORDER.forEach(function (s) {
+        if (c[s]) w.appendChild(h('i', { class: 's-' + s, style: 'width:' + ((c[s] / (total || 1)) * 100).toFixed(2) + '%' }));
+      });
+      return w;
+    }
+    function summary() {
+      const fields = flat(),
+        c = countOf(fields);
+      const tiles = h('div', { class: 'opm-stats', role: 'group', 'aria-label': 'Filter by colour' });
+      OPM_ORDER.forEach(function (s) {
+        if (s === 'n' && !c.n) return;
+        tiles.appendChild(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'opm-stat s-' + s + (filter === s ? ' on' : ''),
+              'data-role': 'opm-stat-' + s,
+              'aria-pressed': filter === s ? 'true' : 'false',
+              onclick: function () {
+                filter = filter === s ? null : s;
+                draw();
+              }
+            },
+            h('i', { class: 'opm-dot s-' + s }),
+            h('b', { class: 'num' }, String(c[s])),
+            h('span', null, OPM_WORD[s])
+          )
+        );
+      });
+      return h('div', { class: 'opm-sum' }, tiles, bar(c, fields.length));
+    }
+    function division(d) {
+      const c = countOf(d.fields);
+      const head = h('div', { class: 'opm-dh' }, h('b', null, d.name), h('span', { class: 'opm-dc' }, OPM_ORDER.filter(function (s) { return c[s]; }).map(function (s) { return h('span', { class: 'opm-dn' }, h('i', { class: 'opm-dot s-' + s }), String(c[s])); })));
+      const grid = h('div', { class: 'opm-grid' });
+      d.fields.forEach(function (f) {
+        grid.appendChild(cell(f));
+      });
+      return h('section', { class: 'opm-div', 'data-division': d.abbr }, head, bar(c, d.fields.length), grid);
+    }
+    function draw() {
+      clear(box);
+      if (!data.divisions.length) return box.appendChild(emptyState('No field is set up yet.', 'map'));
+      box.appendChild(summary());
+      const wrap = h('div', { class: 'opm-divs' });
+      data.divisions.forEach(function (d) {
+        wrap.appendChild(division(d));
+      });
+      box.appendChild(wrap);
+    }
+    function openField(f) {
+      const p = plan[f.field_id];
+      const chip = function (title, m, why) {
+        return h('div', { class: 'opm-pop-i' }, h('i', { class: 'opm-dot s-' + m }), h('span', null, h('b', null, title + ': ' + OPM_WORD[m]), h('small', null, why)));
+      };
+      const head = h('div', { class: 'opm-pop', 'data-role': 'opm-pop' }, chip('Plucking', f.mon.pluck.s, opmWhyPluck(f.mon.pluck)), chip('Foliar', f.mon.foliar.s, opmWhyFoliar(f.mon.foliar)));
+      tpOpenEditor(f, p ? { drone: p.drone, man: p.man, pl: p.pl } : null, null, {
+        head: head,
+        saveLabel: 'Plan for tomorrow',
+        onSave: function (e, m, b, msg) {
+          clear(msg);
+          run(b, function () {
+            return api('api_saveTomorrowField', { tomorrow: data.tomorrow, field_id: f.field_id, drone_ha: e.drone, man_ha: e.man, pluck_ha: e.pl }).then(
+              function () {
+                m.close();
+                toast(tpAnyHa(e) ? f.code + ' is planned for tomorrow.' : f.code + ' is out of tomorrow\'s plan.');
+                return load();
+              },
+              function (err) {
+                msg.appendChild(msgBox('err', err.message)); // (a limit of a block, of the day or of a round)
+              }
+            );
+          }).then(function () {}, function () {});
+        }
+      });
+    }
+    function load() {
+      return api('api_opMonitor').then(
+        function (d) {
+          data = d;
+          plan = {};
+          d.plan.forEach(function (r) {
+            plan[r.field_id] = { drone: r.drone_ha, man: r.man_ha, pl: r.pluck_ha, hand: !!r.hand };
+          });
+          draw();
+        },
+        function (e) {
+          clear(box);
+          box.appendChild(msgBox('err', e.message));
+        }
+      );
+    }
+    root.appendChild(
+      pageHead(
+        isP ? 'Plucking monitoring' : 'Foliar monitoring',
+        isP
+          ? 'Green: on track. Yellow: warning. Red: out of hand (a round started 7 or more days ago, or a started round left a whole day without plucking). Tap a field to plan it for tomorrow.'
+          : 'Green: the last finished round started 30 days ago or less. Yellow: a round is started and not finished. Red: the last finished round started more than 30 days ago. Grey: no round yet. Tap a field to plan it for tomorrow.',
+        h('button', { type: 'button', class: 'btn small', 'data-role': 'opm-tomorrow', onclick: function () { S.go('foliar.tomorrow'); } }, icon('calendar'), "Tomorrow's plan")
+      )
+    );
+    root.appendChild(box);
+    box.appendChild(skeleton(4));
+    load();
+  };
+}
+VIEWS['op.plucking'] = opMonitorView('pluck');
+VIEWS['op.foliar'] = opMonitorView('foliar');
+
+/** Today (Operation monitoring) is not built yet: a quiet placeholder. */
 (function () {
   const soon = {
-    'op.plucking': ['Plucking monitoring', 'basket', 'Will show the plucking round by round, field by field.'],
-    'op.foliar': ['Foliar monitoring', 'droplet', 'Will show the foliar rounds, drone and manual, field by field.'],
     'op.today': ['Today', 'clock', 'Will show what was planned for the day and what actually happened.']
   };
   Object.keys(soon).forEach(function (id) {

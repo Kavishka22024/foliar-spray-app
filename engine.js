@@ -541,6 +541,7 @@ const SHEETS = {
   DRONE_DAYS: 'DroneDays',
   MANUAL_PLAN: 'ManualPlan',
   PLUCK_PLAN: 'PluckPlan',
+  HAND_PLAN: 'HandPlan',
   FIELD_RELEASE: 'FieldRelease',
   MIRROR_OUTBOX: 'MirrorOutbox',
   ARCHIVE_INDEX: 'ArchiveIndex'
@@ -683,6 +684,8 @@ const SCHEMA = {
   ManualPlan: ['plan_id', 'date', 'field_id', 'ha', 'status', 'created_by', 'created_at'],
   // the plucking the SD planned for a day (Tomorrow's plan): one row per field, part (Drone / Manual) and day, ha to pluck
   PluckPlan: ['plan_id', 'date', 'field_id', 'part', 'ha', 'status', 'created_by', 'created_at'],
+  // the fields of tomorrow's plan that a PERSON planned by hand (Operation monitoring popup, or Save field in the Tomorrow table): the system plan never changes or drops them
+  HandPlan: ['hand_id', 'date', 'field_id', 'status', 'created_by', 'created_at'],
   // drone fields released to the manual crew (the drone cannot spray: rain, a fault): one row per field and period; the field officer may then record the spraying of its DRONE part for those days
   FieldRelease: ['release_id', 'field_id', 'date_from', 'date_to', 'status', 'released_by', 'released_at', 'note'],
   DroneDays: ['day_id', 'date', 'km', 'workers', 'note', 'status', 'entered_by', 'entered_at', 'edited_by', 'edited_at'],
@@ -8330,7 +8333,13 @@ function api_saveTomorrowPlan(token, p) {
         moved: moves.length,
         stayed: stays
       });
-      return { saved: add.length + manual.length + pluck.length, fields: order.length, tomorrow: tomorrow, moved: moves.length, stayed: stays };
+      // the fields a person planned by hand: p.hand = their ids (kept only while the field is still in the plan); without p.hand the flags stay as they were, minus fields that left the plan
+      const wasHand = tpHand_(tomorrow);
+      const handIds = (Array.isArray(p.hand) ? p.hand.map(String) : Object.keys(wasHand)).filter(function (id, i, a) {
+        return order.indexOf(id) >= 0 && a.indexOf(id) === i;
+      });
+      tpSetHand_(tomorrow, handIds, by, now);
+      return { saved: add.length + manual.length + pluck.length, fields: order.length, tomorrow: tomorrow, moved: moves.length, stayed: stays, hand: handIds.length };
     });
   });
 }
@@ -8448,7 +8457,9 @@ function tpPluckField_(recs, f, today, monthStart, resetDays) {
     latest_start: latest ? latest.start : '',
     open_ha: latest && !latest.complete ? round_(Math.max(0, ext - latest.done_ha), 3) : 0, // ha left in the field's latest round when it is unfinished, however old it is (the carry-over of the % can drop a stale round; this does not)
     latest_by: latest ? { Drone: latest.by.Drone, Manual: latest.by.Manual } : { Drone: 0, Manual: 0 }, // the ha each side (drone / manual part) covered in the latest round: the foliar of that side cannot pass it
-    days_since: latest ? daysBetween_(latest.start, today) : null
+    days_since: latest ? daysBetween_(latest.start, today) : null,
+    last_date: latest ? latest.last : '', // the last day anything was plucked in the latest round (Operation monitoring)
+    latest_complete: latest ? !!latest.complete : false
   };
 }
 /** The foliar spraying of one part this month as a running %, over as many rounds as were sprayed. Like the plucking, what a round left unfinished at the end of last month is carried in (the
@@ -8471,13 +8482,60 @@ function tpFoliarPart_(rows, ext, month) {
     b = tpBand_(cum, ext);
   return { ha: round_(ext, 3), done_ha: round_(cum, 3), pct: round_((cum / ext) * 100, 1), carry_pct: round_((carry / ext) * 100, 1), rounds: b.rounds, room_ha: b.room_ha };
 }
+// =====================================================================================================================================================================================
+// OPERATION MONITORING (Plucking monitoring / Foliar monitoring): a colour per field. Status codes: 'g' green (on track), 'y' yellow (warning), 'r' red (out of hand), 'n' grey (no foliar round yet).
+//   PLUCKING (the whole field, its latest round): started MON.pluck_red_days or more days ago = red; else a round not finished: plucked today or yesterday = yellow (the next day is due),
+//     a whole day missed (last plucked 2 or more days ago) = red; else (finished, started fewer than 7 days ago) = green. A field never plucked = grey.
+//   FOLIAR (each part, its own rounds, a round starts with its first spraying): a part never sprayed = grey; a round started and not finished = yellow (red when it began more than 30 days ago);
+//     else the last COMPLETED round: started more than 30 days ago = red, 30 or fewer = green. A mixed field shows its worst part: red, yellow, grey, green.
+// =====================================================================================================================================================================================
+const MON = { pluck_red_days: 7, pluck_idle_red: 2, foliar_red_days: 30 };
+const MON_RANK_ = { r: 4, y: 3, n: 2, g: 1 };
+function monPluck_(pl, today) {
+  if (!pl || !pl.latest_start) return { s: 'n', start: '', last: '', days: null, idle: null, complete: false };
+  const days = daysBetween_(pl.latest_start, today),
+    idle = pl.last_date ? daysBetween_(pl.last_date, today) : days,
+    complete = !!pl.latest_complete;
+  let s;
+  if (days >= MON.pluck_red_days) s = 'r';
+  else if (!complete) s = idle >= MON.pluck_idle_red ? 'r' : 'y';
+  else s = 'g';
+  return { s: s, start: pl.latest_start, last: pl.last_date || '', days: days, idle: idle, complete: complete };
+}
+/** One foliar part: rows = its active spray lines [{date, ha}] up to today, ext = the part's ha. */
+function monFoliarPart_(rows, ext, today, resetDays) {
+  const recs = (rows || []).map(function (l) {
+    return { date: l.date, area_ha: l.ha, method: '', entered_at: '' };
+  });
+  if (!recs.length || !(ext > 0)) return { s: 'n', start: '', days: null, open: false };
+  const rounds = buildRounds_(recs, ext, resetDays);
+  const latest = rounds[rounds.length - 1];
+  const done = rounds.filter(function (r) { return r.complete; });
+  const lastDone = done.length ? done[done.length - 1] : null;
+  if (latest && !latest.complete && !latest.expired) {
+    const d = daysBetween_(latest.start, today);
+    return { s: d > MON.foliar_red_days ? 'r' : 'y', start: latest.start, days: d, open: true };
+  }
+  if (lastDone) {
+    const d = daysBetween_(lastDone.start, today);
+    return { s: d > MON.foliar_red_days ? 'r' : 'g', start: lastDone.start, days: d, open: false };
+  }
+  return { s: 'r', start: latest ? latest.start : '', days: latest ? daysBetween_(latest.start, today) : null, open: false }; // started long ago, never finished
+}
+function monWorst_(list) {
+  return list.reduce(function (w, s) {
+    return (MON_RANK_[s] || 0) > (MON_RANK_[w] || 0) ? s : w;
+  }, 'g');
+}
+
 /** Every active, fully set up field with the table figures (see above). */
 function tpTable_(today, params) {
   const tomorrow = addDays_(today, 1),
     month = monthKey_(tomorrow),
     monthStart = month + '-01';
   const idx = fieldIndex_(),
-    reset = resetDays_('pluck', params);
+    reset = resetDays_('pluck', params),
+    sprayReset = resetDays_('spray', params);
   const leaf = {};
   dbAll_(SHEETS.LEAF).forEach(function (r) {
     const ha = Number(r.area_ha) || 0;
@@ -8494,12 +8552,16 @@ function tpTable_(today, params) {
   Object.keys(idx).forEach(function (id) {
     const f = idx[id];
     if (!f.active || !fieldComplete_(f)) return;
-    const parts = {};
+    const parts = {},
+      monParts = {};
     ['Drone', 'Manual'].forEach(function (m) {
       const ext = partExt_(f, m);
       if (!(ext > 0)) return;
       parts[m] = { ha: round_(ext, 3), foliar: tpFoliarPart_(spray[m][id], ext, month) };
+      monParts[m] = monFoliarPart_(spray[m][id], ext, today, sprayReset);
     });
+    const pluckX = tpPluckField_(leaf[id] || [], f, today, monthStart, reset),
+      monP = monPluck_(pluckX, today);
     out.push({
       field_id: id,
       code: f.code,
@@ -8511,8 +8573,9 @@ function tpTable_(today, params) {
       seq: f.seq,
       area_ha: Number(f.area_ha) || 0,
       method: f.method,
-      pluck: tpPluckField_(leaf[id] || [], f, today, monthStart, reset),
-      parts: parts
+      pluck: pluckX,
+      parts: parts,
+      mon: { pluck: monP, foliar: { s: monWorst_(Object.keys(monParts).map(function (k) { return monParts[k].s; })), parts: monParts } } // the colours of Operation monitoring
     });
   });
   out.sort(function (a, b) {
@@ -8594,6 +8657,25 @@ function tpSavedPlan_(tomorrow) {
   });
 }
 
+/** The fields a person planned by hand for the day: {field_id: true}. */
+function tpHand_(tomorrow) {
+  const out = {};
+  dbAll_(SHEETS.HAND_PLAN).forEach(function (r) {
+    if (r.status === 'Active' && r.date === tomorrow) out[r.field_id] = true;
+  });
+  return out;
+}
+/** Make the hand-planned fields of the day exactly `ids` (the earlier flags are voided). Call inside the lock. */
+function tpSetHand_(tomorrow, ids, by, now) {
+  dbAll_(SHEETS.HAND_PLAN).forEach(function (r) {
+    if (r.status === 'Active' && r.date === tomorrow) dbUpdate_(SHEETS.HAND_PLAN, r._row, { status: 'Voided' });
+  });
+  const add = ids.map(function (id) {
+    return { hand_id: newId_('HND'), date: tomorrow, field_id: id, status: 'Active', created_by: by, created_at: now };
+  });
+  if (add.length) dbAppend_(SHEETS.HAND_PLAN, add);
+}
+
 /** The planning table for the SD: divisions (the SD's own first) with their fields and the figures of tpTable_, and the plan saved so far. */
 function api_tomorrowTable(token) {
   return wrap_(function () {
@@ -8603,6 +8685,7 @@ function api_tomorrowTable(token) {
       params = getParams_(today);
     const t = tpTable_(today, params);
     ensureMonth_(t.month, today);
+    const hand = tpHand_(t.tomorrow);
     const own = userDivisions_(c.user) || [];
     const divs = {},
       order = [];
@@ -8623,9 +8706,51 @@ function api_tomorrowTable(token) {
       month: t.month,
       limits: { block_max: Number(params.foliar_block_max_ha) || 5, day_max: Number(params.foliar_day_max_ha) || 9 },
       divisions: order,
-      plan: tpSavedPlan_(t.tomorrow)
+      plan: tpSavedPlan_(t.tomorrow).map(function (r) {
+        r.hand = !!hand[r.field_id]; // planned by a person (Operation monitoring popup or Save field): the system plan leaves it alone
+        return r;
+      })
     };
   });
+}
+/** One field planned by hand (the Operation monitoring popup): the field is put into tomorrow's SAVED plan at once, marked as hand-planned; nothing else in the plan changes. Zero ha = take the field out. */
+function api_saveTomorrowField(token, p) {
+  p = p || {};
+  const pre = wrap_(function () {
+    authz_(token, ['foliar.tomorrow']);
+    const today = todayStr_(),
+      tomorrow = addDays_(today, 1);
+    if (p.tomorrow && String(p.tomorrow) !== tomorrow) fail_('The day has changed since this page was opened. Reload the page and plan again.', 'VALIDATION');
+    const id = String(p.field_id || '');
+    if (!fieldIndex_()[id]) fail_('This is not a field that can be planned.', 'VALIDATION');
+    const picks = [],
+      hand = [];
+    const handNow = tpHand_(tomorrow);
+    tpSavedPlan_(tomorrow).forEach(function (r) {
+      if (r.field_id === id) return;
+      picks.push({ field_id: r.field_id, drone_ha: r.drone_ha, man_ha: r.man_ha, pluck_ha: r.pluck_ha });
+      if (handNow[r.field_id]) hand.push(r.field_id);
+    });
+    const d = Number(p.drone_ha) || 0,
+      m = Number(p.man_ha) || 0,
+      pl = Number(p.pluck_ha) || 0;
+    if (d + m + pl >= TP_TOL) {
+      picks.push({ field_id: id, drone_ha: d, man_ha: m, pluck_ha: pl });
+      hand.push(id);
+    }
+    return { tomorrow: tomorrow, picks: picks, hand: hand };
+  });
+  if (!pre.ok) return pre;
+  return api_saveTomorrowPlan(token, pre.data);
+}
+/** CLEAR PLAN: tomorrow's saved plan is emptied, the hand-planned flags too (what was planned on the monitoring tabs goes as well). */
+function api_clearTomorrowPlan(token) {
+  const r = api_saveTomorrowPlan(token, { tomorrow: addDays_(todayStr_(), 1), picks: [], hand: [] });
+  return r;
+}
+/** Operation monitoring (Plucking / Foliar): the same figures as the planning table, each field with its colours (mon). */
+function api_opMonitor(token) {
+  return api_tomorrowTable(token);
 }
 
 /** Tomorrow's saved plan for the people who carry it out, only their own part: AFOs their plucking, Field Officers the foliar spraying and the plucking of their divisions, pilots the drone blocks. */
@@ -8746,7 +8871,7 @@ function tpRecent_(today, tomorrow) {
   return out;
 }
 
-function api_tomorrowAuto(token) {
+function api_tomorrowAuto(token, p) {
   return wrap_(function () {
     authz_(token, ['foliar.tomorrow']);
     settleSafe_();
@@ -8756,10 +8881,27 @@ function api_tomorrowAuto(token) {
     const t = tpTable_(today, params),
       recent = tpRecent_(today, tomorrow),
       dayMax = Number(params.foliar_day_max_ha) || 9;
+    // FIELDS A PERSON PLANNED BY HAND are never touched: the system skips them and their drone ha count against the day limit. The page sends them (p.hand = [{field_id, drone_ha}]),
+    // it knows the unsaved ones too; without it the saved flags are used.
+    const keep = {};
+    if (p && Array.isArray(p.hand)) {
+      p.hand.forEach(function (x) {
+        if (x && x.field_id) keep[String(x.field_id)] = Number(x.drone_ha) || 0;
+      });
+    } else {
+      const hn = tpHand_(tomorrow);
+      tpSavedPlan_(tomorrow).forEach(function (r) {
+        if (hn[r.field_id]) keep[r.field_id] = r.drone_ha;
+      });
+    }
+    const keptDrone = Object.keys(keep).reduce(function (n, k) {
+      return n + keep[k];
+    }, 0);
     const picks = [],
       skipped = [],
       droneC = [];
     t.fields.forEach(function (f) {
+      if (keep[f.field_id] !== undefined) return;
       const p = { field_id: f.field_id, code: f.code, label: f.label, drone_ha: 0, man_ha: 0, pluck_ha: 0, why: [] };
       const rc = recent[f.field_id];
       if (!rc || !rc.last) return; // never plucked: the SD decides
@@ -8822,7 +8964,7 @@ function api_tomorrowAuto(token) {
     droneC.sort(function (a, b) {
       return a.last < b.last ? -1 : a.last > b.last ? 1 : 0;
     });
-    let left = dayMax;
+    let left = Math.max(0, dayMax - keptDrone);
     droneC.forEach(function (c) {
       const ha = Math.min(c.ha, left);
       if (ha > TP_TOL) {
@@ -9672,7 +9814,7 @@ function sheet_(name) {
 }
 
 /** Sheets that were added after the first release: made on first use, so nobody has to run setupApp() just for them. */
-const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.PLUCK_PLAN, SHEETS.FIELD_RELEASE, SHEETS.MIRROR_OUTBOX, SHEETS.ARCHIVE_INDEX];
+const LAZY_SHEETS = [SHEETS.PLANS, SHEETS.TEMPLATE, SHEETS.STAMPS, SHEETS.CHANGES, SHEETS.DEVICES, SHEETS.OPLOG, SHEETS.DRONE_DAYS, SHEETS.MANUAL_PLAN, SHEETS.PLUCK_PLAN, SHEETS.HAND_PLAN, SHEETS.FIELD_RELEASE, SHEETS.MIRROR_OUTBOX, SHEETS.ARCHIVE_INDEX];
 
 /** Plain-text format for the text columns of a sheet: stops Sheets turning dates, months and ids into other types or evaluating '=...'. */
 function formatTextColumns_(sh, name) {
