@@ -391,8 +391,6 @@ function ctxOfUser_(uid, token) {
       if (i >= 0) tasks.splice(i, 1);
     }); // a limited role never sees the whole-estate screens
   if (!role.is_admin && tasks.indexOf('monitor.daily') >= 0 && tasks.indexOf('monitor.day') < 0) tasks.push('monitor.day'); // the Daily results screen goes with the Dashboard
-  if (!role.is_admin && tasks.indexOf('history.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
-    tasks.push('history.view'); // whoever enters data can look back at it
   if (!role.is_admin && tasks.indexOf('plan.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
     tasks.push('plan.view'); // and see tomorrow's plan
   return { user: user, role: role, tasks: tasks, isAdmin: !!role.is_admin, token: token };
@@ -851,13 +849,6 @@ const TASKS = [
     desc: "The plan the SD saved for tomorrow, for the fields and divisions of the role (plucking for AFOs, foliar and plucking for Field Officers, the drone foliar blocks for pilots). Given automatically to every role that can enter foliar spray or plucking."
   },
   {
-    id: 'history.view',
-    group: 'Data entry',
-    label: 'Field history',
-    auto: true,
-    desc: "The rounds and entries of each field in the role's field scope. Given automatically to every role that can enter foliar spray or plucking."
-  },
-  {
     id: 'monitor.daily',
     group: 'Monitoring',
     label: 'Dashboard',
@@ -907,7 +898,8 @@ const LEGACY_TASKS = {
   'monitor.operation': [],
   'spray.entry': [],
   'foliar.report': [], // the Foliar entries of the division field officers were replaced on 2026-12-14 by the Drone spray sheet and the Manual spray events (one person each); a drone-scope role is given the sheet at read time (Auth.gs)
-  'cost.dronedays': []
+  'cost.dronedays': [],
+  'history.view': [] // the Field history screen was removed on 2026-12-21 at the user's request: a role that held it simply loses it
 };
 /** A list of task ids with every old id replaced by the tasks it became, no duplicates, order kept. */
 function expandTasks_(list) {
@@ -4735,150 +4727,6 @@ function loadFoliarPlanFile() {
   return r;
 }
 
-// ---- History.gs
-/** Field history for the people who enter data: AFOs see the rounds and entries of THEIR fields, drone pilots those of the fields with a drone part (foliar, drone
- *  part only). Same rounds as everywhere else (Records.gs buildRounds_ with the windows in Parameters); a field sprayed partly by drone and partly by hand shows its
- *  drone part and its manual part separately, each with its own rounds. Read only. Anyone with the task history.view (given automatically to every role with
- *  foliar spray or plucking entry) may call it, for the fields in their scope. */
-
-/** Which kinds of history this person may see. */
-function historyKinds_(c) {
-  const k = [];
-  const watches = hasTask_(c, 'monitor.daily');
-  if (c.isAdmin || hasTask_(c, 'foliar.drone') || hasTask_(c, 'foliar.manual') || watches || hasTask_(c, 'records.manage')) k.push('spray');
-  if (c.isAdmin || hasTask_(c, 'pluck.entry') || watches || hasTask_(c, 'records.manage')) k.push('pluck');
-  return k;
-}
-/** The parts of a field this person sees in a kind of history: a pilot sees only the drone part of the foliar spray. */
-function historyParts_(c, f, kind) {
-  const parts = partMethods_(f);
-  return kind === 'spray'
-    ? parts.filter(function (m) {
-        return allowedMethods_(c).indexOf(m) >= 0;
-      })
-    : parts;
-}
-
-/** The fields of this person with a one-line summary each: what the History screen lists. */
-function api_historyFields(token) {
-  return wrap_(function () {
-    const c = authz_(token, ['history.view']),
-      kinds = historyKinds_(c),
-      today = todayStr_(),
-      P = getParams_(today),
-      idx = fieldIndex_();
-    const recs = {};
-    kinds.forEach(function (k) {
-      const rows =
-          k === 'spray'
-            ? sprayLinesWithOrder_(dbAll_(SHEETS.SPRAY_EVENTS))
-            : dbAll_(SHEETS.LEAF).filter(function (r) {
-                return r.status === 'Active';
-              }),
-        by = {};
-      rows.forEach(function (r) {
-        (by[r.field_id] = by[r.field_id] || []).push(r);
-      });
-      recs[k] = by;
-    });
-    const fields = Object.keys(idx)
-      .map(function (id) {
-        return idx[id];
-      })
-      .filter(function (f) {
-        return usableField_(c, f);
-      })
-      .sort(function (a, b) {
-        return a.division_seq - b.division_seq || a.seq - b.seq;
-      })
-      .map(function (f) {
-        const o = {
-          field_id: f.field_id,
-          code: f.code,
-          name: f.name,
-          division: f.division,
-          area_ha: f.area_ha,
-          method: f.method,
-          drone_ha: f.drone_ha,
-          manual_ha: f.manual_ha
-        };
-        kinds.forEach(function (k) {
-          const mine = (recs[k][f.field_id] || []).filter(function (r) {
-            return k !== 'spray' || historyParts_(c, f, k).indexOf(r.method) >= 0;
-          });
-          let last = '';
-          mine.forEach(function (r) {
-            if (r.date > last) last = r.date;
-          });
-          let n = 0,
-            done = 0;
-          historyParts_(c, f, k).forEach(function (m) {
-            buildRounds_(partRecs_(f, m, mine), partExt_(f, m), resetDays_(k, P)).forEach(function (rd) {
-              n++;
-              if (rd.complete) done++;
-            });
-          });
-          o[k] = { last: last, rounds: n, complete: done };
-        });
-        return o;
-      });
-    return { today: today, kinds: kinds, fields: fields };
-  });
-}
-
-/** One field: for each kind of history (foliar spray, plucking) and each part of the field, its rounds, newest first, with every entry. */
-function api_fieldHistory(token, fieldId) {
-  return wrap_(function () {
-    const c = authz_(token, ['history.view']),
-      idx = fieldIndex_(),
-      f = idx[String(fieldId || '')];
-    if (!f || !f.active || !usableField_(c, f)) fail_('Field not found.', 'FORBIDDEN');
-    const today = todayStr_(),
-      P = getParams_(today),
-      out = {
-        today: today,
-        field: {
-          field_id: f.field_id,
-          code: f.code,
-          name: f.name,
-          division: f.division,
-          area_ha: f.area_ha,
-          method: f.method,
-          drone_ha: f.drone_ha,
-          manual_ha: f.manual_ha
-        },
-        kinds: []
-      };
-    historyKinds_(c).forEach(function (kind) {
-      const rows =
-        kind === 'spray'
-          ? sprayLinesWithOrder_(dbAll_(SHEETS.SPRAY_EVENTS)).filter(function (r) {
-              return r.field_id === f.field_id;
-            })
-          : dbAll_(SHEETS.LEAF).filter(function (r) {
-              return r.status === 'Active' && r.field_id === f.field_id;
-            });
-      const target = kind === 'spray' ? P.spray_target_gap_days : P.pluck_target_gap_days,
-        reset = resetDays_(kind, P);
-      const parts = historyParts_(c, f, kind).map(function (m) {
-        const sh = shapeRounds_(kind, f, m, rows, reset, target, today, true),
-          list = sh.rounds.slice().reverse();
-        return {
-          method: m,
-          ha: round_(sh.ext, 3),
-          n_rounds: list.length,
-          n_complete: list.filter(function (r) {
-            return r.complete;
-          }).length,
-          rounds: list
-        };
-      });
-      out.kinds.push({ kind: kind, target_gap: target, reset_days: reset, parts: parts });
-    });
-    return out;
-  });
-}
-
 // ---- Home.gs
 /** Where an entry stands in its round, the way the entry windows show it: the ha of the part, the running % of the round after this entry and before it (the slider),
  *  the round number and day, and whether the round was finished by this entry. */
@@ -5365,78 +5213,10 @@ function api_kpis(token) {
 }
 
 // ---- Monitoring.gs
-/** Shared helpers of the monitoring screens: the rounds of one part of a field (used by the Field history and the Home dashboards) and the COST RATES in force on a day
+/** Shared helpers of the monitoring screens: the COST RATES in force on a day
  *  (used by the daily model, the data checker and the setup checks). The Operation details screen is in DayCosts.gs. The old Operation monitoring (rounds timeline) and Experiment
  *  monitoring (charts) screens were removed on 2026-12-06 at the user's request. */
 
-/** The rounds of ONE PART of a field (the whole field, or its drone or manual part), shaped for the screens: dates, days, % covered, kg, gap to the previous
- *  round and whether it was left unfinished. withEntries adds every entry of the round (for the field history): date, ha, kg, who and, for foliar, the event. */
-function shapeRounds_(type, f, m, recs, reset, target, today, withEntries) {
-  const ext = partExt_(f, m),
-    rounds = buildRounds_(partRecs_(f, m, recs), ext, reset);
-  const names = withEntries ? userNames_() : null;
-  const shaped = rounds.map(function (rd, i) {
-    let kg = 0,
-      events = {},
-      plots = [];
-    rd.records.forEach(function (r) {
-      if (type === 'spray') kg += r.kg_applied || 0;
-      else if (r.kg > 0) plots.push(Number(r.kg)); // plucking: only the weights of the 1 ha plot of a yield sample field exist
-      if (r.event_id) events[r.event_id] = true;
-    });
-    // plucking: the yield of the round = the mean weight of its 1 ha plot weighings (kg per ha); '' when the round has none
-    const plotKg = plots.length
-      ? round_(
-          plots.reduce(function (t, x) {
-            return t + x;
-          }, 0) / plots.length,
-          1
-        )
-      : '';
-    const expired = rd.expired || (!rd.complete && daysBetween_(rd.last, today) > reset);
-    const prev = rounds[i - 1],
-      gap = prev ? daysBetween_(prev.start, rd.start) : '';
-    const o = {
-      no: rd.no,
-      start: rd.start,
-      end: rd.complete ? rd.end : rd.last,
-      days: rd.days,
-      complete: rd.complete,
-      expired: expired,
-      events: Object.keys(events).length,
-      kg: type === 'spray' ? round_(kg, 1) : '',
-      kg_per_ha: type === 'spray' ? (rd.done_ha > 0 ? round_(kg / rd.done_ha, 1) : '') : plotKg,
-      done_ha: round_(rd.done_ha, 2),
-      ha: round_(ext, 3),
-      percent: rd.complete ? 100 : ext > 0 ? Math.min(99, Math.round((rd.done_ha / ext) * 100)) : 0,
-      gap: gap,
-      late: gap !== '' && gap > target ? gap - target : 0
-    };
-    if (withEntries) {
-      let cum = 0;
-      o.entries = rd.records.map(function (r) {
-        cum = round_(cum + r.area_ha, 3);
-        const e = {
-          date: r.date,
-          ha: round_(r.area_ha, 2),
-          kg: type === 'spray' ? round_(r.kg_applied, 2) : r.kg > 0 ? round_(r.kg, 2) : '',
-          reached: ext > 0 ? (cum >= ext - ROUND_TOL ? 100 : Math.min(99, Math.round((cum / ext) * 100))) : 0,
-          by: names[r.entered_by] || r.entered_by
-        };
-        if (type === 'spray') {
-          e.hours = r.hours;
-          e.units = r.units;
-          e.manual = isByManual_(r); // the drone part sprayed by the manual crew (a released field)
-          e.start_time = r.start_time;
-          e.end_time = r.end_time;
-        }
-        return e;
-      });
-    }
-    return o;
-  });
-  return { ext: ext, rounds: shaped };
-}
 /** username -> the person's name, for the current username and every earlier one (entries keep the username of the day they were made). */
 function userNames_() {
   const m = {},

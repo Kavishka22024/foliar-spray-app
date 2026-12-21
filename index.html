@@ -3839,217 +3839,6 @@ th.nowrap {
   }
 }
 
-/* ---- Field history ---- */
-.hx-rows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-.hxrow {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 12px 14px;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-.hxrow:hover {
-  box-shadow: var(--shadow-md);
-  border-color: var(--line-strong);
-}
-.hxrow:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.hx-c {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.hx-c b {
-  font-size: 16px;
-}
-.hx-c small {
-  color: var(--muted);
-  margin-left: auto;
-}
-.hx-l {
-  display: flex;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.hx-l i {
-  font-style: normal;
-  font-weight: 700;
-  color: var(--muted);
-  min-width: 78px;
-}
-.hx-back {
-  margin: 0 0 12px;
-}
-.hx-back .btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.hx-back svg {
-  width: 16px;
-  height: 16px;
-}
-.hx-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-.hx-head .code {
-  font-size: 22px;
-}
-.hx-part {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 6px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow-sm);
-}
-.hx-part.drone {
-  border-left-color: var(--drone-solid);
-}
-.hx-part.manual {
-  border-left-color: var(--manual-solid);
-}
-.hx-parthead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
-.hx-sum {
-  margin-bottom: 10px;
-}
-.hx-rounds {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.hx-rounds > .btn {
-  align-self: flex-start;
-}
-.hx-round {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 12px;
-  background: var(--surface-2);
-}
-.hx-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.hx-no {
-  font-size: 15px;
-}
-.hx-dates {
-  margin-left: auto;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.hx-tag {
-  font-size: 11px;
-  font-weight: 800;
-  padding: 1px 8px;
-  border-radius: 8px;
-}
-.hx-tag.done {
-  color: var(--good);
-  background: var(--good-soft);
-}
-.hx-tag.part {
-  color: var(--bad);
-  background: var(--bad-soft);
-}
-.hx-tag.ongoing {
-  color: var(--primary-600);
-  background: var(--primary-soft);
-}
-.hx-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0 6px;
-}
-.hx-bar .pb {
-  flex: 1;
-  max-width: 360px;
-}
-.hx-pct {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  min-width: 38px;
-}
-.hx-nums {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.hx-nums b {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.hx-gap {
-  font-size: 12px;
-  margin-top: 6px;
-}
-.hx-gap.ok {
-  color: var(--good);
-}
-.hx-gap.late {
-  color: var(--bad);
-}
-.hx-det {
-  margin-top: 8px;
-  font-size: 13px;
-}
-.hx-det summary {
-  cursor: pointer;
-  color: var(--primary-600);
-  font-weight: 600;
-}
-.hx-det ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-  color: var(--ink-2);
-}
-.hx-det li {
-  margin: 3px 0;
-}
-.hx-det li b {
-  color: var(--ink);
-}
-@media (max-width: 860px) {
-  .hx-rows {
-    grid-template-columns: 1fr;
-  }
-  .hx-dates {
-    margin-left: 0;
-    width: 100%;
-  }
-}
-
 /* ---- sidebar: the parts of Monitoring ---- */
 nav.tabs button.sub {
   padding: 7px 12px 7px 46px;
@@ -7400,7 +7189,7 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 @media (max-width:560px){.hm-card{border-radius:var(--r-lg);padding:12px 12px 10px}.hm-hero{margin-bottom:14px}.hm-big{font-size:26px}.hm-ico{display:none}}
 
 /* cards: hairline borders, a thin 2px rule of the method colour where the method is the identity (no thick coloured tops, no tinted icon bubbles) */
-.kpi,.dv-card,.rp-card,.pv-card,.ph-tile,.hxrow{box-shadow:none}
+.kpi,.dv-card,.rp-card,.pv-card,.ph-tile{box-shadow:none}
 .kpi.mixed,.kpi.drone,.kpi.manual,.half.drone,.half.manual,.dh-sp.drone,.dh-sp.manual,.dsh-block,.dv-card{border-top-width:2px}
 .kpi.neutral,.rp-card,.dh-pluck{border-top:1px solid var(--line)}
 .rp-card.drone{border-top:2px solid var(--drone)}
@@ -7510,6 +7299,23 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 .tpp-rm{display:flex;gap:10px;align-items:center;min-width:min(340px,100%)}
 .tpp-rm .tpp-fc{font-size:1.1rem}
 .tpp-rm span{color:var(--ink-2)}
+/* the side menu: headings, tabs that unfold into sub tabs (Plucking, Foliar), the "Soon" mark on screens not built yet */
+nav.tabs button.navparent .navchev{margin-left:auto;width:15px;height:15px;opacity:.65;transition:transform .15s}
+nav.tabs button.navparent.open .navchev{transform:rotate(90deg)}
+nav.tabs button.navparent.has-on{color:#fff;font-weight:600}
+.navkids{display:grid;margin:0 0 4px 22px;padding-left:8px;border-left:1px solid rgba(255,255,255,.14)}
+.navkids[hidden]{display:none}
+nav.tabs .navkids button.sub{padding:8px 10px;margin:1px 0;gap:10px;font-size:13.5px;opacity:1}
+nav.tabs .navkids button.sub::after{display:none}
+nav.tabs .navkids button.sub svg.ico{width:16px;height:16px;flex:none;opacity:.8}
+nav.tabs .navkids button.sub.on{background:var(--side-active);color:#fff;font-weight:600}
+nav.tabs .navkids button.sub.on svg.ico{opacity:1}
+nav.tabs button.soon{opacity:.7}
+nav.tabs button.soon.on{opacity:1}
+.soon-page{display:grid;justify-items:center;gap:8px;padding:56px 16px;text-align:center;color:var(--muted)}
+.soon-page svg.ico{width:40px;height:40px;opacity:.55}
+.soon-page b{color:var(--ink);font-size:1.15rem}
+.soon-page p{margin:0;max-width:34ch;font-size:.9rem}
 </style>
 
 </head>
@@ -7701,9 +7507,11 @@ const TASK_ICON = {
   'foliar.release': 'handover',
   'pluck.entry': 'basket',
   'plan.view': 'calendar',
-  'history.view': 'clock',
   'monitor.daily': 'scale',
   'monitor.day': 'calendar',
+  'op.plucking': 'basket',
+  'op.foliar': 'droplet',
+  'op.today': 'clock',
   'records.manage': 'list',
   'estate.manage': 'map',
   'params.manage': 'sliders',
@@ -7722,7 +7530,6 @@ const TASK_GROUP = {
   'foliar.release': 'Data entry',
   'pluck.entry': 'Data entry',
   'plan.view': 'Data entry',
-  'history.view': 'Data entry',
   'monitor.daily': 'Monitoring',
   'monitor.day': 'Monitoring',
   'records.manage': 'Administration',
@@ -8469,7 +8276,6 @@ const TAB_ORDER = [
   'foliar.release',
   'pluck.entry',
   'plan.view',
-  'history.view',
   'monitor.daily',
   'monitor.day',
   'records.manage',
@@ -8537,12 +8343,57 @@ function renderShell() {
   if (afoMode) labels.home = 'Plucking entries';
   if (pilotMode && typeof isFoUser === 'function' && isFoUser() && !(typeof isSdUser === 'function' && isSdUser())) labels['monitor.day'] = 'Today'; // the Field Officer's Today (the same screen as the Admin's, own division, no cost)
   document.body.classList.toggle('pilot-mode', pilotMode || afoMode); // no tab bar for either
-  const tabs = TAB_ORDER.filter(function (id) {
-    if (pilotMode || afoMode) return false; // the pilot has tiles on Home, the AFO the plucking entries: no side menu
+  const showMenu = !(pilotMode || afoMode); // the pilot has tiles on Home, the AFO the plucking entries: no side menu
+  const taskLabel = Object.assign({}, labels); // (the names the tasks have on the server: kept on each menu button as data-label)
+  if (showMenu) {
+    // screens that are shown under another name in the menu
+    if (labels['pluck.entry'] && VIEWS['pluck.drone']) labels['pluck.drone'] = labels['pluck.entry']; // (Plucking > Drone opens the same Plucking entries sheet)
+    if (me.is_admin && labels['monitor.daily'] && VIEWS['op.plucking']) { // (the three screens that are not built yet are shown to the Admin only)
+      labels['op.plucking'] = 'Plucking monitoring';
+      labels['op.foliar'] = 'Foliar monitoring';
+      labels['op.today'] = 'Today';
+    }
+    if (labels['foliar.plan']) labels['foliar.plan'] = 'Foliar default monthly plan';
+    if (labels['monitor.day']) labels['monitor.day'] = 'Today dashboard';
+    if (labels['monitor.daily']) labels['monitor.daily'] = 'Experiment dashboard';
+  }
+  const shown = function (id) {
+    if (!showMenu) return false;
     if (id === 'plan.view' && labels['foliar.tomorrow']) return false; // the SD plans tomorrow on its own table: no second Tomorrow's plan entry
     if (id === 'foliar.calendar' && labels['foliar.plan']) return false; // the planning screen already shows the calendar
     if (id === 'foliar.schedule' && (labels['foliar.plan'] || labels['foliar.calendar'])) return false; // the calendar screen already lets this person edit
-    return id === 'home' || (labels[id] && VIEWS[id]);
+    return id === 'home' || !!(labels[id] && VIEWS[id]);
+  };
+  // THE SIDE MENU: headings, tabs, and tabs that open into sub tabs (Plucking, Foliar)
+  const MENU = [
+    { head: '', items: [{ id: 'home' }] },
+    {
+      head: 'Data entry',
+      items: [
+        { group: 'Plucking', ic: 'leaf', kids: [{ id: 'pluck.entry', text: 'Manual', ic: 'hand' }, { id: 'pluck.drone', text: 'Drone', ic: 'drone' }] },
+        { group: 'Foliar', ic: 'droplet', kids: [{ id: 'foliar.drone', text: 'Drone', ic: 'drone' }, { id: 'foliar.manual', text: 'Manual', ic: 'hand' }] }
+      ]
+    },
+    { head: 'Operation monitoring', items: [{ id: 'op.plucking', soon: true }, { id: 'op.foliar', soon: true }, { id: 'op.today', soon: true }] },
+    { head: 'Planning', items: [{ id: 'foliar.tomorrow' }, { id: 'plan.view' }, { id: 'foliar.plan' }, { id: 'foliar.calendar' }, { id: 'foliar.schedule' }] },
+    { head: 'Experiment monitoring', items: [{ id: 'monitor.day' }, { id: 'monitor.daily' }] },
+    { head: 'Special case', items: [{ id: 'foliar.release' }] },
+    { head: 'Administration', items: ['records.manage', 'estate.manage', 'params.manage', 'users.manage', 'roles.manage', 'audit.view'].map(function (id) { return { id: id }; }) }
+  ];
+  // a task of the role that no heading above names still gets a place (under the heading the server gives it)
+  const placed = {};
+  MENU.forEach(function (m) {
+    m.items.forEach(function (it) {
+      if (it.id) placed[it.id] = 1;
+      (it.kids || []).forEach(function (k) { placed[k.id] = 1; });
+    });
+  });
+  TAB_ORDER.forEach(function (id) {
+    if (placed[id] || !shown(id)) return;
+    const g = TASK_GROUP[id] || 'More';
+    let sec = MENU.filter(function (m) { return m.head === g; })[0];
+    if (!sec) MENU.push((sec = { head: g, items: [] }));
+    sec.items.push({ id: id });
   });
   const nav = h('nav', { class: 'tabs', 'aria-label': 'Main' });
   let main = h('main', { class: 'content' });
@@ -8575,6 +8426,7 @@ function renderShell() {
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-id') === id);
     });
+    syncNav();
     clear(title);
     const ttext = [h('span', { class: 'estate' }, me.estate || 'Foliar spray'), labels[id]];
     if ((pilotMode || afoMode) && id !== 'home') {
@@ -8714,26 +8566,70 @@ function renderShell() {
       true
     );
   });
-  let lastGroup = null;
-  tabs.forEach(function (id) {
-    const g = TASK_GROUP[id] || null;
-    if (g && g !== lastGroup && tabs.length > 3) nav.appendChild(h('div', { class: 'navgroup' }, g));
-    lastGroup = g;
-    nav.appendChild(
-      h(
-        'button',
-        {
-          type: 'button',
-          'data-id': id,
-          onclick: function () {
-            go(id);
-          }
-        },
-        icon(TASK_ICON[id]),
-        h('span', null, labels[id])
-      )
+  const navOpen = S.navOpen || (S.navOpen = {}); // which parent tabs (Plucking, Foliar) are unfolded: kept while the app is open
+  const navBtn = function (it, kid) {
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: kid ? 'sub' : it.soon ? 'soon' : null, // (a screen that is not built yet is shown dimmer)
+        'data-id': it.id,
+        'data-label': taskLabel[it.id] || (it.soon ? 'Operation monitoring: ' : '') + labels[it.id],
+        onclick: function () {
+          go(it.id);
+        }
+      },
+      kid ? (it.ic ? icon(it.ic) : null) : icon(TASK_ICON[it.id]),
+      h('span', null, it.text || labels[it.id])
     );
+  };
+  const menuItems = MENU.map(function (m) {
+    const out = [];
+    m.items.forEach(function (it) {
+      if (it.group) {
+        const kids = it.kids.filter(function (k) { return shown(k.id); });
+        if (!kids.length) return;
+        const box = h('div', { class: 'navkids', 'data-group': it.group, hidden: navOpen[it.group] ? null : 'hidden' }, kids.map(function (k) { return navBtn(k, true); }));
+        const par = h(
+          'button',
+          {
+            type: 'button',
+            class: 'navparent' + (navOpen[it.group] ? ' open' : ''),
+            'data-group': it.group,
+            'aria-expanded': navOpen[it.group] ? 'true' : 'false',
+            onclick: function () {
+              navOpen[it.group] = !navOpen[it.group];
+              syncNav();
+            }
+          },
+          icon(it.ic),
+          h('span', null, it.group),
+          icon('right', 'navchev')
+        );
+        out.push(par, box);
+      } else if (shown(it.id)) out.push(navBtn(it, false));
+    });
+    return { head: m.head, nodes: out, leaves: out.length };
+  }).filter(function (s) { return s.nodes.length; });
+  const leafCount = menuItems.reduce(function (n, s) { return n + s.nodes.filter(function (x) { return x.tagName === 'BUTTON' && !x.classList.contains('navparent'); }).length + s.nodes.filter(function (x) { return x.classList.contains('navkids'); }).reduce(function (m2, x) { return m2 + x.children.length; }, 0); }, 0);
+  menuItems.forEach(function (s) {
+    if (s.head && leafCount > 3) nav.appendChild(h('div', { class: 'navgroup' }, s.head));
+    s.nodes.forEach(function (x) { nav.appendChild(x); });
   });
+  /** Show which parent tab is unfolded; the parent of the open screen is always unfolded and marked. */
+  function syncNav() {
+    Array.prototype.forEach.call(nav.querySelectorAll('.navkids'), function (box) {
+      const g = box.getAttribute('data-group'),
+        on = !!box.querySelector('button.on');
+      if (on) navOpen[g] = true;
+      const par = nav.querySelector('.navparent[data-group="' + g + '"]');
+      box.hidden = !navOpen[g];
+      par.classList.toggle('open', !!navOpen[g]);
+      par.classList.toggle('has-on', on);
+      par.setAttribute('aria-expanded', navOpen[g] ? 'true' : 'false');
+    });
+  }
+  S.syncNav = syncNav;
   const sidebar = h(
     'aside',
     { class: 'sidebar', 'aria-label': 'Navigation' },
@@ -8845,7 +8741,10 @@ function renderShell() {
   S.tab = null;
   Back.reset();
   const saved = load('tab');
-  go(me.is_admin ? (saved && tabs.indexOf(saved) >= 0 ? saved : tabs[0]) : 'home'); // everybody else always opens on Home
+  const menuIds = Array.prototype.map.call(nav.querySelectorAll('button[data-id]'), function (b) {
+    return b.getAttribute('data-id');
+  });
+  go(me.is_admin ? (saved && menuIds.indexOf(saved) >= 0 ? saved : menuIds[0]) : 'home'); // everybody else always opens on Home
 }
 
 function boot() {
@@ -9661,8 +9560,6 @@ const Offline = {
     'api_releasedFor',
     'api_kpis',
     'api_listRecords',
-    'api_historyFields',
-    'api_fieldHistory',
     'api_tomorrowView',
     'api_getEstate',
     'api_listUsers',
@@ -9917,10 +9814,7 @@ const Offline = {
     if (has('roles.manage')) list.push(['api_listRoles', []], ['api_listTasks', []]);
     if (has('params.manage')) list.push(['api_listParams', []]);
     if (has('audit.view')) list.push(['api_listAudit', [300]]);
-    if (has('history.view')) list.push(['api_historyFields', []]);
     if (has('plan.view')) list.push(['api_tomorrowView', []]);
-    const histLast = Local.get(Local.key('warmedHist'), 0),
-      histDue = !histLast || Date.now() - histLast > 24 * 3600 * 1000; // 150 calls: once a day is enough
     self._warming = true;
     const who = S.me.username;
     function next(i) {
@@ -9929,13 +9823,7 @@ const Offline = {
       const it = list[i];
       return callServer(it[0], [S.token].concat(it[1]))
         .then(
-          function (d) {
-            // every field's history, so a field can be opened without signal
-            if (it[0] === 'api_historyFields' && d && d.fields && histDue)
-              d.fields.slice(0, 150).forEach(function (f) {
-                list.push(['api_fieldHistory', [f.field_id]]);
-              });
-          },
+          function () {},
           function (e) {
             if (e && (e.network || e.code === 'SESSION_EXPIRED' || e.code === 'NO_SESSION' || e.code === 'PASSWORD_CHANGE_REQUIRED')) throw e;
           }
@@ -9957,7 +9845,6 @@ const Offline = {
         self._warming = false;
         if (!self.staleAt) {
           Local.set(Local.key('warmed'), Date.now());
-          if (histDue) Local.set(Local.key('warmedHist'), Date.now());
         }
       });
   }
@@ -10282,8 +10169,6 @@ const Phone = {
     'api_getEstate',
     'api_listPlans',
     'api_foliarCalendar',
-    'api_historyFields',
-    'api_fieldHistory',
     'api_homeSummary',
     'api_listParams',
     'api_paramHistory',
@@ -16153,6 +16038,13 @@ VIEWS['foliar.drone'] = function (root) {
       ]
     );
   }
+};
+
+
+
+/** Plucking > Drone in the side menu opens the same Plucking entries sheet as Plucking > Manual. */
+VIEWS['pluck.drone'] = function (root) {
+  VIEWS['pluck.entry'](root);
 };
 </script>
 
@@ -23119,6 +23011,21 @@ VIEWS['monitor.daily'] = function (root) {
     body.appendChild(notes());
   }
 };
+
+/** The three screens of Operation monitoring are not built yet: a quiet placeholder with what each is for. */
+(function () {
+  const soon = {
+    'op.plucking': ['Plucking monitoring', 'basket', 'Will show the plucking round by round, field by field.'],
+    'op.foliar': ['Foliar monitoring', 'droplet', 'Will show the foliar rounds, drone and manual, field by field.'],
+    'op.today': ['Today', 'clock', 'Will show what was planned for the day and what actually happened.']
+  };
+  Object.keys(soon).forEach(function (id) {
+    VIEWS[id] = function (root) {
+      const s = soon[id];
+      root.appendChild(h('div', { class: 'soon-page', 'data-role': 'soon-' + id }, icon(s[1]), h('b', null, s[0]), h('span', { class: 'tag' }, 'Not built yet'), h('p', null, s[2])));
+    };
+  });
+})();
 </script>
 
 <script>
@@ -23720,349 +23627,6 @@ VIEWS['monitor.day'] = function (root) {
       });
   }
   go(date);
-};
-</script>
-
-<script>
-'use strict';
-/* ===== Field history: for AFOs and drone pilots (and the Admin), the rounds and entries of each of their fields =====
- *  A list of the person's fields (last plucking, last foliar, how many rounds); tap one to see its rounds, newest first: dates, how much of the field (or of its
- *  drone / manual part) was covered, kg, kg per ha, the gap since the round before, and every entry inside the round. A field sprayed partly by drone and partly
- *  by hand shows its drone part and its manual part as two blocks, each with its own rounds. Read only; needs signal. */
-
-const HX_KINDS = { spray: 'Foliar spray', pluck: 'Plucking' };
-const HX_FIRST = 8; // rounds shown before "Show earlier rounds"
-const hxDays = function (n) {
-  return n + (n === 1 ? ' day' : ' days');
-};
-const hxState = function (r) {
-  return r.complete ? 'done' : r.expired ? 'part' : 'ongoing';
-};
-const hxBar = function (r, method) {
-  return h(
-    'span',
-    { class: 'pb ' + method.toLowerCase() + ' ' + hxState(r), style: 'position:relative;display:block;width:100%;height:14px' },
-    h('i', { class: 'fill', style: 'width:' + r.percent + '%' })
-  );
-};
-
-function hxEntry(kind, method, e) {
-  const who = e.by ? '  |  ' + e.by : '';
-  if (kind === 'pluck')
-    return h('li', null, h('b', null, shortDate(e.date)), '  ' + r2(e.ha) + ' ha' + (e.kg !== '' ? '  |  ' + num(e.kg, 1) + ' kg from the 1 ha plot' : '') + '  (round at ' + e.reached + '%)' + who);
-  const drones = method === 'Drone' && !e.manual;
-  const crew = e.units ? e.units + (drones ? (e.units === 1 ? ' drone' : ' drones') : e.units === 1 ? ' man' : ' men') + (e.manual ? ' (done manually)' : '') : '';
-  return h(
-    'li',
-    null,
-    h('b', null, shortDate(e.date)),
-    '  ' +
-      (e.start_time ? e.start_time + ' to ' + e.end_time + '  |  ' : '') +
-      (crew ? crew + '  |  ' : '') +
-      num(e.kg, 1) +
-      ' kg on ' +
-      r2(e.ha) +
-      ' ha  (part at ' +
-      e.reached +
-      '%)' +
-      who
-  );
-}
-
-function hxRound(kind, method, r, target) {
-  const state = hxState(r),
-    tag = state === 'done' ? 'Finished' : state === 'part' ? 'Left unfinished' : 'Going on';
-  const gap =
-    r.gap === ''
-      ? null
-      : h(
-          'div',
-          { class: 'hx-gap ' + (r.late > 0 ? 'late' : 'ok') },
-          hxDays(r.gap) +
-            ' after round ' +
-            (r.no - 1) +
-            ' started' +
-            (r.late > 0 ? '  |  ' + hxDays(r.late) + ' later than the ' + hxDays(target) + ' target' : '  |  on time')
-        );
-  return h(
-    'div',
-    { class: 'hx-round ' + state, 'data-round': String(r.no) },
-    h(
-      'div',
-      { class: 'hx-top' },
-      h('b', { class: 'hx-no' }, 'Round ' + r.no),
-      h('span', { class: 'hx-tag ' + state }, tag),
-      h('span', { class: 'hx-dates' }, shortDate(r.start) + (r.end !== r.start ? ' to ' + shortDate(r.end) : '') + '  |  ' + hxDays(r.days))
-    ),
-    h('div', { class: 'hx-bar' }, hxBar(r, method), h('b', { class: 'hx-pct' }, r.percent + '%')),
-    h(
-      'div',
-      { class: 'hx-nums' },
-      kind === 'spray' ? h('span', null, h('b', null, num(r.kg, 1)), ' kg') : null,
-      r.kg_per_ha !== '' ? h('span', null, h('b', null, num(r.kg_per_ha, 1)), kind === 'spray' ? ' kg/ha' : ' kg/ha (1 ha plot)') : null,
-      h('span', null, h('b', null, r2(r.done_ha)), ' of ' + r2(r.ha) + ' ha'),
-      kind === 'spray' ? h('span', null, h('b', null, String(r.events)), r.events === 1 ? ' spray event' : ' spray events') : null
-    ),
-    gap,
-    h(
-      'details',
-      { class: 'hx-det' },
-      h('summary', null, r.entries.length + (r.entries.length === 1 ? ' entry' : ' entries')),
-      h(
-        'ul',
-        null,
-        r.entries.map(function (e) {
-          return hxEntry(kind, method, e);
-        })
-      )
-    )
-  );
-}
-
-function hxPart(kind, part, field, target, mixed) {
-  const box = h('div', { class: 'hx-part ' + part.method.toLowerCase() });
-  if (mixed)
-    box.appendChild(
-      h(
-        'div',
-        { class: 'hx-parthead' },
-        h('i', { class: 'dot ' + part.method.toLowerCase() }),
-        part.method + ' part',
-        h('span', { class: 'muted' }, '  ' + r2(part.ha) + ' ha')
-      )
-    );
-  if (!part.rounds.length) {
-    box.appendChild(
-      h('div', { class: 'muted small', style: 'padding:6px 0' }, 'No ' + (kind === 'spray' ? 'spraying' : 'plucking') + ' recorded yet.')
-    );
-    return box;
-  }
-  const unfinished = part.n_rounds - part.n_complete;
-  box.appendChild(
-    h(
-      'div',
-      { class: 'hx-sum muted small' },
-      part.n_rounds +
-        (part.n_rounds === 1 ? ' round' : ' rounds') +
-        '  |  ' +
-        part.n_complete +
-        ' finished' +
-        (unfinished ? '  |  ' + unfinished + ' not finished' : '')
-    )
-  );
-  const list = h('div', { class: 'hx-rounds' });
-  const draw = function (all) {
-    clear(list);
-    part.rounds.slice(0, all ? part.rounds.length : HX_FIRST).forEach(function (r) {
-      list.appendChild(hxRound(kind, part.method, r, target));
-    });
-    if (!all && part.rounds.length > HX_FIRST)
-      list.appendChild(
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn',
-            onclick: function () {
-              draw(true);
-            }
-          },
-          'Show earlier rounds (' + (part.rounds.length - HX_FIRST) + ')'
-        )
-      );
-  };
-  draw(false);
-  box.appendChild(list);
-  return box;
-}
-
-function hxField(host, d, back) {
-  const f = d.field,
-    mixed = f.method === 'Mixed';
-  let kind =
-    S.hxKind &&
-    d.kinds.some(function (k) {
-      return k.kind === S.hxKind;
-    })
-      ? S.hxKind
-      : d.kinds[0].kind;
-  const body = h('div'),
-    seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': 'History' });
-  const help1 = help(
-    h(
-      'div',
-      null,
-      'A round is all the entries on the same part of a field, up to a few days apart: foliar spray up to ' +
-        hxDays(
-          d.kinds
-            .filter(function (k) {
-              return k.kind === 'spray';
-            })
-            .map(function (k) {
-              return k.reset_days;
-            })[0] || 3
-        ) +
-        ', plucking up to ' +
-        hxDays(
-          d.kinds
-            .filter(function (k) {
-              return k.kind === 'pluck';
-            })
-            .map(function (k) {
-              return k.reset_days;
-            })[0] || 2
-        ) +
-        '. The next entry after that starts a new round. The bar shows how much of the field (or of its drone or manual part) was covered in the round; a full bar means finished, "Left unfinished" means nothing more came in time. The gap counts the days between the first days of two rounds. A field sprayed partly by drone and partly by hand shows its two parts separately, each with its own rounds.'
-    ),
-    'How to read this'
-  );
-  host.appendChild(h('div', { class: 'hx-back' }, h('button', { type: 'button', class: 'btn', onclick: back }, icon('left'), 'All fields')));
-  host.appendChild(
-    h(
-      'div',
-      { class: 'hx-head' },
-      h('b', { class: 'code' }, (f.division ? f.division + ' ' : '') + f.code),
-      methodBadge(f.method),
-      h(
-        'span',
-        { class: 'muted' },
-        (f.name ? f.name + '  |  ' : '') + r2(f.area_ha) + ' ha' + (mixed ? '  (' + r2(f.drone_ha) + ' drone, ' + r2(f.manual_ha) + ' manual)' : '')
-      ),
-      help1
-    )
-  );
-  if (d.kinds.length > 1) {
-    d.kinds.forEach(function (k) {
-      seg.appendChild(
-        h(
-          'button',
-          {
-            type: 'button',
-            role: 'tab',
-            'data-kind': k.kind,
-            onclick: function () {
-              kind = k.kind;
-              S.hxKind = kind;
-              draw();
-            }
-          },
-          HX_KINDS[k.kind]
-        )
-      );
-    });
-    host.appendChild(h('div', { class: 'mon-ctl' }, seg));
-  }
-  host.appendChild(body);
-  function draw() {
-    Array.prototype.forEach.call(seg.children, function (b) {
-      const on = b.getAttribute('data-kind') === kind;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    clear(body);
-    const k = d.kinds.filter(function (x) {
-      return x.kind === kind;
-    })[0];
-    k.parts.forEach(function (p) {
-      body.appendChild(hxPart(kind, p, f, k.target_gap, mixed));
-    });
-  }
-  draw();
-}
-
-VIEWS['history.view'] = function (root) {
-  const page = h('div');
-  root.appendChild(pageHead('Field history', 'Pick a field to see its rounds and what was entered.'));
-  root.appendChild(page);
-  list();
-
-  function list() {
-    clear(page);
-    S.hxField = '';
-    page.appendChild(skeleton(4));
-    api('api_historyFields')
-      .then(function (d) {
-        clear(page);
-        if (!d.fields.length) {
-          page.appendChild(h('div', { class: 'card' }, emptyState('You have no fields yet.', 'map')));
-          return;
-        }
-        let q = '';
-        const search = h('input', { type: 'search', placeholder: 'Find a field', 'aria-label': 'Find a field' }),
-          box = h('div', { class: 'hx-list' });
-        search.addEventListener('input', function () {
-          q = search.value;
-          draw();
-        });
-        page.appendChild(h('div', { class: 'row', style: 'margin-bottom:12px;max-width:360px' }, search));
-        page.appendChild(box);
-        function draw() {
-          clear(box);
-          const t = q.trim().toLowerCase(),
-            fields = d.fields.filter(function (f) {
-              return !t || (f.code + ' ' + f.name + ' ' + f.division).toLowerCase().indexOf(t) >= 0;
-            });
-          if (!fields.length) {
-            box.appendChild(h('div', { class: 'muted small' }, 'No field matches.'));
-            return;
-          }
-          groupBy(fields, function (f) {
-            return f.division || '';
-          }).forEach(function (g) {
-            if (g.key) box.appendChild(h('div', { class: 'divhead fdiv' }, h('span', null, g.key)));
-            const grid = h('div', { class: 'hx-rows' });
-            g.items.forEach(function (f) {
-              const line = function (k) {
-                const x = f[k];
-                return h(
-                  'span',
-                  { class: 'hx-l' },
-                  h('i', null, HX_KINDS[k]),
-                  x.rounds ? 'last ' + shortDate(x.last) + '  |  ' + x.rounds + (x.rounds === 1 ? ' round' : ' rounds') : 'none yet'
-                );
-              };
-              grid.appendChild(
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    class: 'hxrow',
-                    'data-code': f.code,
-                    onclick: function () {
-                      open(f.field_id);
-                    }
-                  },
-                  h('span', { class: 'hx-c' }, h('b', null, f.code), methodBadge(f.method), h('small', null, r2(f.area_ha) + ' ha')),
-                  d.kinds.map(line)
-                )
-              );
-            });
-            box.appendChild(grid);
-          });
-        }
-        draw();
-      })
-      .catch(function (e) {
-        clear(page);
-        page.appendChild(msgBox('err', e.message));
-      });
-  }
-  function open(id) {
-    S.hxField = id;
-    clear(page);
-    page.appendChild(skeleton(4));
-    api('api_fieldHistory', id)
-      .then(function (d) {
-        clear(page);
-        hxField(page, d, list);
-        window.scrollTo(0, 0);
-      })
-      .catch(function (e) {
-        clear(page);
-        page.appendChild(h('div', { class: 'hx-back' }, h('button', { type: 'button', class: 'btn', onclick: list }, icon('left'), 'All fields')));
-        page.appendChild(msgBox('err', e.message));
-      });
-  }
 };
 </script>
 
