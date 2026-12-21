@@ -8872,7 +8872,7 @@ function api_tomorrowView(token) {
 //  1. a field PARTLY plucked (a round is open, not expired by the waiting limit) is ALWAYS plucked tomorrow to the end of its round: a round is finished in the fewest days possible;
 //  2. a part whose latest plucking round was started 7 days ago or more (counted at tomorrow) starts a new round tomorrow (the whole part);
 //  3. foliar: a part plucked and not yet sprayed this month gets its month's foliar round (one round a month is the default); and
-//  3b. a foliar round PARTLY done (whatever the round number) is always completed: the rest of the part is planned, plucked recently or not, but never past what that side (drone / manual) covered in the field's latest plucking round (less what was sprayed since that round began);
+//  3b. a foliar round PARTLY done (whatever the round number) is completed first, but only while the field's last plucking is within 2 days (a stale part waits for the next plucking): the rest of the part is planned, never past what that side (drone / manual) covered in the field's latest plucking round (less what was sprayed since that round began);
 //  4./5. only the area plucked within the last 2 days is sprayed (never unplucked land, never a part last plucked longer ago); a part with a round already sprayed this month is left to the SD.
 // The drone spraying is cut to the day limit (the part plucked longest ago goes first). Fields with no plucking record at all are left to the SD.
 // =====================================================================================================================================================================================
@@ -8955,10 +8955,13 @@ function api_tomorrowAuto(token) {
           }, 0),
           need = Math.min(part.ha, cover) - since;
         if (need <= TP_TOL) return;
-        // a foliar round PARTLY done (whatever the round) must be completed: the rest of the part, plucked or not
+        // a foliar round PARTLY done (whatever the round) is completed first, but only while the field's last plucking is fresh; a stale one waits for the next plucking
         const open = fo.room_ha > TP_TOL && fo.room_ha < part.ha - TP_TOL;
         let ha;
-        if (open) ha = Math.min(fo.room_ha, part.ha, need);
+        if (open) {
+          if (idle > TP_AUTO.fresh_days) return;
+          ha = Math.min(fo.room_ha, part.ha, need);
+        }
         else {
           if (fo.rounds !== 0 || idle > TP_AUTO.fresh_days || rc.pluck_ha <= TP_TOL) return;
           ha = Math.min(fo.room_ha, part.ha, need, Math.max(0, rc.pluck_ha - rc.spray[pn]));
