@@ -7316,6 +7316,50 @@ nav.tabs button.soon.on{opacity:1}
 .soon-page svg.ico{width:40px;height:40px;opacity:.55}
 .soon-page b{color:var(--ink);font-size:1.15rem}
 .soon-page p{margin:0;max-width:34ch;font-size:.9rem}
+
+/* ---- Plucking entries: small tiles, one division after the other (number, extent, colour = drone / manual / mixed) ---- */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.tiles.compact{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.tiles.compact .ftile{min-height:0;padding:9px 6px 7px;gap:1px;align-items:center;text-align:center;border:1.5px solid transparent;border-radius:var(--r-lg,10px);overflow:hidden;box-shadow:none}
+.tiles.compact .ftile.drone{background:color-mix(in srgb,var(--drone-solid) 15%,var(--surface));color:var(--drone-solid)}
+.tiles.compact .ftile.manual{background:color-mix(in srgb,var(--manual-solid) 15%,var(--surface));color:var(--manual-solid)}
+.tiles.compact .ftile.mixed{background:linear-gradient(100deg,color-mix(in srgb,var(--drone-solid) 15%,var(--surface)) 50%,color-mix(in srgb,var(--manual-solid) 15%,var(--surface)) 50%);color:var(--ink)}
+.tiles.compact .ftile:hover{filter:brightness(.97)}
+.tiles.compact .ftile:active{transform:scale(.96)}
+.tiles.compact .ftile .t-code{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.15;padding:0}
+.tiles.compact .ftile .t-ha{font-size:11.5px;font-weight:600;opacity:.85;line-height:1.2}
+.tiles.compact .ftile .t-bar{position:absolute;left:0;right:0;bottom:0;height:4px;margin:0;border-radius:0;background:rgba(0,0,0,.08)}
+.tiles.compact .ftile .t-bar i{border-radius:0;opacity:.7}
+.tiles.compact .ftile .t-mark{top:4px;right:4px;width:17px;height:17px}
+.tiles.compact .ftile .t-mark svg.ico{width:10px;height:10px;stroke-width:3.4}
+/* a field with a drone part and a manual part: two small bars at the foot, each fills when that part has been plucked */
+.tiles.compact .ftile.split{grid-column:auto;border:1.5px solid transparent;padding-bottom:7px}
+.tiles.compact .ftile.split,.tiles.compact .ftile.split:hover,.tiles.compact .ftile.split.on,.tiles.compact .ftile.split.on:hover,.tiles.compact .ftile.split.done,.tiles.compact .ftile.split.done:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--drone-solid) 15%,var(--surface)) 50%,color-mix(in srgb,var(--manual-solid) 15%,var(--surface)) 50%);color:var(--ink)}
+.tiles.compact .halves{position:absolute;left:0;right:0;bottom:0;margin:0;height:5px;display:grid;grid-template-columns:1fr 1fr}
+.tiles.compact .half{padding:0;border-top:0;background:transparent;min-width:0}
+.tiles.compact .half.drone{background:color-mix(in srgb,var(--drone-solid) 28%,transparent)}
+.tiles.compact .half.manual{background:color-mix(in srgb,var(--manual-solid) 28%,transparent)}
+.tiles.compact .half.has.drone{background:var(--drone-solid)}
+.tiles.compact .half.has.manual{background:var(--manual-solid)}
+/* typed on this phone, not submitted yet: the tile fills with its colour */
+.tiles.compact .ftile.on.drone{background:var(--drone-solid);color:#fff}
+.tiles.compact .ftile.on.manual{background:var(--manual-solid);color:#fff}
+.tiles.compact .ftile.on.mixed{background:linear-gradient(100deg,var(--drone-solid) 50%,var(--manual-solid) 50%);color:#fff}
+.tiles.compact .ftile.split.on,.tiles.compact .ftile.split.on:hover{background:linear-gradient(100deg,var(--drone-solid) 50%,var(--manual-solid) 50%);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.tiles.compact .ftile.on{box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.tiles.compact .ftile.on .t-mark{display:grid}
+.tiles.compact .ftile.on .half{background:rgba(255,255,255,.35)}
+.tiles.compact .ftile.on .half.has{background:#fff}
+/* recorded today: keeps its colour, a green tick and a green edge */
+.tiles.compact .ftile.done{border-color:var(--good)}
+.tiles.compact .ftile.done .t-mark{display:grid;background:var(--good);color:#fff}
+.tiles.compact .ftile.drone.done{background:color-mix(in srgb,var(--drone-solid) 15%,var(--surface));color:var(--drone-solid)}
+.tiles.compact .ftile.manual.done{background:color-mix(in srgb,var(--manual-solid) 15%,var(--surface));color:var(--manual-solid)}
+.tiles.compact .ftile.editing{border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.tiles.compact .ftile.ro:not(.done){opacity:.8}
+.divhead.fdiv{margin:16px 0 8px}
+@media (max-width:860px){.tiles.compact{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.tiles.compact .ftile{padding:8px 4px 6px}.tiles.compact .ftile .t-code{font-size:16px}}
+.legend .dot.mixed{background:linear-gradient(100deg,var(--drone-solid) 50%,var(--manual-solid) 50%)}
 </style>
 
 </head>
@@ -11513,8 +11557,15 @@ function entryScreen(root, cfg) {
         return isReady(f) || recs[f.field_id];
       }).length;
       if (g.key)
-        tilesBox.appendChild(h('div', { class: 'divhead fdiv' }, h('span', null, g.key), h('span', null, done + ' of ' + all.length + ' entered')));
-      const grid = h('div', { class: 'tiles' });
+        tilesBox.appendChild(
+          h(
+            'div',
+            { class: 'divhead fdiv' },
+            h('span', null, g.key),
+            h('span', null, done + ' of ' + all.length + ' entered  |  ' + r2(all.reduce(function (n, f) { return n + (f.area_ha || 0); }, 0)) + ' ha')
+          )
+        );
+      const grid = h('div', { class: 'tiles compact' });
       g.items.forEach(function (f) {
         grid.appendChild(tile(f));
       });
@@ -11553,6 +11604,7 @@ function entryScreen(root, cfg) {
           (kind === 'done' ? ' done' : kind === 'idle' ? '' : ' on') +
           (ro && kind === 'idle' ? ' ro' : ''),
         'aria-label': f.code + ' ' + kind,
+        title: f.code + (f.name ? ' ' + f.name : '') + ': ' + f.method + ', ' + r2(f.area_ha) + ' ha. ' + state,
         onclick: function () {
           if (ro) {
             if (rec) openRecorded(f, rec, t, true);
@@ -11564,14 +11616,16 @@ function entryScreen(root, cfg) {
       },
       h('span', { class: 't-mark' }, icon(kind === 'queued' ? 'upload' : 'check')),
       h('span', { class: 't-code' }, f.code),
-      f.name ? h('span', { class: 't-name' }, f.name) : null,
-      h('span', { class: 't-meta' }, h('span', { class: 'dot ' + f.method.toLowerCase() }), f.method + '  |  ' + r2(f.area_ha) + ' ha'),
+      h('span', { class: 't-ha' }, r2(f.area_ha) + ' ha'),
+      // the details stay in the page for screen readers and the tooltip, the tile itself is only the number, the extent and the colour
+      f.name ? h('span', { class: 't-name sr' }, f.name) : null,
+      h('span', { class: 't-meta sr' }, f.method + '  |  ' + r2(f.area_ha) + ' ha'),
       halves ? halves : pct !== null ? h('span', { class: 't-bar' }, h('i', { style: 'width:' + pct + '%' })) : null,
-      halves ? null : h('span', { class: 't-state' }, state),
+      halves ? null : h('span', { class: 't-state sr' }, state),
       kind === 'draft'
-        ? h('span', { class: 't-tag' }, 'Not submitted yet')
+        ? h('span', { class: 't-tag sr' }, 'Not submitted yet')
         : kind === 'queued'
-          ? h('span', { class: 't-tag' }, 'Waiting to upload')
+          ? h('span', { class: 't-tag sr' }, 'Waiting to upload')
           : null
     );
     return t;
@@ -13300,9 +13354,9 @@ VIEWS['pluck.entry'] = function (root) {
           return h(
             'div',
             { class: 'half ' + part.toLowerCase() + (e ? ' has' : ''), 'data-part': part },
-            h('span', { class: 'h-t' }, part),
-            h('span', { class: 'h-ha' }, r2(pp.ha) + ' ha'),
-            h('span', { class: 'h-s' }, e ? r2(e.area_ha) + ' ha' + (e.kg > 0 ? '  |  ' + r2(e.kg) + ' kg plot' : '') : partIdle(pp))
+            h('span', { class: 'h-t sr' }, part),
+            h('span', { class: 'h-ha sr' }, r2(pp.ha) + ' ha'),
+            h('span', { class: 'h-s sr' }, e ? r2(e.area_ha) + ' ha' + (e.kg > 0 ? '  |  ' + r2(e.kg) + ' kg plot' : '') : partIdle(pp))
           );
         })
       );
