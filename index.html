@@ -7472,6 +7472,8 @@ nav.tabs button.soon.on{opacity:1}
 .opc.s-u .opc-r{opacity:.8}
 .opt-unp{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px dashed var(--line)}
 .opt-unp-t{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink-2)}
+.opm-pl-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg)}
+.opm-pl-row{display:flex;flex-wrap:wrap;gap:6px 16px}.opm-pl-row span{display:inline-flex;align-items:center;gap:6px}.opm-pl-row svg{width:16px;height:16px}
 .opt-pp{display:flex;flex-direction:column;gap:6px}
 .opt-ph{display:flex;align-items:baseline;gap:8px}.opt-ph b{font-size:1.6rem}.opt-ph i{margin-left:auto;font-style:normal;font-weight:700}
 .opt-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
@@ -7675,6 +7677,7 @@ const TASK_ICON = {
   'foliar.calendar': 'calendar',
   'foliar.schedule': 'calendar',
   'foliar.tomorrow': 'wind',
+  'monitor.status': 'basket',
   'foliar.release': 'handover',
   'pluck.entry': 'basket',
   'plan.view': 'calendar',
@@ -7698,6 +7701,7 @@ const TASK_GROUP = {
   'foliar.calendar': 'Data entry',
   'foliar.schedule': 'Data entry',
   'foliar.tomorrow': 'Data entry',
+  'monitor.status': 'Data entry',
   'foliar.release': 'Data entry',
   'pluck.entry': 'Data entry',
   'plan.view': 'Data entry',
@@ -8525,10 +8529,10 @@ function renderShell() {
     if (labels['monitor.day']) labels['monitor.day'] = 'Today dashboard';
     if (labels['monitor.daily']) labels['monitor.daily'] = 'Experiment dashboard';
   }
-  if (labels['foliar.tomorrow'] && VIEWS['op.plucking']) { // the people who plan (SD, Admin) get the two monitoring screens; they are the planning screens' other door
+  if ((labels['foliar.tomorrow'] || labels['monitor.status']) && VIEWS['op.plucking']) { // the people who plan (SD, Admin) get the monitoring screens (they are the planning screens' other door); the Field Officer the two grids to look at
     labels['op.plucking'] = 'Plucking monitoring';
     labels['op.foliar'] = 'Foliar monitoring';
-    labels['op.today'] = 'Plan vs done';
+    if (labels['foliar.tomorrow']) labels['op.today'] = 'Plan vs done';
   }
   const shown = function (id) {
     if (!showMenu) return false;
@@ -20156,6 +20160,8 @@ function pilotHome(root) {
         { id: 'foliar.manual', ic: 'droplet', title: 'Manual spray entry', sub: "Enter your division's manual spraying", show: has('foliar.manual'), key: 'entry' },
         { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: false, key: 'plan' }, // (no Foliar calendar for the Field Officer: Tomorrow's plan and Today's plan show the work)
         { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: "What the SD planned for your division", show: has('plan.view'), key: 'tplan' },
+        { id: 'op.plucking', ic: 'basket', title: 'Plucking monitoring', sub: 'Your fields, green yellow red', show: has('monitor.status'), key: 'mon-pluck' },
+        { id: 'op.foliar', ic: 'droplet', title: 'Foliar monitoring', sub: 'Your fields, green yellow red', show: has('monitor.status'), key: 'mon-foliar' },
         { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
         { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: false, key: 'fields' }
       ]
@@ -23651,6 +23657,7 @@ function opMonitorView(kind) {
     }
     function openField(f) {
       const p = plan[f.field_id];
+      if (!data.can_plan) return openView(f, p);
       const chip = function (title, m, why) {
         return h('div', { class: 'opm-pop-i' }, h('i', { class: 'opm-dot s-' + m }), h('span', null, h('b', null, title + ': ' + OPM_WORD[m]), h('small', null, why)));
       };
@@ -23675,6 +23682,21 @@ function opMonitorView(kind) {
         }
       });
     }
+    /** The Field Officer's window: the same status banner, to look at (no planning). */
+    function openView(f, p) {
+      const chip = function (title, m, why) {
+        return h('div', { class: 'opm-pop-i' }, h('i', { class: 'opm-dot s-' + m }), h('span', null, h('b', null, title + ': ' + OPM_WORD[m]), h('small', null, why)));
+      };
+      const body = h('div', { class: 'stack', 'data-role': 'opm-view' }, h('div', { class: 'opm-pop', 'data-role': 'opm-pop' }, chip('Plucking', f.mon.pluck.s, opmWhyPluck(f.mon.pluck)), chip('Foliar', f.mon.foliar.s, opmWhyFoliar(f.mon.foliar))));
+      if (p && p.drone + p.man + p.pl > 0) {
+        const bits = [];
+        if (p.pl > 0) bits.push(h('span', null, icon('leaf'), 'Plucking ' + numf(p.pl, 2) + ' ha'));
+        if (p.drone > 0) bits.push(h('span', null, icon('drone'), 'Drone foliar ' + numf(p.drone, 2) + ' ha'));
+        if (p.man > 0) bits.push(h('span', null, icon('hand'), 'Manual foliar ' + numf(p.man, 2) + ' ha'));
+        body.appendChild(h('div', { class: 'opm-pl-box' }, h('small', { class: 'opt-k' }, 'Planned for tomorrow'), h('div', { class: 'opm-pl-row' }, bits)));
+      }
+      modal(f.label, body, [{ label: 'Close', onclick: function (m) { m.close(); } }]);
+    }
     function load() {
       return api('api_opMonitor').then(
         function (d) {
@@ -23695,9 +23717,9 @@ function opMonitorView(kind) {
       pageHead(
         isP ? 'Plucking monitoring' : 'Foliar monitoring',
         isP
-          ? 'Green: on track. Yellow: warning. Red: out of hand (a round started 7 or more days ago, or a started round left a whole day without plucking). Tap a field to plan it for tomorrow.'
-          : 'Green: the last finished round started 30 days ago or less. Yellow: a round is started and not finished. Red: the last finished round started more than 30 days ago. Grey: no round yet. Tap a field to plan it for tomorrow.',
-        h('button', { type: 'button', class: 'btn small', 'data-role': 'opm-tomorrow', onclick: function () { S.go('foliar.tomorrow'); } }, icon('calendar'), "Tomorrow's plan")
+          ? 'Green: on track. Yellow: warning. Red: out of hand (a round started 7 or more days ago, or a started round left a whole day without plucking). Tap a field for why' + (hasTask('foliar.tomorrow') ? ', or to plan it for tomorrow.' : '.')
+          : 'Green: the last finished round started 30 days ago or less. Yellow: a round is started and not finished. Red: the last finished round started more than 30 days ago. Grey: no round yet. Tap a field for why' + (hasTask('foliar.tomorrow') ? ', or to plan it for tomorrow.' : '.'),
+        h('button', { type: 'button', class: 'btn small', 'data-role': 'opm-tomorrow', onclick: function () { S.go(hasTask('foliar.tomorrow') ? 'foliar.tomorrow' : 'plan.view'); } }, icon('calendar'), "Tomorrow's plan")
       )
     );
     root.appendChild(box);

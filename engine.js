@@ -393,6 +393,8 @@ function ctxOfUser_(uid, token) {
   if (!role.is_admin && tasks.indexOf('monitor.daily') >= 0 && tasks.indexOf('monitor.day') < 0) tasks.push('monitor.day'); // the Daily results screen goes with the Dashboard
   if (!role.is_admin && tasks.indexOf('plan.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
     tasks.push('plan.view'); // and see tomorrow's plan
+  if (!role.is_admin && tasks.indexOf('monitor.status') < 0 && tasks.indexOf('foliar.manual') >= 0 && tasks.indexOf('division.home') >= 0)
+    tasks.push('monitor.status'); // the Field Officer (manual spraying + division home) may look at the monitoring grids of the own division
   return { user: user, role: role, tasks: tasks, isAdmin: !!role.is_admin, token: token };
 }
 
@@ -850,6 +852,13 @@ const TASKS = [
     label: "Tomorrow's plan",
     auto: true,
     desc: "The plan the SD saved for tomorrow, for the fields and divisions of the role (plucking for AFOs, foliar and plucking for Field Officers, the drone foliar blocks for pilots). Given automatically to every role that can enter foliar spray or plucking."
+  },
+  {
+    id: 'monitor.status',
+    group: 'Data entry',
+    label: 'Plucking and foliar monitoring (view)',
+    auto: true,
+    desc: "The Plucking monitoring and Foliar monitoring grids, to LOOK at: the fields of the role (green on track, yellow warning, red out of hand) and, on tapping a field, why. No planning from them. Given automatically to every role that enters the manual spraying of a division (the Field Officer)."
   },
   {
     id: 'monitor.daily',
@@ -8679,7 +8688,12 @@ function tpSetHand_(tomorrow, ids, by, now) {
 /** The planning table for the SD: divisions (the SD's own first) with their fields and the figures of tpTable_, and the plan saved so far. */
 function api_tomorrowTable(token) {
   return wrap_(function () {
-    const c = authz_(token, ['foliar.tomorrow']);
+    return tpTableData_(authz_(token, ['foliar.tomorrow']), false);
+  });
+}
+/** The table of api_tomorrowTable for the context c; limited = only the fields of the account (the read-only monitors of the Field Officer). */
+function tpTableData_(c, limited) {
+  {
     settleSafe_();
     const today = todayStr_(),
       params = getParams_(today);
@@ -8687,6 +8701,12 @@ function api_tomorrowTable(token) {
     ensureMonth_(t.month, today);
     const hand = tpHand_(t.tomorrow);
     const own = userDivisions_(c.user) || [];
+    const idx = limited ? fieldIndex_() : null,
+      mine = {};
+    if (limited) t.fields = t.fields.filter(function (f) {
+      const raw = idx[f.field_id];
+      return raw && (mine[f.field_id] = inScope_(c, raw));
+    });
     const divs = {},
       order = [];
     t.fields.forEach(function (f) {
@@ -8705,13 +8725,18 @@ function api_tomorrowTable(token) {
       tomorrow: t.tomorrow,
       month: t.month,
       limits: { block_max: Number(params.foliar_block_max_ha) || 5, day_max: Number(params.foliar_day_max_ha) || 9 },
+      can_plan: !limited,
       divisions: order,
-      plan: tpSavedPlan_(t.tomorrow).map(function (r) {
-        r.hand = !!hand[r.field_id]; // planned by a person (Operation monitoring popup or Save field): the system plan leaves it alone
-        return r;
-      })
+      plan: tpSavedPlan_(t.tomorrow)
+        .filter(function (r) {
+          return !limited || mine[r.field_id];
+        })
+        .map(function (r) {
+          r.hand = !!hand[r.field_id]; // planned by a person (Operation monitoring popup or Save field): the system plan leaves it alone
+          return r;
+        })
     };
-  });
+  }
 }
 /** One field planned by hand (the Operation monitoring popup): the field is put into tomorrow's SAVED plan at once, marked as hand-planned; nothing else in the plan changes. Zero ha = take the field out. */
 function api_saveTomorrowField(token, p) {
@@ -8750,7 +8775,10 @@ function api_clearTomorrowPlan(token) {
 }
 /** Operation monitoring (Plucking / Foliar): the same figures as the planning table, each field with its colours (mon). */
 function api_opMonitor(token) {
-  return api_tomorrowTable(token);
+  return wrap_(function () {
+    const c = authz_(token, ['foliar.tomorrow', 'monitor.status']);
+    return tpTableData_(c, !hasTask_(c, 'foliar.tomorrow')); // the planners (SD, Admin) get the whole estate and may plan from it; the Field Officer the fields of the own divisions, to look at (can_plan = false)
+  });
 }
 
 /** Tomorrow's saved plan for the people who carry it out, only their own part: AFOs their plucking, Field Officers the foliar spraying and the plucking of their divisions, pilots the drone blocks. */
