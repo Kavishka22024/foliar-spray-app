@@ -7133,7 +7133,7 @@ body.pilot-mode .tpt-stick{top:58px}
 .tpf-card.drone .tpf-t{color:var(--drone)}
 .tpf-card.manual .tpf-t{color:var(--manual)}
 .tpf-na{color:var(--muted);font-size:.85rem}
-.tpf-tot{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);overflow:hidden}
+.tpf-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);overflow:hidden}
 .tpf-tot-i{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:3px solid var(--line-strong)}
 .tpf-tot-i+.tpf-tot-i{border-left:1px solid var(--line)}
 .tpf-tot-i svg{width:20px;height:20px;flex:none;color:var(--muted)}
@@ -7142,6 +7142,11 @@ body.pilot-mode .tpt-stick{top:58px}
 .tpf-tot-i b{font-size:1.5rem;font-variant-numeric:tabular-nums}
 .tpf-tot-i.pluck{border-top-color:var(--kc-pluck)}
 .tpf-tot-i.foliar{border-top-color:var(--kc-foliar)}
+.tpf-tot-i.drone{border-top-color:var(--drone-solid)}
+.tpf-tot-i.manual{border-top-color:var(--manual-solid)}
+.tpf-tot-i.drone svg{color:var(--drone)}
+.tpf-tot-i.manual svg{color:var(--manual)}
+@media (max-width:520px){.tpf-tot-i b{font-size:1.2rem}.tpf-tot-i{padding:8px 8px;gap:6px}}
 .tpf-tot-i.pluck svg{color:var(--kc-pluck)}
 .tpf-tot-i.foliar svg{color:var(--kc-foliar)}
 .tpf-card.drone .tpf-card.manual .tps{display:grid;gap:6px}
@@ -7478,18 +7483,22 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 .tpc.pluck.field{border-left:0}
 .tpf-card.pluck{grid-column:1/-1;border-top:3px solid var(--kc-pluck)}
 .tpf-card.pluck .tpf-t{color:var(--kc-pluck)}
-.tpf-sides{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tpf-side{display:grid;gap:5px;padding:8px 10px;border-radius:var(--r-sm,6px);border:1px solid var(--line);background:var(--surface-2,var(--surface))}
-.tpf-side.none{opacity:.5;border-style:dashed}
-.tpf-side-h{display:flex;align-items:center;gap:6px;font-size:12px}
-.tpf-side-h .tpf-side-p{margin-left:auto}
-.tpf-side.drone .tpf-side-h{color:var(--drone)}
-.tpf-side.manual .tpf-side-h{color:var(--manual)}
-.tpf-side-bar{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.tpf-side-bar i{display:block;height:100%;border-radius:4px}
-.tpf-side.drone .tpf-side-bar i{background:var(--drone-solid)}
-.tpf-side.manual .tpf-side-bar i{background:var(--manual-solid)}
-.tpf-side small{color:var(--muted,#667)}
+.tpf-round{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-md);border:1px solid var(--line-strong);border-left:4px solid var(--kc-pluck);background:var(--surface-2)}
+.tpf-rchip{min-width:46px;height:46px;display:grid;place-items:center;border-radius:var(--r-md);font-size:1.25rem;color:var(--ink);border:1px solid var(--line-strong)}
+.tpf-rtxt{display:grid;gap:1px;min-width:0}
+.tpf-rtxt b{font-size:1rem}
+.tpf-rtxt small{color:var(--muted)}
+.tpf-rnum{margin-left:auto;display:grid;justify-items:end;gap:1px}
+.tpf-rnum b{font-size:1.4rem}
+.tpf-rnum small{color:var(--muted);font-size:.72rem}
+.tpf-round.complete{border-left-color:var(--good)}
+.tpf-psides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tpf-psides>.tps:only-child{grid-column:1/-1}
+@media (max-width:640px){.tpf-psides{grid-template-columns:1fr}}
+.tpf-psides .tps.drone .tps-t{color:var(--drone)}
+.tpf-psides .tps.manual .tps-t{color:var(--manual)}
+.tpf-psides .tps{display:grid;gap:6px;padding:8px 10px;border:1px solid var(--line);border-top:3px solid var(--drone-solid);border-radius:var(--r-sm);background:var(--surface)}
+.tpf-psides .tps.manual{border-top-color:var(--manual-solid)}
 .tpf-clear{display:flex;justify-content:flex-end}
 .pv-tile.pluck b,.pv-c.pluck{color:var(--kc-pluck)}
 </style>
@@ -20419,7 +20428,7 @@ VIEWS['division.home'] = function (root) {
 // ================================================================ TOMORROW'S PLAN (task foliar.tomorrow = the SD; task plan.view = everybody who carries the plan out)
 // THE SD's PAGE is a TABLE: every field of the estate, division by division. Columns: Field | Plucking | Foliar Drone | Foliar Manual (plucking is one thing for the whole field: nobody plucks 'the drone part'; only foliar is split by method). A plucking cell is a progress bar drawn in the
 // cell, the running % over the rounds (350% = the 4th round, half done), a colour per round and how long ago the latest round started; a foliar cell is the same with the % only. A tap on a row opens a window with
-// three cards (Plucking of the field, Foliar Drone, Foliar Manual): each bar can be dragged FORWARD (or the ha typed) up to the end of the round they are in. "Save field" puts the field in tomorrow's plan.
+// cards (Plucking of the field with one bar for its drone side and one for its manual side, Foliar Drone, Foliar Manual): each bar can be dragged FORWARD (or the ha typed) up to the end of the round they are in. "Save field" puts the field in tomorrow's plan.
 // The round bubble is the ONLY place that shows the finished plan: estate totals -> divisions -> fields, with Share (WhatsApp / picture) and Save plan (api_saveTomorrowPlan).
 // THE OTHER PAGE (plan.view) shows the SAVED plan, simply, to AFOs, Field Officers and pilots, only their own part (api_tomorrowView).
 // Server figures: api_tomorrowTable (pct = running %, rounds = rounds completed, room_ha = what is left of the round the bar is in, carry_pct = done before the month began = round 0).
@@ -20473,30 +20482,37 @@ function tpWhen(x) {
   if (x.days_since === null || x.days_since === undefined) return 'none yet';
   return x.days_since <= 0 ? 'today' : x.days_since + ' d ago';
 }
-/** The plucking progress of a field's two sides, side by side (the field window only; the table keeps one bar): what the drone part and the manual part covered in the field's latest plucking round, of their own area. */
-function tpSides(f) {
-  const by = (f.pluck && f.pluck.latest_by) || {},
-    box = h('div', { class: 'tpf-sides', 'data-role': 'pluck-sides' });
-  ['Drone', 'Manual'].forEach(function (pn) {
-    const part = f.parts[pn],
-      cls = pn.toLowerCase();
-    if (!part || !(part.ha > 0)) {
-      box.appendChild(h('div', { class: 'tpf-side none ' + cls, 'data-role': 'side-' + cls }, h('b', null, pn), h('small', null, 'no ' + cls + ' part')));
-      return;
-    }
-    const done = Math.min(part.ha, Number(by[pn]) || 0),
-      pct = Math.round((done / part.ha) * 100);
-    box.appendChild(
-      h(
-        'div',
-        { class: 'tpf-side ' + cls, 'data-role': 'side-' + cls, 'data-pct': String(pct) },
-        h('span', { class: 'tpf-side-h' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, pn), h('b', { class: 'num tpf-side-p' }, pct + '%')),
-        h('span', { class: 'tpf-side-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })),
-        h('small', { class: 'num' }, numf(done, 2) + ' of ' + numf(part.ha, 2) + ' ha')
-      )
-    );
-  });
-  return box;
+/** The plucking of ONE SIDE of a field (its drone part or its manual part) as the object tpSlider wants: what that side covered in the field's latest round (latest_by), of its own area, and what is left of it.
+ *  Plucking is still ONE figure for the whole field (the plan stores one number); the two sides only decide how it is drawn and set: the drone side is filled first, then the manual side. */
+function tpSideX(f, pn) {
+  const pf = f.pluck,
+    part = f.parts[pn];
+  if (!pf || !part || !(part.ha > 0)) return null;
+  const exact = pf.room_ha >= f.area_ha - TPX.EPS, // the field's round is complete: tomorrow's plucking starts a new round, from 0 on both sides
+    by = Number((pf.latest_by || {})[pn]) || 0,
+    done = exact ? 0 : Math.min(part.ha, by);
+  return { ha: part.ha, pluck: { pct: 100 * pf.rounds + (done / part.ha) * 100, rounds: pf.rounds, carry_pct: pf.carry_pct || 0, room_ha: tpR3(Math.max(0, part.ha - done)), days_since: pf.days_since } };
+}
+/** The round the field is plucking now, written big at the top of the Plucking card: its number in the round's colour, in progress or complete, when it started and how much of the field it covers. */
+function tpRoundBanner(f) {
+  const x = f.pluck,
+    ext = f.area_ha,
+    b = tpBase(x, ext),
+    v = tpView('pluck', x, ext, 0),
+    done = tpR3(ext - x.room_ha),
+    complete = b.exact && b.band > 0;
+  return h(
+    'div',
+    { class: 'tpf-round' + (complete ? ' complete' : ''), 'data-role': 'pluck-round', 'data-round': String(v.round) },
+    h('b', { class: 'tpf-rchip ' + tpKl('pluck', v.round) }, 'R' + v.round),
+    h(
+      'span',
+      { class: 'tpf-rtxt' },
+      h('b', null, complete ? 'Round ' + v.round + ' complete' : 'Round ' + v.round + ' in progress'),
+      h('small', null, 'started ' + tpWhen(x) + (complete ? ' - tomorrow\'s plucking starts a new round' : ''))
+    ),
+    complete ? null : h('span', { class: 'tpf-rnum num' }, h('b', null, tpPctText(x, ext)), h('small', null, numf(done, 2) + ' of ' + numf(ext, 2) + ' ha'))
+  );
 }
 /** The layers of a bar: the colour of the round before (full, in the background), the part of this round done, the part planned (hatched). */
 function tpLayers(kind, v) {
@@ -20582,16 +20598,17 @@ function tpSlider(kind, pn, part, start, onChange) {
     baseHa = tpR3(Math.max(0, ext - room)), // the ha of this round done already: the number box counts on from here (done + planned), not from 0
     round = tpRoundNo(kind, base.band, carry),
     prev = base.band > 0 ? tpRoundNo(kind, base.band - 1, carry) : null,
-    id = pn.toLowerCase() + '-' + kind;
+    id = pn.toLowerCase() + '-' + kind,
+    what = kind === 'pluck' ? (pn === 'Field' ? 'Plucking' : pn + ' plucking') : pn + ' foliar spray';
   let val = tpClamp(Number(start) || 0, 0, room);
   const layers = h('span', { class: 'tpc-bar', 'aria-hidden': 'true' }),
     fill = h('i', { class: 'tpc-fill ' + tpKl(kind, round), style: 'width:' + base.start + '%' }),
     pl = h('i', { class: 'tpc-plan ' + tpKl(kind, round) }),
     thumb = h('i', { class: 'tps-thumb', 'aria-hidden': 'true' }),
     to = h('b', { class: 'tps-to num', 'data-role': 'to-' + id }),
-    range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' bar', 'data-role': 'bar-' + id }),
-    inp = h('input', { type: 'number', min: String(baseHa), max: String(tpR3(baseHa + room)), step: '0.01', inputmode: 'decimal', 'aria-label': (kind === 'pluck' ? 'Plucking' : pn + ' foliar spray') + ' hectares of the round after tomorrow (done so far plus planned)', 'data-role': 'ha-' + id, 'data-base': String(baseHa) }),
-    note = h('small', { class: 'tps-note' }, 'done ' + numf(baseHa, 2) + ' ha, to the end of the round ' + numf(tpR3(baseHa + room), 2) + ' ha');
+    range = h('input', { type: 'range', min: '0', max: '100', step: '0.1', value: '0', 'aria-label': what + ' bar', 'data-role': 'bar-' + id }),
+    inp = h('input', { type: 'number', min: String(baseHa), max: String(tpR3(baseHa + room)), step: '0.01', inputmode: 'decimal', 'aria-label': what + ' hectares of the round after tomorrow (done so far plus planned)', 'data-role': 'ha-' + id, 'data-base': String(baseHa) }),
+    note = h('small', { class: 'tps-note' });
   if (prev !== null) layers.appendChild(h('i', { class: 'tpc-prev ' + tpKl(kind, prev) }));
   layers.appendChild(fill);
   layers.appendChild(pl);
@@ -20603,6 +20620,7 @@ function tpSlider(kind, pn, part, start, onChange) {
     thumb.style.left = Math.min(100, end) + '%';
     range.value = String(Math.min(100, end));
     to.textContent = val > 0 ? '→ ' + Math.round(x.pct + pf) + '%' : '';
+    note.textContent = 'done ' + numf(baseHa, 2) + ' ha' + (val > 0 ? ' · tomorrow +' + numf(val, 2) + ' ha' : '') + ' · the round ends at ' + numf(tpR3(baseHa + room), 2) + ' ha';
     note.classList.remove('warn');
   };
   const set = function (v) {
@@ -20636,9 +20654,9 @@ function tpSlider(kind, pn, part, start, onChange) {
     h(
       'div',
       { class: 'tps-h' },
-      h('span', { class: 'tps-t' }, kind === 'pluck' ? 'Plucking' : 'Foliar spray'),
+      h('span', { class: 'tps-t' }, kind === 'pluck' ? (pn === 'Field' ? 'Plucking' : pn + ' part') : 'Foliar spray'),
       h('small', { class: 'tps-r' }, (kind === 'pluck' ? 'R' : 'F') + round),
-      kind === 'pluck' ? h('small', { class: 'tps-d' }, 'latest round started: ' + tpWhen(x)) : null
+      kind === 'pluck' ? h('small', { class: 'tps-d' }, pn === 'Field' ? 'latest round started: ' + tpWhen(x) : numf(ext, 2) + ' ha') : null
     ),
     h('div', { class: 'tps-bar' }, layers, h('span', { class: 'tps-now num' }, tpPctText(x, ext)), to, thumb, range),
     h(
@@ -20851,38 +20869,77 @@ VIEWS['foliar.tomorrow'] = function (root) {
     );
   }
 
-  // ---- the window of a field: two cards
+  // ---- the window of a field: a total on top, then the Plucking card (the round it is in, one bar for each side to drag forward), Foliar drone, Foliar manual
   function openEditor(f) {
     const cur = plan[f.field_id] || { drone: 0, man: 0, pl: 0 };
-    const work = { pluck: cur.pl, Drone: cur.drone, Manual: cur.man };
+    const work = { pluck: cur.pl, Drone: cur.drone, Manual: cur.man, P: { Drone: 0, Manual: 0 } };
     const cards = h('div', { class: 'tpf-cards' });
     const sl = {};
-    // the TOTAL planned for this field tomorrow: plucking (one figure for the whole field) and foliar spraying (drone + manual)
+    // the TOTAL planned for this field tomorrow: plucking (one figure for the whole field), foliar drone and foliar manual
     const totP = h('b', { class: 'num', 'data-role': 'tot-pluck' }),
-      totF = h('b', { class: 'num', 'data-role': 'tot-foliar' });
+      totD = h('b', { class: 'num', 'data-role': 'tot-drone' }),
+      totM = h('b', { class: 'num', 'data-role': 'tot-manual' });
     const totals = function () {
       totP.textContent = numf(work.pluck, 2);
-      totF.textContent = numf(work.Drone + work.Manual, 2);
+      totD.textContent = numf(work.Drone, 2);
+      totM.textContent = numf(work.Manual, 2);
     };
     const totBox = h(
       'div',
       { class: 'tpf-tot', 'data-role': 'tpf-tot' },
       h('span', { class: 'tpf-tot-i pluck' }, icon('leaf'), h('span', null, h('small', null, 'Plucking tomorrow'), h('span', null, totP, ' ha'))),
-      h('span', { class: 'tpf-tot-i foliar' }, icon('droplet'), h('span', null, h('small', null, 'Foliar spray tomorrow'), h('span', null, totF, ' ha')))
+      h('span', { class: 'tpf-tot-i drone' }, icon('drone'), h('span', null, h('small', null, 'Foliar drone'), h('span', null, totD, ' ha'))),
+      h('span', { class: 'tpf-tot-i manual' }, icon('hand'), h('span', null, h('small', null, 'Foliar manual'), h('span', null, totM, ' ha')))
     );
-    // the plucking card: the whole field (drone and manual parts are not told apart for plucking)
+    // the plucking card: the round the field is in, and ONE BAR PER SIDE (drone part, manual part) to drag forward from where that side stands now. The plan keeps one figure for the field (the two sides added up);
+    // a figure that was saved is shown with the drone side filled first, then the manual side. The sides together cannot pass what is left of the field's round.
     if (f.pluck) {
-      sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
-        work.pluck = v;
-        totals();
+      const sides = ['Drone', 'Manual'].filter(function (pn) {
+        return tpSideX(f, pn);
       });
+      const fieldRoom = f.pluck.room_ha;
+      const clearP = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-pluck', onclick: function () { sides.forEach(function (pn) { sl['p' + pn].set(0); }); if (!sides.length) sl.pluck.set(0); } }, icon('x'), 'Clear');
+      const body = [];
+      if (sides.length) {
+        let left = cur.pl;
+        const start = {};
+        const kept = cur.ps && Math.abs((cur.ps.Drone || 0) + (cur.ps.Manual || 0) - cur.pl) < TPX.EPS * 4;
+        sides.forEach(function (pn) {
+          const room = tpSideX(f, pn).pluck.room_ha,
+            v = kept ? cur.ps[pn] || 0 : Math.min(left, room);
+          start[pn] = tpClamp(v, 0, room);
+          left -= start[pn];
+        });
+        work.P.Drone = start.Drone || 0;
+        work.P.Manual = start.Manual || 0;
+        work.pluck = tpR3(work.P.Drone + work.P.Manual);
+        sides.forEach(function (pn) {
+          const other = pn === 'Drone' ? 'Manual' : 'Drone';
+          sl['p' + pn] = tpSlider('pluck', pn, tpSideX(f, pn), start[pn], function (v) {
+            const allowed = Math.max(0, fieldRoom - (work.P[other] || 0));
+            if (v > allowed + TPX.EPS) return sl['p' + pn].set(allowed); // (the sides together stop at the end of the field's round; set() comes back here with the allowed figure)
+            work.P[pn] = v;
+            work.pluck = tpR3(work.P.Drone + work.P.Manual);
+            totals();
+          });
+          sl['p' + pn].el.setAttribute('data-role', 'side-' + pn.toLowerCase());
+          body.push(sl['p' + pn].el);
+        });
+      } else {
+        // (a field with no part at all: the old single bar for the whole field)
+        sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
+          work.pluck = v;
+          totals();
+        });
+        body.push(sl.pluck.el);
+      }
       cards.appendChild(
         h(
           'div',
           { class: 'tpf-card pluck', 'data-card': 'pluck' },
-          h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field'))),
-          tpSides(f),
-          sl.pluck.el
+          h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field')), clearP),
+          tpRoundBanner(f),
+          h('div', { class: 'tpf-psides', 'data-role': 'pluck-sides' }, body)
         )
       );
     }
@@ -20924,7 +20981,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         label: 'Save field',
         kind: 'primary',
         onclick: function (m) {
-          const e = { drone: tpR3(work.Drone), man: tpR3(work.Manual), pl: tpR3(work.pluck) };
+          const e = { drone: tpR3(work.Drone), man: tpR3(work.Manual), pl: tpR3(work.pluck), ps: { Drone: tpR3(work.P.Drone), Manual: tpR3(work.P.Manual) } };
           if (anyHa(e)) plan[f.field_id] = e;
           else delete plan[f.field_id];
           m.close();
