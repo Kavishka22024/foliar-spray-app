@@ -10553,6 +10553,147 @@ body .rl-block {
     padding: 0 14px;
   }
 }
+/* ================= EXPERIMENT DASHBOARD (kd-*) ================= */
+body .kd-tile,
+body .kd-sim {
+  border: 0;
+  border-radius: var(--r-xl, 22px);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+body .kd-tile.cost { --s: var(--k-manual); }
+body .kd-tile.labour { --s: var(--k-drone); }
+body .kd-tile.yield { --s: var(--k-pluck); }
+body .kd-tile {
+  box-shadow:
+    inset 0 -3px 0 color-mix(in srgb, var(--s, var(--accent)) 55%, transparent),
+    var(--shadow-md);
+}
+body .kd-seg,
+body .kd-tile .seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+body .kd-seg button,
+body .kd-tile .seg button {
+  border: 0;
+  border-radius: 99px;
+  min-height: 36px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 700;
+  font-size: var(--fs-small);
+}
+body .kd-seg button.on,
+body .kd-seg button[aria-pressed='true'],
+body .kd-tile .seg button.on,
+body .kd-tile .seg button[aria-pressed='true'] {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 6px 12px -6px var(--primary);
+}
+body .kd-tile h2,
+body .kd-tile h3,
+body .kd-sim h2 {
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+body .kd-nodata {
+  border-radius: 16px;
+  font-size: var(--fs-small);
+}
+body .kd .kd-key,
+body .kd th,
+body .kd .num.m-drone,
+body .kd .num.m-manual {
+  font-size: var(--fs-min);
+}
+@media (min-width: 600px) and (max-width: 1000px) {
+  body .kd-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  body .kd-tile.yield {
+    grid-column: 1 / -1;
+  }
+}
+body .kd,
+body .kd > *,
+body .kd-foot,
+body .kd-more {
+  min-width: 0;
+  max-width: 100%;
+}
+body .kd-tablewrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* ================= MANUAL SPRAY EVENTS (FO): planned chips and day totals ================= */
+body .mp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body .mp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  margin: 0;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 99px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--k-manual) 13%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-manual) 32%, transparent);
+}
+body .mp-chip b {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: var(--fs-body);
+}
+body .mp-chip span {
+  font-size: var(--fs-min);
+  font-weight: 700;
+  color: var(--ink-2);
+}
+body .rp-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+body .rps {
+  border: 0;
+  border-radius: 14px;
+  padding: 8px 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  min-width: 0;
+}
+body .rps.all {
+  box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-md);
+}
+body .rps b {
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+body .rps span,
+body .rps small {
+  font-size: var(--fs-min);
+}
+@media (max-width: 420px) {
+  body .rp-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* ================= TYPE SCALE (user rule: the same size for the same job on every screen and every device; letters are never squeezed to make things fit, the layout gives way instead) ================= */
 :root {
   --fs-hero: 26px;
