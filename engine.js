@@ -8872,31 +8872,44 @@ function api_opToday(token) {
       if (r.method === 'Drone') add('drone', r, r.start_time, r.end_time);
       else if (r.method === 'Manual') add('manual', r, r.start_time, r.end_time);
     });
+    const isPlanned = { drone: {}, manual: {}, pluck: {} };
+    const item = function (k, f, plannedHa, am, pm) {
+      const d = done[k][f.field_id] || 0;
+      return {
+        field_id: f.field_id,
+        code: f.code,
+        label: fieldLabel_(f),
+        division: f.division,
+        abbr: divAbbr_(f.division),
+        division_seq: f.division_seq,
+        seq: f.seq,
+        area_ha: f.area_ha,
+        planned: round_(plannedHa, 3),
+        done: round_(d, 3),
+        s: plannedHa < TP_TOL ? 'u' : monTodayStatus_(plannedHa, d, late), // 'u' = entered on a field that was NOT planned for this work
+        pct: plannedHa < TP_TOL ? 100 : Math.min(100, Math.round((d / plannedHa) * 100)),
+        am_ha: am || 0,
+        pm_ha: pm || 0,
+        entries: lines[k][f.field_id] || []
+      };
+    };
     tpSavedPlan_(today).forEach(function (r) {
       const f = idx[r.field_id];
       if (!f || !f.active) return;
       [['drone', r.drone_ha], ['manual', r.man_ha], ['pluck', r.pluck_ha]].forEach(function (x) {
         const k = x[0],
-          planned = Number(x[1]) || 0;
-        if (planned < TP_TOL) return;
-        const d = done[k][f.field_id] || 0;
-        seg[k].push({
-          field_id: f.field_id,
-          code: f.code,
-          label: fieldLabel_(f),
-          division: f.division,
-          abbr: divAbbr_(f.division),
-          division_seq: f.division_seq,
-          seq: f.seq,
-          area_ha: f.area_ha,
-          planned: round_(planned, 3),
-          done: round_(d, 3),
-          s: monTodayStatus_(planned, d, late),
-          pct: Math.min(100, Math.round((d / planned) * 100)),
-          am_ha: k === 'drone' ? r.am_ha : 0,
-          pm_ha: k === 'drone' ? r.pm_ha : 0,
-          entries: lines[k][f.field_id] || []
-        });
+          pha = Number(x[1]) || 0;
+        if (pha < TP_TOL) return;
+        isPlanned[k][f.field_id] = true;
+        seg[k].push(item(k, f, pha, k === 'drone' ? r.am_ha : 0, k === 'drone' ? r.pm_ha : 0));
+      });
+    });
+    // ENTRIES ON FIELDS NOT PLANNED FOR THAT WORK are shown too (status 'u'): the work was done, only not as planned
+    Object.keys(done).forEach(function (k) {
+      Object.keys(done[k]).forEach(function (fid) {
+        const f = idx[fid];
+        if (!f || !f.active || isPlanned[k][fid] || done[k][fid] < TP_TOL) return;
+        seg[k].push(item(k, f, 0, 0, 0));
       });
     });
     Object.keys(seg).forEach(function (k) {
