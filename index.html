@@ -7470,6 +7470,8 @@ nav.tabs button.soon.on{opacity:1}
 .opm-dot.s-u{background:transparent;border:2px dashed var(--muted);box-sizing:border-box}
 .opc.s-u{background:var(--surface);color:var(--ink);border:2px dashed var(--muted);box-shadow:none}
 .opc.s-u .opc-r{opacity:.8}
+.opt-unp{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px dashed var(--line)}
+.opt-unp-t{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink-2)}
 .opt-pp{display:flex;flex-direction:column;gap:6px}
 .opt-ph{display:flex;align-items:baseline;gap:8px}.opt-ph b{font-size:1.6rem}.opt-ph i{margin-left:auto;font-style:normal;font-weight:700}
 .opt-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
@@ -23776,14 +23778,26 @@ VIEWS['op.today'] = function (root) {
     const extra = list.filter(function (x) {
       return x.s === 'u';
     });
-    if (extra.length) byDiv['~u'] = { name: 'Not planned, entered', items: extra };
-    Object.keys(byDiv).forEach(function (a) {
-      const g = h('div', { class: 'opm-grid' });
-      byDiv[a].items.forEach(function (x) {
-        g.appendChild(sticker(sg, x));
+    const groups = function (map, into) {
+      Object.keys(map).forEach(function (a) {
+        const g = h('div', { class: 'opm-grid' });
+        map[a].items.forEach(function (x) {
+          g.appendChild(sticker(sg, x));
+        });
+        into.appendChild(h('div', { class: 'opt-div', 'data-division': a }, h('small', null, map[a].name), g));
       });
-      body.appendChild(h('div', { class: 'opt-div' }, h('small', null, byDiv[a].name), g));
-    });
+    };
+    groups(byDiv, body);
+    if (extra.length) {
+      // the entries on fields that were not planned: their own block, grouped by division like the planned ones (field numbers repeat across divisions)
+      const eDiv = {};
+      extra.forEach(function (x) {
+        (eDiv[x.abbr] = eDiv[x.abbr] || { name: x.division, items: [] }).items.push(x);
+      });
+      const blk = h('div', { class: 'opt-unp', 'data-role': 'opt-unplanned-' + sg.k }, h('b', { class: 'opt-unp-t' }, h('i', { class: 'opm-dot s-u' }), 'Not planned, entered'));
+      groups(eDiv, blk);
+      body.appendChild(blk);
+    }
     return h('section', { class: 'opm-div opt-seg', 'data-segment': sg.k }, head, opmBarOf(c, list.length - c.u), body);
   }
   function opmBarOf(c, total) {
