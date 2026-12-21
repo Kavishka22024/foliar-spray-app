@@ -7474,6 +7474,9 @@ nav.tabs button.soon.on{opacity:1}
 .opt-unp-t{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--ink-2)}
 .opm-pl-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg)}
 .opm-pl-row{display:flex;flex-wrap:wrap;gap:6px 16px}.opm-pl-row span{display:inline-flex;align-items:center;gap:6px}.opm-pl-row svg{width:16px;height:16px}
+.opt-date{display:inline-flex;align-items:center;gap:6px}
+.opt-dl{display:inline-flex;flex-direction:column;align-items:center;min-width:150px;font-weight:600;line-height:1.15}.opt-dl small{color:var(--primary);font-weight:700;font-size:.72rem}
+.opt-date .btn[disabled]{opacity:.35;cursor:default}
 .opt-pp{display:flex;flex-direction:column;gap:6px}
 .opt-ph{display:flex;align-items:baseline;gap:8px}.opt-ph b{font-size:1.6rem}.opt-ph i{margin-left:auto;font-style:normal;font-weight:700}
 .opt-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
@@ -23743,7 +23746,8 @@ VIEWS['op.today'] = function (root) {
   const box = h('div', { class: 'opm opt', 'data-role': 'opt', 'data-no-refresh': '' });
   let data = null,
     filter = null,
-    timer = null;
+    timer = null,
+    day = null; // the day shown (null = today)
   const all = function () {
     const out = [];
     OPT_SEGS.forEach(function (sg) {
@@ -23832,7 +23836,7 @@ VIEWS['op.today'] = function (root) {
   function draw() {
     clear(box);
     const list = all();
-    if (!list.length) return box.appendChild(emptyState('Nothing was planned for today, and nothing is entered.', 'calendar'));
+    if (!list.length) return box.appendChild(emptyState(data.past ? 'Nothing was planned that day, and nothing was entered.' : 'Nothing was planned for today, and nothing is entered.', 'calendar'));
     const c = countOf(list);
     const tiles = h('div', { class: 'opm-stats', role: 'group', 'aria-label': 'Filter by colour' });
     ['r', 'y', 'g', 'n', 'u'].forEach(function (s) {
@@ -23876,7 +23880,7 @@ VIEWS['op.today'] = function (root) {
             h('span', null, (e.from ? e.from + (e.to ? ' - ' + e.to : '') : e.at ? 'at ' + e.at : '') + (e.by ? '  ' + e.by : ''))
           );
         })
-      : [h('p', { class: 'opt-none' }, data.late ? 'Nothing entered, and it is past ' + data.limit + '.' : 'Nothing entered yet.')];
+      : [h('p', { class: 'opt-none' }, data.past ? 'Nothing was entered that day.' : data.late ? 'Nothing entered, and it is past ' + data.limit + '.' : 'Nothing entered yet.')];
     const body = h(
       'div',
       { class: 'stack', 'data-role': 'opt-pop' },
@@ -23890,9 +23894,10 @@ VIEWS['op.today'] = function (root) {
     modal(x.label, body, [{ label: 'Close', onclick: function (m) { m.close(); } }]);
   }
   function load() {
-    return api('api_opToday').then(
+    return api('api_opToday', day).then(
       function (d) {
         data = d;
+        day = d.date === d.today ? null : d.date;
         setHead();
         draw();
       },
@@ -23903,17 +23908,30 @@ VIEWS['op.today'] = function (root) {
     );
   }
   const clock = h('span', { class: 'opt-clock num' });
+  const picker = h('div', { class: 'opt-date', 'data-role': 'opt-date' });
+  function go(n) {
+    day = addDays(data.date, n);
+    if (day >= data.today) day = null;
+    load();
+  }
   function setHead() {
     clear(clock);
     clock.appendChild(icon('clock'));
-    clock.appendChild(document.createTextNode(data.time + (data.late ? '  past ' + data.limit : '  red after ' + data.limit)));
+    clock.appendChild(document.createTextNode(data.past ? 'Day closed' : data.time + (data.late ? '  past ' + data.limit : '  red after ' + data.limit)));
     clock.className = 'opt-clock num' + (data.late ? ' late' : '');
+    clear(picker);
+    const prevOk = data.date > data.min_date,
+      nextOk = data.date < data.today;
+    picker.appendChild(h('button', { type: 'button', class: 'btn iconbtn', 'data-role': 'opt-prev', 'aria-label': 'Previous day', disabled: prevOk ? null : 'disabled', onclick: function () { go(-1); } }, icon('left')));
+    picker.appendChild(h('span', { class: 'opt-dl num', 'data-role': 'opt-day' }, weekdayName(data.date) + ' ' + data.date, data.past ? null : h('small', null, 'Today')));
+    picker.appendChild(h('button', { type: 'button', class: 'btn iconbtn', 'data-role': 'opt-next', 'aria-label': 'Next day', disabled: nextOk ? null : 'disabled', onclick: function () { go(1); } }, icon('right')));
+    if (data.past) picker.appendChild(h('button', { type: 'button', class: 'btn small', 'data-role': 'opt-today', onclick: function () { day = null; load(); } }, 'Today'));
   }
   root.appendChild(
     pageHead(
       'Plan vs done',
       'Grey: nothing entered yet. Yellow: entered, less than planned. Green: the planned area is done. Red: nothing entered after 19:00. Tap a field to see the plan and what was entered.',
-      h('span', { class: 'row' }, clock, h('button', { type: 'button', class: 'btn small', 'data-role': 'opt-refresh', onclick: function () { load(); } }, icon('refresh'), 'Refresh'))
+      h('span', { class: 'row' }, picker, clock, h('button', { type: 'button', class: 'btn small', 'data-role': 'opt-refresh', onclick: function () { load(); } }, icon('refresh'), 'Refresh'))
     )
   );
   root.appendChild(box);
@@ -23921,7 +23939,7 @@ VIEWS['op.today'] = function (root) {
   load();
   timer = setInterval(function () {
     if (!box.isConnected) return clearInterval(timer);
-    if (!document.querySelector('.overlay')) load(); // (the page follows the day; a window that is open is left alone)
+    if (!day && !document.querySelector('.overlay')) load(); // (the page follows the day; a window that is open is left alone; a past day does not change)
   }, 60000);
 };
 </script>

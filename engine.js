@@ -8875,14 +8875,20 @@ function monTodayStatus_(planned, done, late) {
   return late ? 'r' : 'n';
 }
 
-/** What the SD sees for TODAY (task foliar.tomorrow: SD and Admin). Returns {date, time, late, limit, segments: {drone, manual, pluck: [items]}}; an item = one planned field of that work:
+/** What the SD sees for a DAY (default today; the last `sync_grace_days` days before it too: older days are settled and no longer show the plan; task foliar.tomorrow: SD and Admin). Returns {date, today, min_date, past, time, late, limit, segments: {drone, manual, pluck: [items]}}; an item = one planned field of that work:
  *  {field_id, code, label, division, abbr, area_ha, planned, done, s, pct, parts (drone: am_ha, pm_ha), entries: [{ha, by, at, from, to}]}. */
-function api_opToday(token) {
+function api_opToday(token, date) {
   return wrap_(function () {
     authz_(token, ['foliar.tomorrow']);
-    const today = todayStr_(),
+    const realToday = todayStr_(),
       hm = nowIso_().slice(11, 16),
-      late = Number(hm.slice(0, 2)) >= MON_TODAY.late_hour,
+      grace = Math.max(0, Number(getParams_(realToday).sync_grace_days) || 0),
+      minDate = addDays_(realToday, -grace); // older days are SETTLED (their drone plan is cut down to what was sprayed, TomorrowSettle.gs): they would only look green, so they are not offered
+    let today = isDate_(date) ? String(date) : realToday;
+    if (today > realToday) today = realToday;
+    if (today < minDate) today = minDate;
+    const past = today < realToday,
+      late = past || Number(hm.slice(0, 2)) >= MON_TODAY.late_hour, // (a day that is over: nothing entered is red)
       idx = fieldIndex_();
     const seg = { drone: [], manual: [], pluck: [] };
     const done = { drone: {}, manual: {}, pluck: {} },
@@ -8945,7 +8951,7 @@ function api_opToday(token) {
         return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
       });
     });
-    return { date: today, time: hm, late: late, limit: MON_TODAY.late_hour + ':00', segments: seg };
+    return { date: today, today: realToday, min_date: minDate, past: past, time: hm, late: late, limit: MON_TODAY.late_hour + ':00', segments: seg };
   });
 }
 
