@@ -5808,8 +5808,22 @@ function api_entryFields(token, type, date) {
           progress: p
         };
       });
-    return { fields: out, today: todayStr_(), editable_from: addDays_(todayStr_(), -getParams_(todayStr_()).sync_grace_days) };
+    return { fields: out, plan: type === 'pluck' ? pluckPlanOf_(c, date) : null, today: todayStr_(), editable_from: addDays_(todayStr_(), -getParams_(todayStr_()).sync_grace_days) };
   });
+}
+
+/** THE SD'S PLUCKING PLAN OF A DAY, as the plucking sheet needs it: `on` when the SD saved plucking for that day (then the sheet starts from the planned fields, an AFO can add others with the plus
+ *  button), and the planned ha per field. null for the Admin (the Admin sees every field). Nothing is ever refused here: plucking records are not limited by the plan. */
+function pluckPlanOf_(c, date) {
+  if (c.isAdmin) return null;
+  const out = { on: false, fields: {} };
+  dbAll_(SHEETS.PLUCK_PLAN).forEach(function (m) {
+    const ha = Number(m.ha) || 0;
+    if (m.status !== 'Active' || m.date !== date || ha <= 0) return;
+    out.on = true;
+    out.fields[m.field_id] = round_((out.fields[m.field_id] || 0) + ha, 2);
+  });
+  return out;
 }
 
 // ---------------------------------------------------------------- saving (new entry, or REPLACE the record for that field and day)
@@ -6914,6 +6928,11 @@ function sprayPlanGate_(c, date) {
   });
   return out;
 }
+/** Estate people (assistant field officers and field officers) may add fields the SD did not plan; pilots may not. */
+function isEstateRole_(c) {
+  const rt = c && c.role ? String(c.role.role_type || '') : '';
+  return rt === 'fo' || rt === 'afo';
+}
 /** Refuse an entry that goes outside the SD's saved plan for its day (see sprayPlanGate_). `others` = the day's other lines of this save (this event left out), `mine` = this event's lines. */
 function sprayPlanCheck_(c, date, method, byManual, mine, others, idx) {
   if (byManual || c.isAdmin) return;
@@ -6927,8 +6946,10 @@ function sprayPlanCheck_(c, date, method, byManual, mine, others, idx) {
   others.forEach(function (l) {
     if (l.date === date && l.method === method && !isByManual_(l)) used[l.field_id] = (used[l.field_id] || 0) + (Number(l.area_ha) || 0);
   });
+  const estate = isEstateRole_(c); // an assistant field officer or a field officer may add a field the SD did not plan (the plus button); a pilot may not
   mine.forEach(function (l) {
     const p = g.fields[l.field_id];
+    if (!p && estate) return; // (a field outside the plan has no planned ha to hold it to)
     if (!p) fail_(label(l.field_id) + ' is not in the SD plan for ' + date + '. Only the planned fields can be entered that day.', 'VALIDATION');
     const total = (used[l.field_id] || 0) + (Number(l.area_ha) || 0);
     if (total > p.ha + PLAN_TOL_)
@@ -8646,6 +8667,48 @@ function api_tomorrowView(token) {
   });
 }
 
+/** TODAY'S PLAN for the people who carry it out (the plan the SD saved yesterday, now for today), the account's OWN fields and OWN work only: whoever enters plucking (AFOs) sees the plucking,
+ *  whoever enters manual spraying (Field Officers) the manual spraying, whoever enters drone spraying (pilots) the drone blocks. The Admin sees everything. Their Home shows it, and the entry sheets
+ *  start from it. `planned` is false when the SD saved nothing for the day: then everybody may enter any of their fields. */
+function api_todayPlan(token, date) {
+  return wrap_(function () {
+    const c = authz_(token, ['pluck.entry', 'foliar.manual', 'foliar.drone']);
+    const today = isDate_(date) && String(date) <= todayStr_() ? String(date) : todayStr_(), // (the phone asks with its own day, so a saved answer is never taken for another day)
+      idx = fieldIndex_();
+    const has = function (t) {
+      return c.isAdmin || hasTask_(c, t);
+    };
+    const show = { pluck: has('pluck.entry'), manual: has('foliar.manual'), drone: has('foliar.drone') };
+    const rows = [];
+    tpSavedPlan_(today).forEach(function (r) {
+      const f = idx[r.field_id];
+      if (!f || !f.active || !inScope_(c, f)) return;
+      const o = {
+        field_id: f.field_id,
+        code: f.code,
+        label: fieldLabel_(f),
+        division: f.division,
+        abbr: divAbbr_(f.division),
+        division_seq: f.division_seq,
+        seq: f.seq,
+        method: f.method,
+        area_ha: f.area_ha,
+        pluck_ha: show.pluck ? r.pluck_ha : 0,
+        man_ha: show.manual ? r.man_ha : 0,
+        drone_ha: show.drone ? r.drone_ha : 0,
+        am_ha: show.drone ? r.am_ha : 0,
+        pm_ha: show.drone ? r.pm_ha : 0
+      };
+      if (o.pluck_ha + o.man_ha + o.drone_ha < TP_TOL) return;
+      rows.push(o);
+    });
+    rows.sort(function (a, b) {
+      return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
+    });
+    return { date: today, show: show, rows: rows, planned: rows.length > 0 };
+  });
+}
+
 // =====================================================================================================================================================================================
 // LET THE SYSTEM PLAN (the SD's button): the plan an SD would ideally make for tomorrow. The SD then changes or removes what the workers or the weather do not allow.
 // Each part (Drone / Manual) of each field on its own:
@@ -9863,15 +9926,14 @@ var __ENG_READS = [
   'api_getEstate',
   'api_listPlans',
   'api_foliarCalendar',
-  'api_historyFields',
-  'api_fieldHistory',
   'api_homeSummary',
   'api_listParams',
   'api_paramHistory',
   'api_entryFields',
   'api_dayRecords',
   'api_listRecords',
-  'api_sprayDay'
+  'api_sprayDay',
+  'api_todayPlan'
 ];
 var __ENG_WRITES = ['api_saveSprayEvent', 'api_deleteSprayEvent', 'api_savePluck', 'api_voidRecord', 'api_editRecord', 'api_moveFoliarStamp'];
 var __ENG = { uid: '', touched: null, adding: false };

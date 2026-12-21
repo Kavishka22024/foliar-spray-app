@@ -7388,6 +7388,41 @@ nav.tabs button.soon.on{opacity:1}
 /* not available today (already sprayed): dashed and quiet, as before */
 .pick.dis,.pick.dis:hover{background:var(--surface);color:var(--muted);filter:none}
 @media (max-width:860px){.picks{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.pick{padding:8px 4px 6px}.pick .pk-code{font-size:16px}}
+
+/* ---- Today's plan on the Home of pilots, field officers and assistant field officers ---- */
+.tplc{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-lg,10px);box-shadow:var(--shadow-sm);padding:14px 16px 12px;margin:0 0 18px;max-width:980px}
+.tplc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tplc-head b{font-size:1.05rem}
+.tplc-head .muted{margin-left:auto}
+.tplc-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--primary);color:#fff}
+.tplc-ic svg.ico{width:17px;height:17px}
+.tplc.empty{background:var(--tile);border-style:dashed;box-shadow:none}
+.tplc.empty .tplc-ic{background:var(--line-strong);color:var(--ink-2)}
+.tplc-none{display:grid;gap:2px;padding:4px 0 2px}
+.tplc-none b{font-size:1rem}
+.tplc-none span{color:var(--muted);font-size:.9rem}
+.tplc-sec{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.tplc-sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tplc-sic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:#fff;background:var(--primary)}
+.tplc-sic svg.ico{width:14px;height:14px}
+.tplc-sec.manual .tplc-sic{background:var(--manual-solid)}
+.tplc-sec.drone .tplc-sic{background:var(--drone-solid)}
+.tplc-div{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:8px 0 5px}
+.tplc-grid{display:flex;flex-wrap:wrap;gap:7px}
+.tplc-f{position:relative;display:grid;justify-items:center;gap:0;min-width:64px;padding:6px 10px 5px;border-radius:9px;line-height:1.15;border:1.5px solid transparent}
+.tplc-f b{font-size:1.05rem;letter-spacing:-.01em}
+.tplc-f span{font-size:.72rem;font-weight:600;opacity:.85}
+.tplc-f.drone{background:color-mix(in srgb,var(--drone-solid) 15%,var(--surface));color:var(--drone-solid)}
+.tplc-f.manual{background:color-mix(in srgb,var(--manual-solid) 15%,var(--surface));color:var(--manual-solid)}
+.tplc-f.mixed{background:linear-gradient(100deg,color-mix(in srgb,var(--drone-solid) 15%,var(--surface)) 50%,color-mix(in srgb,var(--manual-solid) 15%,var(--surface)) 50%);color:var(--ink)}
+.tplc-half{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:.6rem;font-weight:700;padding:1px 4px;border-radius:6px;background:var(--drone-solid);color:#fff}
+@media (max-width:860px){.tplc{padding:12px 12px 10px}.tplc-head .muted{margin-left:0;width:100%}}
+/* the plus button of the entry sheets: the fields the SD did not plan */
+.addfield-bar{display:flex;align-items:center;gap:10px;width:100%;margin:16px 0 8px;padding:12px 14px;border:1.5px dashed var(--line-strong);border-radius:var(--r-lg,10px);background:transparent;color:var(--ink-2);font:inherit;cursor:pointer;text-align:left}
+.addfield-bar:hover{background:var(--hover);border-color:var(--primary);color:var(--primary)}
+.addfield-bar svg.ico{width:18px;height:18px}
+.addfield-bar .muted{margin-left:auto}
+.tiles+.planned-head,.planned-head+.divhead.fdiv{margin-top:6px}
 </style>
 
 </head>
@@ -9629,6 +9664,7 @@ const Offline = {
     'api_fieldBreakdown',
     'api_dayView',
     'api_manualPlanToday',
+    'api_todayPlan',
     'api_releasedFor',
     'api_kpis',
     'api_listRecords',
@@ -9887,6 +9923,7 @@ const Offline = {
     if (has('params.manage')) list.push(['api_listParams', []]);
     if (has('audit.view')) list.push(['api_listAudit', [300]]);
     if (has('plan.view')) list.push(['api_tomorrowView', []]);
+    if (has('pluck.entry') || has('foliar.manual') || has('foliar.drone')) list.push(['api_todayPlan', [today]]);
     self._warming = true;
     const who = S.me.username;
     function next(i) {
@@ -10247,7 +10284,8 @@ const Phone = {
     'api_entryFields',
     'api_dayRecords',
     'api_listRecords',
-    'api_sprayDay'
+    'api_sprayDay',
+    'api_todayPlan'
   ], // (exactly what the phone's engine can answer: engine/core.js __ENG_READS. The day and field-breakdown windows are made by the server and kept as saved windows, see JsOffline.html)
   WRITES: ['api_moveFoliarStamp'],
   worker: null,
@@ -11218,6 +11256,8 @@ function entryScreen(root, cfg) {
   const filterBtns = {};
   let sel = {},
     fields = [],
+    plan = null, // the SD's plan of the day for this sheet ({on, fields}), null for the Admin
+    added = {}, // fields an estate person added with the plus button although the SD did not plan them (kept for the day)
     recs = {},
     filter = 'all',
     offlineInfo = '',
@@ -11349,9 +11389,11 @@ function entryScreen(root, cfg) {
       .then(function (res) {
         if (mine !== loadSeq) return; // the day was changed while this was loading
         fields = res[0].fields;
+        plan = res[0].plan || null;
+        added = addedLoad(date);
         recs = indexRecs(res[1]);
         offlineInfo = '';
-        Cache.set('fields:' + type, { fields: fields, saved: new Date().toISOString() });
+        Cache.set('fields:' + type, { fields: fields, plan: plan, plan_date: date, saved: new Date().toISOString() });
         Cache.set('day:' + type + ':' + date, res[1]);
         afterLoad();
       })
@@ -11369,6 +11411,8 @@ function entryScreen(root, cfg) {
           return;
         }
         fields = cf.fields;
+        plan = cf.plan && cf.plan_date === date ? cf.plan : null;
+        added = addedLoad(date);
         recs = indexRecs(Cache.get('day:' + type + ':' + date) || []);
         offlineInfo =
           'No signal. Showing the list saved on ' +
@@ -11401,7 +11445,7 @@ function entryScreen(root, cfg) {
       });
     }
     hadQueue = Object.keys(Sync.waitingFor(type, dateIn.value)).length > 0;
-    search.parentNode.style.display = fields.length > 12 ? '' : 'none';
+    search.parentNode.style.display = listed().length > 12 ? '' : 'none';
     renderAll();
   }
   const queued = function () {
@@ -11410,6 +11454,114 @@ function entryScreen(root, cfg) {
   const isReady = function (f) {
     return !!sel[f.field_id] || !!queued()[f.field_id];
   };
+  /** THE SD'S PLAN AS THE STARTING LIST. With a plan saved for the day the sheet lists only the planned fields (and any field that already has an entry, or was added). An assistant field officer or a field
+   *  officer can add the other fields of theirs with the plus button; without a plan every field of theirs is listed. */
+  function planOn() {
+    return !!(plan && plan.on);
+  }
+  function mayAdd() {
+    return planOn() && !readOnly() && (isAfoUser() || isFoUser());
+  }
+  function addedLoad(date) {
+    return Local.get(Local.key('added:' + type), {})[date] || {};
+  }
+  function addedSave() {
+    const all = Local.get(Local.key('added:' + type), {}),
+      d = dateIn.value,
+      old = addDays(S.today, -14);
+    if (Object.keys(added).length) all[d] = added;
+    else delete all[d];
+    Object.keys(all).forEach(function (k) {
+      if (k < old) delete all[k];
+    });
+    Local.set(Local.key('added:' + type), all);
+  }
+  function listed() {
+    if (!planOn()) return fields;
+    return fields.filter(function (f) {
+      const id = f.field_id;
+      return !!(plan.fields[id] || added[id] || recs[id] || sel[id] || queued()[id]);
+    });
+  }
+  /** The plus button: opens the fields of the person that the SD did not plan; tapping one lists it and opens its entry. */
+  function openAddField() {
+    const left = fields.filter(function (f) {
+      return listed().indexOf(f) < 0;
+    });
+    const body = h('div', { class: 'dsh-pick' });
+    const host = h('div', { class: 'pick-grids' });
+    let q = '';
+    let m = null;
+    function paint() {
+      clear(host);
+      const t = q.trim().toLowerCase(),
+        list = left.filter(function (f) {
+          return !t || (f.code + ' ' + f.name + ' ' + f.division).toLowerCase().indexOf(t) >= 0;
+        });
+      if (!list.length) host.appendChild(h('div', { class: 'muted small' }, left.length ? 'No field matches.' : 'Every field of yours is already on the list.'));
+      groupBy(list, function (f) {
+        return f.division || '';
+      }).forEach(function (g) {
+        if (g.key) host.appendChild(h('div', { class: 'divhead fdiv' }, h('span', null, g.key), h('span', null, '')));
+        const grid = h('div', { class: 'picks' });
+        g.items.forEach(function (f) {
+          grid.appendChild(
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'pick ' + String(f.method || '').toLowerCase(),
+                'data-code': f.code,
+                'data-role': 'add-pick',
+                title: fieldFull(f) + (f.name ? ' ' + f.name : '') + ': ' + r2(f.area_ha) + ' ha',
+                onclick: function () {
+                  added[f.field_id] = true;
+                  addedSave();
+                  m.close();
+                  renderAll();
+                  setTimeout(function () {
+                    // (a moment later: the window that was just closed drops its history step first)
+                    const tl = qa('.ftile').filter(function (x) {
+                      return x.getAttribute('data-code') === f.code;
+                    })[0];
+                    if (tl) openEntry(f, tl);
+                  }, 150);
+                }
+              },
+              h('span', { class: 'pk-code' }, f.code),
+              h('span', { class: 'pk-ha' }, r2(f.area_ha) + ' ha')
+            )
+          );
+        });
+        host.appendChild(grid);
+      });
+    }
+    if (left.length > 12) {
+      const s = h('input', { type: 'search', placeholder: 'Find a field', 'aria-label': 'Find a field' });
+      s.addEventListener('input', function () {
+        q = s.value;
+        paint();
+      });
+      body.appendChild(s);
+    }
+    body.appendChild(h('div', { class: 'muted small' }, 'These fields are not in the SD plan for today. Tap one to add it to your list.'));
+    body.appendChild(host);
+    paint();
+    m = modal('Add a field', body, [{ label: 'Close', onclick: function (mm) { mm.close(); } }], { wide: true });
+  }
+  function plusBar() {
+    if (!mayAdd()) return null;
+    const left = fields.length - listed().length;
+    if (left <= 0) return null;
+    return h(
+      'button',
+      { type: 'button', class: 'addfield-bar', 'data-role': 'add-field', onclick: openAddField },
+      icon('plus'),
+      h('b', null, 'Add a field'),
+      h('span', { class: 'muted small' }, left + (left === 1 ? ' more field' : ' more fields') + ' not in the plan')
+    );
+  }
+
   function renderAll() {
     renderBanners();
     renderTiles();
@@ -11503,9 +11655,10 @@ function entryScreen(root, cfg) {
 
   function renderSummary() {
     const ro = readOnly();
-    const total = fields.length,
-      ready = fields.filter(isReady).length,
-      rec = fields.filter(function (f) {
+    const L = listed(),
+      total = L.length,
+      ready = L.filter(isReady).length,
+      rec = L.filter(function (f) {
         return recs[f.field_id] && !isReady(f);
       }).length;
     clear(sumBox);
@@ -11564,7 +11717,11 @@ function entryScreen(root, cfg) {
       return;
     }
     const q = search.value.trim().toLowerCase();
-    const shown = fields.filter(function (f) {
+    if (planOn())
+      tilesBox.appendChild(
+        h('div', { class: 'planned-head', 'data-role': 'planned-head' }, icon('calendar'), 'Planned by the SD for today')
+      );
+    const shown = listed().filter(function (f) {
       const entered = isReady(f) || !!recs[f.field_id];
       return (
         (filter === 'all' || (filter === 'todo' ? !entered : entered)) &&
@@ -11573,12 +11730,14 @@ function entryScreen(root, cfg) {
     });
     if (!shown.length) {
       tilesBox.appendChild(emptyState(filter === 'todo' ? 'Every field is entered. Well done.' : 'No fields match.', 'check'));
+      const pb0 = plusBar();
+      if (pb0) tilesBox.appendChild(pb0);
       return;
     }
     groupBy(shown, function (f) {
       return f.division || '';
     }).forEach(function (g) {
-      const all = fields.filter(function (f) {
+      const all = listed().filter(function (f) {
         return (f.division || '') === g.key;
       });
       const done = all.filter(function (f) {
@@ -11599,6 +11758,8 @@ function entryScreen(root, cfg) {
       });
       tilesBox.appendChild(grid);
     });
+    const pb = plusBar();
+    if (pb) tilesBox.appendChild(pb);
   }
 
   function tile(f) {
@@ -12185,6 +12346,8 @@ function openSprayEvent(o) {
   /** The highest % of the part this event may reach on a field, from the SD plan: what was done before + the ha still free in the plan (100 when no plan restricts it). */
   const planCap = function (id) {
     if (o.byManual || !byId[id]) return 100;
+    const g0 = planGateOf(o.gate, st.method);
+    if (o.canAdd && g0 && !g0.fields[id]) return 100; // (a field the SD did not plan, added by an estate person: no planned ha to hold it to)
     const ext = sprayPart(byId[id], st.method).ha;
     let own = 0;
     if (o.existing && st.method === origMethod)
@@ -12592,8 +12755,32 @@ function openSprayEvent(o) {
     const t = q.trim().toLowerCase();
     const gated = !o.byManual && !!planGateOf(o.gate, st.method);
     const plannedOnly = !gated && report && st.method === 'Drone' && !showAllFields && o.planned && o.planned.length;
+    const gateNow = !o.byManual && planGateOf(o.gate, st.method),
+      estateMore = !!(gateNow && o.canAdd && !showAllFields); // an estate person starts from the SD plan and may add the other fields with the plus button
+    const addBox = function () {
+      return h(
+        'div',
+        { class: 'planned-more' },
+        h('div', { class: 'muted small' }, 'Sprayed another field too?'),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn',
+            'data-role': 'add-field',
+            onclick: function () {
+              showAllFields = true;
+              renderPickGrid();
+            }
+          },
+          icon('plus'),
+          'Add a field'
+        )
+      );
+    };
     const list = fields.filter(function (f) {
       if (plannedOnly && o.planned.indexOf(f.field_id) < 0 && st.pct[f.field_id] === undefined) return false;
+      if (estateMore && !gateNow.fields[f.field_id] && st.pct[f.field_id] === undefined) return false;
       return sprayPart(f, st.method).ha > 0 && (!t || (f.code + ' ' + f.name + ' ' + f.division).toLowerCase().indexOf(t) >= 0);
     });
     if (!list.length) {
@@ -12610,6 +12797,7 @@ function openSprayEvent(o) {
               : 'You have no fields with a ' + st.method.toLowerCase() + ' part.'
         )
       );
+      if (estateMore) host.appendChild(addBox());
       return;
     }
     if (plannedOnly || gated) host.appendChild(h('div', { class: 'planned-head', 'data-role': 'planned-head' }, icon('calendar'), 'Planned by the SD'));
@@ -12671,6 +12859,7 @@ function openSprayEvent(o) {
       });
       host.appendChild(grid);
     });
+    if (estateMore) host.appendChild(addBox());
     if (plannedOnly)
       host.appendChild(
         h(
@@ -15038,7 +15227,8 @@ function foliarEntriesView(root, only) {
       byManual: rel,
       st: st,
       gate: data.plan_gate,
-      fields: rel ? releasedFields(lineIds) : planFilter(data.fields, data.plan_gate, m, lineIds), // every field of the person: one entry may cover fields of several divisions (a drone team travels), the picker groups them by division
+      canAdd: !rel && isFoUser() && !!planGateOf(data.plan_gate, m), // a field officer may add fields the SD did not plan (the plus button); a pilot may not
+      fields: rel ? releasedFields(lineIds) : isFoUser() ? data.fields : planFilter(data.fields, data.plan_gate, m, lineIds), // every field of the person: one entry may cover fields of several divisions (a drone team travels), the picker groups them by division
       methods: [m],
       plans: data.plans,
       fourth: data.fourth_options,
@@ -19805,6 +19995,83 @@ function isSdUser() {
 function isFoUser() {
   return roleTypeIs_('fo');
 }
+/** TODAY'S PLAN on the Home of the people who enter data (pilots, field officers, assistant field officers): the fields the SD planned for today, only the person's OWN fields and OWN work
+ *  (plucking / manual spraying / drone spraying), grouped by division, each field as the same small coloured tile as in the entry sheets (blue drone, brown manual, split mixed) with its planned ha.
+ *  When the SD planned nothing for the day it says so, and every field of the person is open for entry. */
+function todayPlanCard() {
+  const box = h('section', { class: 'tplc', 'data-role': 'today-plan' });
+  box.appendChild(h('div', { class: 'tplc-load muted small' }, 'Loading today\'s plan...'));
+  const kinds = [
+    { key: 'pluck', ha: 'pluck_ha', ic: 'basket', title: 'Plucking' },
+    { key: 'manual', ha: 'man_ha', ic: 'hand', title: 'Manual spraying' },
+    { key: 'drone', ha: 'drone_ha', ic: 'drone', title: 'Drone spraying' }
+  ];
+  const paint = function (d) {
+    clear(box);
+    const day = new Date(S.today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(S.today);
+    const head = h('div', { class: 'tplc-head' }, h('span', { class: 'tplc-ic' }, icon('calendar')), h('b', null, "Today's plan"), h('span', { class: 'muted small' }, day));
+    box.appendChild(head);
+    if (!d || !d.planned) {
+      box.classList.add('empty');
+      box.appendChild(
+        h('div', { class: 'tplc-none', 'data-role': 'plan-none' }, h('b', null, 'No planned fields today'), h('span', null, 'Every field of yours is open for entry.'))
+      );
+      return;
+    }
+    box.classList.remove('empty');
+    kinds.forEach(function (k) {
+      if (!d.show[k.key]) return;
+      const rows = d.rows.filter(function (r) {
+        return r[k.ha] > 0;
+      });
+      if (!rows.length) return;
+      const total = rows.reduce(function (n, r) {
+        return n + r[k.ha];
+      }, 0);
+      const sec = h(
+        'div',
+        { class: 'tplc-sec ' + k.key, 'data-kind': k.key },
+        h(
+          'div',
+          { class: 'tplc-sh' },
+          h('span', { class: 'tplc-sic' }, icon(k.ic)),
+          h('b', null, k.title),
+          h('span', { class: 'muted small' }, rows.length + (rows.length === 1 ? ' field' : ' fields') + '  |  ' + r2(total) + ' ha')
+        )
+      );
+      groupBy(rows, function (r) {
+        return r.division || '';
+      }).forEach(function (g) {
+        const grid = h('div', { class: 'tplc-grid' });
+        g.items.forEach(function (r) {
+          const m = String(r.method || '').toLowerCase();
+          grid.appendChild(
+            h(
+              'span',
+              {
+                class: 'tplc-f ' + (m === 'drone' || m === 'manual' ? m : 'mixed'),
+                'data-code': r.code,
+                'data-kind': k.key,
+                title: r.label + ': ' + r2(r[k.ha]) + ' ha planned' + (k.key === 'drone' ? (r.am_ha > 0 ? ', morning ' + r2(r.am_ha) + ' ha' : '') + (r.pm_ha > 0 ? ', evening ' + r2(r.pm_ha) + ' ha' : '') : '')
+              },
+              h('b', null, r.code),
+              h('span', null, r2(r[k.ha]) + ' ha'),
+              k.key === 'drone' && (r.am_ha > 0) !== (r.pm_ha > 0) ? h('i', { class: 'tplc-half' }, r.am_ha > 0 ? 'AM' : 'PM') : null
+            )
+          );
+        });
+        if (g.key) sec.appendChild(h('div', { class: 'tplc-div' }, g.key));
+        sec.appendChild(grid);
+      });
+      box.appendChild(sec);
+    });
+  };
+  api('api_todayPlan', S.today).then(paint, function () {
+    clear(box);
+    box.style.display = 'none'; // no answer and nothing saved on this phone: say nothing rather than something wrong
+  });
+  return box;
+}
 function pilotHome(root) {
   const has = function (id) {
     return hasTask(id);
@@ -19817,7 +20084,7 @@ function pilotHome(root) {
         { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: has('foliar.calendar'), key: 'plan' },
         { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: "What the SD planned for your division", show: has('plan.view'), key: 'tplan' },
         { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
-        { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: true, key: 'fields' }
+        { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: false, key: 'fields' }
       ]
     : [
     { id: 'foliar.drone', ic: 'wind', title: 'Drone spray entry', sub: "Enter today's drone spraying", show: has('foliar.drone'), key: 'entry' },
@@ -19829,12 +20096,13 @@ function pilotHome(root) {
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
     { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
     { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
-    { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: true, key: 'fields' }
+    { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: sd, key: 'fields' } // (the SD only: the pilot and the field officer do not get this card)
   ];
   const day = new Date(S.today + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(S.today);
   root.appendChild(
     h('div', { class: 'ph-hero' }, h('div', { class: 'hm-kicker' }, S.me.estate || 'Foliar spray'), h('h1', null, hmGreeting() + ', ' + S.me.display_name), h('div', { class: 'muted' }, day))
   );
+  if (!sd) root.appendChild(todayPlanCard()); // (the SD makes the plan; the people who carry it out see it here)
   const grid = h('div', { class: 'ph-grid', 'data-role': 'pilot-tiles' });
   tiles.forEach(function (t) {
     if (!t.show) return;
@@ -19943,7 +20211,10 @@ VIEWS['pilot.fields'] = function (root) {
 
 VIEWS['home'] = function (root) {
   if (isPilotUser() || isSdUser() || isFoUser()) return pilotHome(root);
-  if (isAfoUser()) return VIEWS['pluck.entry'](root); // the AFO's Home is the plucking entries of their own fields
+  if (isAfoUser()) {
+    root.appendChild(todayPlanCard()); // the plan of the day first, then the plucking entries of their own fields
+    return VIEWS['pluck.entry'](root);
+  }
   if (typeof hasTask === 'function' && hasTask('division.home') && !S.me.is_admin) return VIEWS['division.home'](root); // the field officer's home: the division's day
   const hero = h('div', { class: 'hm-hero' }),
     box = h('div'),
