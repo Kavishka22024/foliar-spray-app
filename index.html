@@ -10769,6 +10769,13 @@ body .repdash {
   box-shadow: var(--shadow-md);
 }
 body .repdash .rd-s b { font-family: var(--font-head); font-weight: 600; }
+/* ================= FOLIAR CALENDAR: month row fits on a phone ================= */
+@media (max-width: 560px) {
+  body .fcal .fc-nav { gap: 6px; }
+  body .fcal .fc-nav .iconbtn { flex: none; width: 38px; min-width: 0; padding: 0; }
+  body .fcal .fc-nav .btn.small { flex: none; min-width: 0; padding: 0 12px; }
+  body .fcal .fc-month { flex: 1 1 auto; min-width: 0; text-align: center; font-size: var(--fs-body); white-space: nowrap; }
+}
 /* ================= TYPE SCALE (user rule: the same size for the same job on every screen and every device; letters are never squeezed to make things fit, the layout gives way instead) ================= */
 :root {
   --fs-hero: 26px;
