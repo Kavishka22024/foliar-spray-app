@@ -25194,10 +25194,10 @@ VIEWS['foliar.tomorrow'] = function (root) {
   const dayWord = function () {
     return data.tomorrow === data.today ? 'today' : data.tomorrow === dayAdd(data.today, 1) ? 'tomorrow' : fullDate(data.tomorrow);
   };
-  /** Plan another day (today up to two weeks ahead): what is on the screen and not saved is asked about first; the plan of the new day is loaded from the server. */
+  /** Plan another day (today up to two weeks ahead): the plan of the new day is loaded from the server at once (no question: what is not saved on the screen is dropped; the user asked for no popup). */
   function changeDay(iso) {
     if (!iso || !data || iso === data.tomorrow || iso < data.today || iso > dayAdd(data.today, 14)) return draw();
-    const go = function () {
+    {
       day = iso;
       saved = '';
       plan = {};
@@ -25206,12 +25206,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
       selDiv = null;
       if (panel && panel.api) panel.api.close();
       load();
-    };
-    if (!dirty()) return go();
-    modal('Change the day?', h('p', null, 'The plan on the screen is not saved. It will be lost.'), [
-      { label: 'Stay', onclick: function (m) { m.close(); draw(); } },
-      { label: 'Change the day', kind: 'primary', onclick: function (m) { m.close(); go(); } }
-    ]);
+    }
   }
 
   const PLAN_TAB = '__plan';
@@ -27577,7 +27572,8 @@ function opMonitorView(kind) {
     const box = h('div', { class: 'opm', 'data-role': 'opm-' + kind, 'data-no-refresh': '' });
     let data = null,
       plan = {}, // field_id -> {drone, man, pl, hand}
-      filter = null; // a status the grid is narrowed to (tap its tile again to clear)
+      filter = null, // a status the grid is narrowed to (tap its tile again to clear)
+      day = ''; // the day being planned ('' = tomorrow); the planners may pick today or up to 14 days ahead
     const stOf = function (f) {
       return isP ? f.mon.pluck.s : f.mon.foliar.s;
     };
@@ -27632,7 +27628,7 @@ function opMonitorView(kind) {
           'data-field': f.field_id,
           'data-code': f.code,
           'data-status': s,
-          'aria-label': f.label + ': ' + OPM_WORD[s] + (ph > 0 ? ', planned for tomorrow' : ''),
+          'aria-label': f.label + ': ' + OPM_WORD[s] + (ph > 0 ? ', planned for ' + dword() : ''),
           title: f.label + ' - ' + OPM_WORD[s], // (the field and its colour in words; the rest is drawn in the window)
           onclick: function () {
             openField(f);
@@ -27687,8 +27683,37 @@ function opMonitorView(kind) {
       });
       return h('section', { class: 'opm-div', 'data-division': d.abbr }, head, bar(c, d.fields.length), grid);
     }
+    const dayAdd = function (iso, n) {
+      const d = new Date(iso + 'T00:00:00Z');
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const dword = function () {
+      return data.tomorrow === data.today ? 'today' : data.tomorrow === dayAdd(data.today, 1) ? 'tomorrow' : fullDate(data.tomorrow);
+    };
+    function changeDay(iso) {
+      if (!iso || !data || iso === data.tomorrow || iso < data.today || iso > dayAdd(data.today, 14)) return draw();
+      day = iso;
+      clear(box);
+      box.appendChild(skeleton(4));
+      load();
+    }
+    /** The day to plan (planners only): < date > Today Tomorrow, the same row as Tomorrow's plan. */
+    function daySel() {
+      const dIn = h('input', { type: 'date', value: data.tomorrow, min: data.today, max: dayAdd(data.today, 14), 'aria-label': 'Day to plan', 'data-role': 'tp-day-input', onchange: function () { changeDay(dIn.value); } });
+      return h(
+        'div',
+        { class: 'datepick tp-daysel', 'data-role': 'tp-daysel' },
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Previous day', 'data-role': 'tp-day-prev', disabled: data.tomorrow <= data.today, onclick: function () { changeDay(dayAdd(data.tomorrow, -1)); } }, icon('left')),
+        dIn,
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Next day', 'data-role': 'tp-day-next', disabled: data.tomorrow >= dayAdd(data.today, 14), onclick: function () { changeDay(dayAdd(data.tomorrow, 1)); } }, icon('right')),
+        h('button', { type: 'button', class: 'btn today', 'data-role': 'tp-day-today', disabled: data.tomorrow === data.today, onclick: function () { changeDay(data.today); } }, 'Today'),
+        h('button', { type: 'button', class: 'btn today', 'data-role': 'tp-day-tomorrow', disabled: data.tomorrow === dayAdd(data.today, 1), onclick: function () { changeDay(dayAdd(data.today, 1)); } }, 'Tomorrow')
+      );
+    }
     function draw() {
       clear(box);
+      if (data.can_plan) box.appendChild(daySel());
       if (!data.divisions.length) return box.appendChild(emptyState('No field is set up yet.', 'map'));
       box.appendChild(summary());
       const wrap = h('div', { class: 'opm-divs' });
@@ -27735,14 +27760,14 @@ function opMonitorView(kind) {
           return h('span', { class: 'opm-meta s-' + mon.s, 'data-role': 'opm-sr', 'data-status': mon.s }, h('i', { class: 'opm-dot s-' + mon.s, title: OPM_WORD[mon.s] }), mon.start ? h('span', { class: 'opm-sr-d num' }, icon('calendar'), opmDay(mon.start)) : null);
         },
         only: isP ? 'pluck' : 'foliar',
-        saveLabel: 'Plan for tomorrow',
+        saveLabel: 'Plan for ' + dword(),
         onSave: function (e, m, b, msg) {
           clear(msg);
           run(b, function () {
             return api('api_saveTomorrowField', { tomorrow: data.tomorrow, field_id: f.field_id, drone_ha: e.drone, man_ha: e.man, pluck_ha: e.pl }).then(
               function () {
                 m.close();
-                toast(tpAnyHa(e) ? f.code + ' is planned for tomorrow.' : f.code + ' is out of tomorrow\'s plan.');
+                toast(tpAnyHa(e) ? f.code + ' is planned for ' + dword() + '.' : f.code + ' is out of the plan for ' + dword() + '.');
                 return load();
               },
               function (err) {
@@ -27766,9 +27791,10 @@ function opMonitorView(kind) {
       modal(f.label, body, [{ label: 'Close', onclick: function (m) { m.close(); } }]);
     }
     function load() {
-      return api('api_opMonitor').then(
+      return api('api_opMonitor', day).then(
         function (d) {
           data = d;
+          day = d.tomorrow;
           plan = {};
           d.plan.forEach(function (r) {
             plan[r.field_id] = { drone: r.drone_ha, man: r.man_ha, pl: r.pluck_ha, hand: !!r.hand };

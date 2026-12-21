@@ -8798,10 +8798,10 @@ function api_clearTomorrowPlan(token, day) {
   return r;
 }
 /** Operation monitoring (Plucking / Foliar): the same figures as the planning table, each field with its colours (mon). */
-function api_opMonitor(token) {
+function api_opMonitor(token, day) {
   return wrap_(function () {
     const c = authz_(token, ['foliar.tomorrow', 'monitor.status']);
-    return tpTableData_(c, !hasTask_(c, 'foliar.tomorrow')); // the planners (SD, Admin) get the whole estate and may plan from it; the Field Officer the fields of the own divisions, to look at (can_plan = false)
+    return tpTableData_(c, !hasTask_(c, 'foliar.tomorrow'), hasTask_(c, 'foliar.tomorrow') ? day : ''); // (only a planner may look at another day; the Field Officer always sees tomorrow)  the planners (SD, Admin) get the whole estate and may plan from it; the Field Officer the fields of the own divisions, to look at (can_plan = false)
   });
 }
 
@@ -9057,7 +9057,7 @@ function api_tomorrowAuto(token, p) {
       let pluck = 0;
       const openHa = pl ? Math.max(pl.open_ha || 0, pl.room_ha < f.area_ha - TP_TOL ? pl.room_ha : 0) : 0;
       if (openHa > TP_TOL && openHa < f.area_ha - TP_TOL) { // a partly plucked field is ALWAYS completed, however long ago the round started or the last plucking was
-        pluck = openHa;
+        pluck = Math.min(openHa, pl.room_ha); // (never more than the slider / the save allow: what is left of the round in the running %)
         p.why.push('plucking: round not finished' + (pl.latest_start ? ' (started ' + daysBetween_(pl.latest_start, tomorrow) + ' days ago)' : '') + ', complete it');
       } else if (pl && pl.latest_start && daysBetween_(pl.latest_start, tomorrow) >= TP_AUTO.gap_days) {
         pluck = Math.min(pl.room_ha, f.area_ha);
@@ -9119,6 +9119,25 @@ function api_tomorrowAuto(token, p) {
         left -= ha;
       }
       if (c.ha - ha > TP_TOL) skipped.push({ field_id: c.pick.field_id, code: c.pick.code, ha: round_(c.ha - ha, 2), reason: 'drone day limit (' + dayMax + ' ha)' });
+    });
+    // SAFETY NET: whatever the rules above produced, the plan must be one the SAVE accepts (the same limits as api_saveTomorrowPlan): plucking within what is left of the field's round,
+    // foliar within what is left of the part's round, nothing on a part the field does not have. Anything above is cut down to the limit, never sent on to be refused.
+    const byId = {};
+    t.fields.forEach(function (f) {
+      byId[f.field_id] = f;
+    });
+    picks.forEach(function (p) {
+      const f = byId[p.field_id];
+      if (!f) return;
+      const cut = function (key, room, what) {
+        if (p[key] > room + TP_TOL) {
+          p.why.push(what + ' cut to ' + round_(room, 2) + ' ha (all that is left)');
+          p[key] = room > TP_TOL ? round_(room, 3) : 0;
+        }
+      };
+      cut('pluck_ha', f.pluck ? Math.min(f.pluck.room_ha, f.area_ha) : 0, 'plucking');
+      cut('drone_ha', f.parts.Drone && f.parts.Drone.foliar ? f.parts.Drone.foliar.room_ha : 0, 'drone foliar');
+      cut('man_ha', f.parts.Manual && f.parts.Manual.foliar ? f.parts.Manual.foliar.room_ha : 0, 'manual foliar');
     });
     const out = picks.filter(function (p) {
       return p.pluck_ha + p.drone_ha + p.man_ha > TP_TOL;
