@@ -8835,6 +8835,80 @@ function api_todayPlan(token, date) {
 }
 
 // =====================================================================================================================================================================================
+// OPERATION MONITORING > TODAY: the plan of the day against what was entered, field by field, in three segments (drone foliar, manual foliar, plucking).
+//   grey = planned, nothing entered yet; yellow = entered, but less than the planned ha; green = the planned ha is reached (or passed); red = nothing entered and the clock is past 19:00.
+//   Entries made after 19:00 still turn a red field yellow or green. The day is closed at 24:00 (entries are for today only, Records.gs), the next day this screen is the next day's plan.
+// =====================================================================================================================================================================================
+const MON_TODAY = { late_hour: 19 };
+/** The colour of one planned piece of work: planned ha, ha entered so far, late = the clock is past the evening limit. 'n' grey, 'y' yellow, 'g' green, 'r' red. */
+function monTodayStatus_(planned, done, late) {
+  if (done >= planned - TP_TOL) return 'g';
+  if (done > TP_TOL) return 'y';
+  return late ? 'r' : 'n';
+}
+
+/** What the SD sees for TODAY (task foliar.tomorrow: SD and Admin). Returns {date, time, late, limit, segments: {drone, manual, pluck: [items]}}; an item = one planned field of that work:
+ *  {field_id, code, label, division, abbr, area_ha, planned, done, s, pct, parts (drone: am_ha, pm_ha), entries: [{ha, by, at, from, to}]}. */
+function api_opToday(token) {
+  return wrap_(function () {
+    authz_(token, ['foliar.tomorrow']);
+    const today = todayStr_(),
+      hm = nowIso_().slice(11, 16),
+      late = Number(hm.slice(0, 2)) >= MON_TODAY.late_hour,
+      idx = fieldIndex_();
+    const seg = { drone: [], manual: [], pluck: [] };
+    const done = { drone: {}, manual: {}, pluck: {} },
+      lines = { drone: {}, manual: {}, pluck: {} };
+    const add = function (k, r, from, to) {
+      const ha = Number(r.area_ha) || 0;
+      done[k][r.field_id] = round_((done[k][r.field_id] || 0) + ha, 3);
+      (lines[k][r.field_id] = lines[k][r.field_id] || []).push({ ha: round_(ha, 3), by: r.entered_by || '', at: String(r.entered_at || '').slice(11, 16), from: from || '', to: to || '' });
+    };
+    dbAll_(SHEETS.LEAF).forEach(function (r) {
+      if (r.status === 'Active' && r.date === today) add('pluck', r, '', '');
+    });
+    dbAll_(SHEETS.SPRAY).forEach(function (r) {
+      if (r.status !== 'Active' || r.date !== today) return;
+      if (r.method === 'Drone') add('drone', r, r.start_time, r.end_time);
+      else if (r.method === 'Manual') add('manual', r, r.start_time, r.end_time);
+    });
+    tpSavedPlan_(today).forEach(function (r) {
+      const f = idx[r.field_id];
+      if (!f || !f.active) return;
+      [['drone', r.drone_ha], ['manual', r.man_ha], ['pluck', r.pluck_ha]].forEach(function (x) {
+        const k = x[0],
+          planned = Number(x[1]) || 0;
+        if (planned < TP_TOL) return;
+        const d = done[k][f.field_id] || 0;
+        seg[k].push({
+          field_id: f.field_id,
+          code: f.code,
+          label: fieldLabel_(f),
+          division: f.division,
+          abbr: divAbbr_(f.division),
+          division_seq: f.division_seq,
+          seq: f.seq,
+          area_ha: f.area_ha,
+          planned: round_(planned, 3),
+          done: round_(d, 3),
+          s: monTodayStatus_(planned, d, late),
+          pct: Math.min(100, Math.round((d / planned) * 100)),
+          am_ha: k === 'drone' ? r.am_ha : 0,
+          pm_ha: k === 'drone' ? r.pm_ha : 0,
+          entries: lines[k][f.field_id] || []
+        });
+      });
+    });
+    Object.keys(seg).forEach(function (k) {
+      seg[k].sort(function (a, b) {
+        return a.division_seq === b.division_seq ? a.seq - b.seq : a.division_seq - b.division_seq;
+      });
+    });
+    return { date: today, time: hm, late: late, limit: MON_TODAY.late_hour + ':00', segments: seg };
+  });
+}
+
+// =====================================================================================================================================================================================
 // LET THE SYSTEM PLAN (the SD's button): the plan an SD would ideally make for tomorrow. The SD then changes or removes what the workers or the weather do not allow.
 // Each part (Drone / Manual) of each field on its own:
 //  1. a field PARTLY plucked (a round is open, not expired by the waiting limit) is ALWAYS plucked tomorrow to the end of its round: a round is finished in the fewest days possible;

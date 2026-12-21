@@ -7456,6 +7456,24 @@ nav.tabs button.soon.on{opacity:1}
 .opc-pl{position:absolute;top:-5px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--surface);color:var(--primary);border:2px solid var(--primary);display:flex;align-items:center;justify-content:center}
 .opc-pl.hand{background:var(--primary);color:#fff}
 .opc-pl svg{width:11px;height:11px}
+.opt-seg .opm-dh b.opt-t{display:inline-flex;align-items:center;gap:8px}
+.opt-t svg{width:18px;height:18px}.opt-t.drone{color:var(--drone)}.opt-t.manual{color:var(--manual)}.opt-t.pluck{color:var(--primary)}
+.opt-body{display:flex;flex-direction:column;gap:12px}
+.opt-div small{display:block;margin:0 0 6px;color:var(--muted);font-weight:600}
+.opt-none{margin:0;color:var(--muted)}
+.otc{gap:2px;padding:3px 3px 8px}
+.otc .opc-r{font-size:.66rem}
+.otc-bar{position:absolute;left:8px;right:8px;bottom:5px;height:4px;border-radius:99px;background:rgba(0,0,0,.2);overflow:hidden;display:block}
+.otc-bar i{display:block;height:100%;background:currentColor;opacity:.9}
+.otc-bar.big{position:static;height:10px;background:var(--line)}
+.otc-bar.big.s-g i{background:var(--st-g)}.otc-bar.big.s-y i{background:var(--st-y)}.otc-bar.big.s-r i{background:var(--st-r)}.otc-bar.big.s-n i{background:var(--st-n)}
+.opt-pp{display:flex;flex-direction:column;gap:6px}
+.opt-ph{display:flex;align-items:baseline;gap:8px}.opt-ph b{font-size:1.6rem}.opt-ph i{margin-left:auto;font-style:normal;font-weight:700}
+.opt-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
+.opt-k{text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.opt-v{display:flex;flex-direction:column;gap:2px}.opt-v small{color:var(--muted)}
+.opt-e{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--line)}.opt-e:first-of-type{border-top:0}.opt-e span{color:var(--muted);white-space:pre}
+.opt-clock{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.9rem}.opt-clock svg{width:16px;height:16px}.opt-clock.late{color:var(--st-r);font-weight:700}
 .opm-pop{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
 .opm-pop-i{display:flex;align-items:flex-start;gap:10px}
 .opm-pop-i .opm-dot{margin-top:4px;width:14px;height:14px}
@@ -8496,7 +8514,6 @@ function renderShell() {
   if (showMenu) {
     // screens that are shown under another name in the menu
     if (labels['pluck.entry'] && VIEWS['pluck.drone']) labels['pluck.drone'] = labels['pluck.entry']; // (Plucking > Drone opens the same Plucking entries sheet)
-    if (me.is_admin && labels['monitor.daily'] && VIEWS['op.today']) labels['op.today'] = 'Today'; // (Today is not built yet: shown to the Admin only)
     if (labels['foliar.plan']) labels['foliar.plan'] = 'Default foliar calendar';
     if (labels['foliar.calendar']) labels['foliar.calendar'] = 'Default foliar calendar';
     if (labels['foliar.schedule']) labels['foliar.schedule'] = 'Default foliar calendar';
@@ -8506,6 +8523,7 @@ function renderShell() {
   if (labels['foliar.tomorrow'] && VIEWS['op.plucking']) { // the people who plan (SD, Admin) get the two monitoring screens; they are the planning screens' other door
     labels['op.plucking'] = 'Plucking monitoring';
     labels['op.foliar'] = 'Foliar monitoring';
+    labels['op.today'] = 'Today';
   }
   const shown = function (id) {
     if (!showMenu) return false;
@@ -8524,7 +8542,7 @@ function renderShell() {
         { group: 'Foliar', ic: 'droplet', kids: [{ id: 'foliar.drone', text: 'Drone', ic: 'drone' }, { id: 'foliar.manual', text: 'Manual', ic: 'hand' }] }
       ]
     },
-    { head: 'Operation monitoring', items: [{ id: 'op.plucking' }, { id: 'op.foliar' }, { id: 'op.today', soon: true }] },
+    { head: 'Operation monitoring', items: [{ id: 'op.plucking' }, { id: 'op.foliar' }, { id: 'op.today' }] },
     { head: 'Planning', items: [{ id: 'foliar.tomorrow' }, { id: 'plan.view' }, { id: 'foliar.plan' }, { id: 'foliar.calendar' }, { id: 'foliar.schedule' }] },
     { head: 'Experiment monitoring', items: [{ id: 'monitor.day' }, { id: 'monitor.daily' }] },
     { head: 'Special case', items: [{ id: 'foliar.release' }] },
@@ -20144,6 +20162,7 @@ function pilotHome(root) {
     { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's plan", sub: 'Plan the plucking and the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
     { id: 'op.plucking', ic: 'basket', title: 'Plucking monitoring', sub: 'Every field, green yellow red', show: sd && has('foliar.tomorrow'), key: 'mon-pluck' },
     { id: 'op.foliar', ic: 'droplet', title: 'Foliar monitoring', sub: 'Every field, green yellow red', show: sd && has('foliar.tomorrow'), key: 'mon-foliar' },
+    { id: 'op.today', ic: 'clock', title: "Today's work", sub: 'Planned against entered', show: sd && has('foliar.tomorrow'), key: 'mon-today' },
     { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: 'The drone blocks the SD planned', show: has('plan.view'), key: 'tplan' },
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
     { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
@@ -23684,18 +23703,180 @@ function opMonitorView(kind) {
 VIEWS['op.plucking'] = opMonitorView('pluck');
 VIEWS['op.foliar'] = opMonitorView('foliar');
 
-/** Today (Operation monitoring) is not built yet: a quiet placeholder. */
-(function () {
-  const soon = {
-    'op.today': ['Today', 'clock', 'Will show what was planned for the day and what actually happened.']
+// ================================================================ OPERATION MONITORING > TODAY: the plan of the day against what was entered
+// Three segments (Drone foliar, Manual foliar, Plucking), a sticker per planned field. Grey: nothing entered yet. Yellow: entered, less than planned. Green: the planned ha reached.
+// Red: nothing entered and it is past 19:00 (a late entry still turns it yellow or green). Tap a sticker: what was planned and what was entered so far. Server: api_opToday (TomorrowPlan.gs).
+const OPT_WORD = { n: 'Waiting', y: 'In progress', g: 'Done', r: 'Not started' };
+const OPT_SEGS = [
+  { k: 'drone', title: 'Drone foliar', ic: 'drone' },
+  { k: 'manual', title: 'Manual foliar', ic: 'hand' },
+  { k: 'pluck', title: 'Plucking', ic: 'leaf' }
+];
+VIEWS['op.today'] = function (root) {
+  const box = h('div', { class: 'opm opt', 'data-role': 'opt', 'data-no-refresh': '' });
+  let data = null,
+    filter = null,
+    timer = null;
+  const all = function () {
+    const out = [];
+    OPT_SEGS.forEach(function (sg) {
+      data.segments[sg.k].forEach(function (x) {
+        out.push(x);
+      });
+    });
+    return out;
   };
-  Object.keys(soon).forEach(function (id) {
-    VIEWS[id] = function (root) {
-      const s = soon[id];
-      root.appendChild(h('div', { class: 'soon-page', 'data-role': 'soon-' + id }, icon(s[1]), h('b', null, s[0]), h('span', { class: 'tag' }, 'Not built yet'), h('p', null, s[2])));
-    };
-  });
-})();
+  const countOf = function (list) {
+    const c = { r: 0, y: 0, g: 0, n: 0 };
+    list.forEach(function (x) {
+      c[x.s]++;
+    });
+    return c;
+  };
+  function sticker(sg, x) {
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'opc otc s-' + x.s + (filter && filter !== x.s ? ' dim' : ''),
+        'data-seg': sg.k,
+        'data-code': x.code,
+        'data-field': x.field_id,
+        'data-status': x.s,
+        'aria-label': x.label + ', ' + sg.title + ': ' + OPT_WORD[x.s] + ', ' + numf(x.done, 2) + ' of ' + numf(x.planned, 2) + ' ha',
+        title: x.label + ' - ' + OPT_WORD[x.s] + ': ' + numf(x.done, 2) + ' of ' + numf(x.planned, 2) + ' ha',
+        onclick: function () {
+          openCard(sg, x);
+        }
+      },
+      h('b', { class: 'opc-c' }, x.code),
+      h('span', { class: 'opc-r num' }, numf(x.done, 1) + '/' + numf(x.planned, 1)),
+      h('i', { class: 'otc-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + x.pct + '%' }))
+    );
+  }
+  function segment(sg) {
+    const list = data.segments[sg.k],
+      c = countOf(list);
+    const head = h(
+      'div',
+      { class: 'opm-dh' },
+      h('b', { class: 'opt-t ' + sg.k }, icon(sg.ic), sg.title),
+      h('span', { class: 'opm-dc' }, ['r', 'y', 'g', 'n'].filter(function (s) { return c[s]; }).map(function (s) { return h('span', { class: 'opm-dn' }, h('i', { class: 'opm-dot s-' + s }), String(c[s])); }))
+    );
+    const body = h('div', { class: 'opt-body' });
+    if (!list.length) body.appendChild(h('p', { class: 'opt-none' }, 'Nothing planned.'));
+    const byDiv = {};
+    list.forEach(function (x) {
+      (byDiv[x.abbr] = byDiv[x.abbr] || { name: x.division, items: [] }).items.push(x);
+    });
+    Object.keys(byDiv).forEach(function (a) {
+      const g = h('div', { class: 'opm-grid' });
+      byDiv[a].items.forEach(function (x) {
+        g.appendChild(sticker(sg, x));
+      });
+      body.appendChild(h('div', { class: 'opt-div' }, h('small', null, byDiv[a].name), g));
+    });
+    return h('section', { class: 'opm-div opt-seg', 'data-segment': sg.k }, head, opmBarOf(c, list.length), body);
+  }
+  function opmBarOf(c, total) {
+    const w = h('span', { class: 'opm-bar', 'aria-hidden': 'true' });
+    OPM_ORDER.forEach(function (s) {
+      if (c[s]) w.appendChild(h('i', { class: 's-' + s, style: 'width:' + ((c[s] / (total || 1)) * 100).toFixed(2) + '%' }));
+    });
+    return w;
+  }
+  function draw() {
+    clear(box);
+    const list = all();
+    if (!list.length) return box.appendChild(emptyState('Nothing was planned for today.', 'calendar'));
+    const c = countOf(list);
+    const tiles = h('div', { class: 'opm-stats', role: 'group', 'aria-label': 'Filter by colour' });
+    ['r', 'y', 'g', 'n'].forEach(function (s) {
+      tiles.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'opm-stat s-' + s + (filter === s ? ' on' : ''),
+            'data-role': 'opt-stat-' + s,
+            'aria-pressed': filter === s ? 'true' : 'false',
+            onclick: function () {
+              filter = filter === s ? null : s;
+              draw();
+            }
+          },
+          h('i', { class: 'opm-dot s-' + s }),
+          h('b', { class: 'num' }, String(c[s])),
+          h('span', null, OPT_WORD[s])
+        )
+      );
+    });
+    box.appendChild(h('div', { class: 'opm-sum' }, tiles, opmBarOf(c, list.length)));
+    const wrap = h('div', { class: 'opm-divs' });
+    OPT_SEGS.forEach(function (sg) {
+      wrap.appendChild(segment(sg));
+    });
+    box.appendChild(wrap);
+  }
+  function openCard(sg, x) {
+    const pct = x.pct;
+    const plan = [h('span', null, h('b', { class: 'num' }, numf(x.planned, 2)), ' ha planned')];
+    if (sg.k === 'drone' && (x.am_ha || x.pm_ha)) plan.push(h('small', null, 'Morning ' + numf(x.am_ha, 2) + ' ha, Evening ' + numf(x.pm_ha, 2) + ' ha'));
+    const rows = x.entries.length
+      ? x.entries.map(function (e) {
+          return h(
+            'div',
+            { class: 'opt-e' },
+            h('b', { class: 'num' }, numf(e.ha, 2) + ' ha'),
+            h('span', null, (e.from ? e.from + (e.to ? ' - ' + e.to : '') : e.at ? 'at ' + e.at : '') + (e.by ? '  ' + e.by : ''))
+          );
+        })
+      : [h('p', { class: 'opt-none' }, data.late ? 'Nothing entered, and it is past ' + data.limit + '.' : 'Nothing entered yet.')];
+    const body = h(
+      'div',
+      { class: 'stack', 'data-role': 'opt-pop' },
+      h('div', { class: 'opm-pop-i' }, h('i', { class: 'opm-dot s-' + x.s }), h('span', null, h('b', null, OPT_WORD[x.s]), h('small', null, sg.title))),
+      h('div', { class: 'opt-pp' }, h('div', { class: 'opt-ph' }, h('b', { class: 'num' }, numf(x.done, 2)), h('span', null, 'of ' + numf(x.planned, 2) + ' ha entered'), h('i', { class: 'num' }, pct + '%')), h('i', { class: 'otc-bar big s-' + x.s, 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' }))),
+      h('div', { class: 'opt-box' }, h('small', { class: 'opt-k' }, 'Planned'), h('div', { class: 'opt-v' }, plan)),
+      h('div', { class: 'opt-box' }, h('small', { class: 'opt-k' }, 'Entered so far'), rows)
+    );
+    modal(x.label, body, [{ label: 'Close', onclick: function (m) { m.close(); } }]);
+  }
+  function load() {
+    return api('api_opToday').then(
+      function (d) {
+        data = d;
+        setHead();
+        draw();
+      },
+      function (e) {
+        clear(box);
+        box.appendChild(msgBox('err', e.message));
+      }
+    );
+  }
+  const clock = h('span', { class: 'opt-clock num' });
+  function setHead() {
+    clear(clock);
+    clock.appendChild(icon('clock'));
+    clock.appendChild(document.createTextNode(data.time + (data.late ? '  past ' + data.limit : '  red after ' + data.limit)));
+    clock.className = 'opt-clock num' + (data.late ? ' late' : '');
+  }
+  root.appendChild(
+    pageHead(
+      'Today',
+      'Grey: nothing entered yet. Yellow: entered, less than planned. Green: the planned area is done. Red: nothing entered after 19:00. Tap a field to see the plan and what was entered.',
+      h('span', { class: 'row' }, clock, h('button', { type: 'button', class: 'btn small', 'data-role': 'opt-refresh', onclick: function () { load(); } }, icon('refresh'), 'Refresh'))
+    )
+  );
+  root.appendChild(box);
+  box.appendChild(skeleton(4));
+  load();
+  timer = setInterval(function () {
+    if (!box.isConnected) return clearInterval(timer);
+    if (!document.querySelector('.overlay')) load(); // (the page follows the day; a window that is open is left alone)
+  }, 60000);
+};
 </script>
 
 <script>
