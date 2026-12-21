@@ -7360,6 +7360,34 @@ nav.tabs button.soon.on{opacity:1}
 .divhead.fdiv{margin:16px 0 8px}
 @media (max-width:860px){.tiles.compact{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.tiles.compact .ftile{padding:8px 4px 6px}.tiles.compact .ftile .t-code{font-size:16px}}
 .legend .dot.mixed{background:linear-gradient(100deg,var(--drone-solid) 50%,var(--manual-solid) 50%)}
+
+/* ---- Foliar field choosers (Manual spray events, Add fields of the Drone sheet): the same small tiles as the Plucking entries ---- */
+.picks{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.pick{align-items:center;text-align:center;justify-content:center;min-height:0;padding:9px 6px 7px;gap:1px;border-radius:var(--r-lg,10px)}
+.pick .pk-code{font-size:17px;line-height:1.15;letter-spacing:-.01em;color:inherit}
+.pick .pk-ha{font-size:11.5px;font-weight:600;opacity:.85;line-height:1.2}
+.pick.drone{background:color-mix(in srgb,var(--drone-solid) 15%,var(--surface));color:var(--drone-solid)}
+.pick.manual{background:color-mix(in srgb,var(--manual-solid) 15%,var(--surface));color:var(--manual-solid)}
+.pick.mixed{background:linear-gradient(100deg,color-mix(in srgb,var(--drone-solid) 15%,var(--surface)) 50%,color-mix(in srgb,var(--manual-solid) 15%,var(--surface)) 50%);color:var(--ink)}
+.pick:hover{background:inherit;filter:brightness(.97)}
+.pick.mixed:hover{background:linear-gradient(100deg,color-mix(in srgb,var(--drone-solid) 15%,var(--surface)) 50%,color-mix(in srgb,var(--manual-solid) 15%,var(--surface)) 50%)}
+.pick.drone:hover{background:color-mix(in srgb,var(--drone-solid) 15%,var(--surface))}
+.pick.manual:hover{background:color-mix(in srgb,var(--manual-solid) 15%,var(--surface))}
+.pick .pk-mark{top:4px;right:4px;width:17px;height:17px}
+.pick .pk-mark svg{width:10px;height:10px;stroke-width:3.4}
+/* chosen: the tile fills with its colour */
+.pick.on.drone{background:var(--drone-solid);border-color:transparent;color:#fff}
+.pick.on.manual{background:var(--manual-solid);border-color:transparent;color:#fff}
+.pick.on.mixed{background:linear-gradient(100deg,var(--drone-solid) 50%,var(--manual-solid) 50%);border-color:transparent;color:#fff}
+.pick.on{box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.pick.on .pk-mark{background:rgba(255,255,255,.28)}
+.pick .t-bar{height:4px;background:rgba(0,0,0,.08)}
+.pick .t-bar i{background:currentColor;opacity:.7}
+.pick.on .t-bar{background:rgba(255,255,255,.3)}
+.pick.on .t-bar i{background:#fff;opacity:.95}
+/* not available today (already sprayed): dashed and quiet, as before */
+.pick.dis,.pick.dis:hover{background:var(--surface);color:var(--muted);filter:none}
+@media (max-width:860px){.picks{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.pick{padding:8px 4px 6px}.pick .pk-code{font-size:16px}}
 </style>
 
 </head>
@@ -12616,22 +12644,24 @@ function openSprayEvent(o) {
               disabled: blocked,
               'aria-pressed': sel ? 'true' : 'false',
               'aria-label': f.code + (blocked ? ', ' + why.toLowerCase() : sel ? ', selected' : ''),
+              title: fieldFull(f) + (f.name ? ' ' + f.name : '') + ': ' + (planHa ? 'planned ' + r2(planHa) + ' ha. ' : '') + (blocked ? why : before > 0 ? Math.round(before) + '% done earlier' : 'Not sprayed'),
               onclick: function () {
                 toggle(f);
               }
             },
             h('span', { class: 'pk-mark' }, icon('check')),
-            h('span', { class: 'pk-code' }, fieldFull(f)),
+            h('span', { class: 'pk-code' }, f.code),
             h(
               'span',
               { class: 'pk-ha' },
-              planHa ? 'planned ' + r2(planHa) + ' ha' : mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'
+              h('span', { class: 'sr' }, planHa ? 'planned ' + r2(planHa) + ' ha' : mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'),
+              h('span', { 'aria-hidden': 'true' }, r2(planHa || part.ha) + ' ha')
             ),
-            h('span', { class: 'pk-state' }, blocked ? why : before > 0 ? Math.round(before) + '% done earlier' + (part.last ? ', ' + lastOn(part) : '') : 'Not sprayed'),
+            h('span', { class: 'pk-state sr' }, blocked ? why : before > 0 ? Math.round(before) + '% done earlier' + (part.last ? ', ' + lastOn(part) : '') : 'Not sprayed'),
             mixed
               ? h(
                   'span',
-                  { class: 'pk-other' },
+                  { class: 'pk-other sr' },
                   om + ' part ' + r2(op.ha) + ' ha' + (op.done ? ' done today' : op.done_pct > 0 ? ', ' + Math.round(op.done_pct) + '%' : '')
                 )
               : null,
@@ -15720,6 +15750,7 @@ VIEWS['foliar.drone'] = function (root) {
                 class: 'pick drone' + (mixed ? ' mixed' : '') + (sel ? ' on' : '') + (why ? ' dis' : ''),
                 'data-code': f.code,
                 'data-state': why ? 'done' : sel ? 'on' : 'off',
+                title: fieldFull(f) + (f.name ? ' ' + f.name : '') + ': ' + (why || (bf > 0 ? Math.round(bf) + '% done earlier' : 'Not sprayed')),
                 disabled: !!why,
                 'aria-pressed': sel ? 'true' : 'false',
                 onclick: function () {
@@ -15728,9 +15759,9 @@ VIEWS['foliar.drone'] = function (root) {
                 }
               },
               h('span', { class: 'pk-mark' }, icon('check')),
-              h('span', { class: 'pk-code' }, fieldFull(f)),
-              h('span', { class: 'pk-ha' }, mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'),
-              h('span', { class: 'pk-state' }, why || (bf > 0 ? Math.round(bf) + '% done earlier' + (part.last ? ', ' + lastOn(part) : '') : 'Not sprayed')),
+              h('span', { class: 'pk-code' }, f.code),
+              h('span', { class: 'pk-ha' }, h('span', { class: 'sr' }, mixed ? r2(part.ha) + ' of ' + r2(f.area_ha) + ' ha' : r2(f.area_ha) + ' ha'), h('span', { 'aria-hidden': 'true' }, r2(part.ha) + ' ha')),
+              h('span', { class: 'pk-state sr' }, why || (bf > 0 ? Math.round(bf) + '% done earlier' + (part.last ? ', ' + lastOn(part) : '') : 'Not sprayed')),
               bf > 0 && !why ? h('span', { class: 't-bar' }, h('i', { style: 'width:' + Math.min(100, bf) + '%' })) : null
             )
           );
