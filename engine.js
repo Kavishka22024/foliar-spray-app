@@ -1314,7 +1314,7 @@ const ROLE_TYPES = [
     scope: 'assigned',
     tasks: ['foliar.manual', 'foliar.calendar', 'division.home'],
     fields: 'divisions',
-    sees: ['Manual spray entry (their division only)', 'Foliar calendar (view only)', 'Today (their division, no cost)', 'Field breakdown (their division)']
+    sees: ['Manual spray entry (their division only)', 'Today (their division, no cost)', 'Field breakdown (their division)']
   },
   {
     id: 'afo',
@@ -1384,7 +1384,7 @@ const SEED_ROLES = [
     tasks: ['foliar.manual', 'foliar.calendar', 'division.home'],
     scope: 'assigned'
   },
-  { type: 'pilot', name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees the drone plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
+  { type: 'pilot', name: 'Drone Pilot', description: "Enters the day's drone spray sheet for the whole estate; sees Today's plan and Tomorrow's plan, the day's results and the dashboard.", tasks: ['foliar.drone', 'foliar.calendar', 'monitor.daily'], scope: 'drone' },
   { type: 'sd', name: 'SD', description: 'Division in charge. Sees the foliar planning calendar and can edit it, the Daily results, the experiment Dashboard and the Field breakdown.', tasks: ['foliar.schedule', 'foliar.tomorrow', 'monitor.daily'], scope: 'all' },
   { type: 'viewer', name: 'Viewer', description: 'Sees the monitoring screens only.', tasks: ['monitor.daily'], scope: 'all' }
 ];

@@ -20088,7 +20088,7 @@ function pilotHome(root) {
   const tiles = fo
     ? [
         { id: 'foliar.manual', ic: 'droplet', title: 'Manual spray entry', sub: "Enter your division's manual spraying", show: has('foliar.manual'), key: 'entry' },
-        { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: has('foliar.calendar'), key: 'plan' },
+        { id: 'foliar.calendar', ic: 'calendar', title: 'Foliar calendar', sub: 'The plan (view only)', show: false, key: 'plan' }, // (no Foliar calendar for the Field Officer: Tomorrow's plan and Today's plan show the work)
         { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: "What the SD planned for your division", show: has('plan.view'), key: 'tplan' },
         { id: 'monitor.day', ic: 'clock', title: 'Today', sub: "Your division's day: plucking and spraying", show: has('division.home'), key: 'today' },
         { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields of your division', show: false, key: 'fields' }
@@ -20097,7 +20097,7 @@ function pilotHome(root) {
     { id: 'foliar.drone', ic: 'wind', title: 'Drone spray entry', sub: "Enter today's drone spraying", show: has('foliar.drone'), key: 'entry' },
     sd
       ? { id: has('foliar.schedule') ? 'foliar.schedule' : has('foliar.calendar') ? 'foliar.calendar' : 'foliar.plan', ic: 'calendar', title: 'Foliar planning calendar', sub: 'See the plan and move the stamps', show: has('foliar.schedule') || has('foliar.calendar') || has('foliar.plan'), key: 'plan' }
-      : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: has('foliar.calendar') || has('foliar.schedule') || has('foliar.plan'), key: 'plan' },
+      : { id: 'foliar.calendar', ic: 'calendar', title: 'Drone spray plan', sub: 'The foliar calendar', show: false, key: 'plan' }, // (the pilot has no calendar: Today's plan and Tomorrow's plan show the drone blocks)
     { id: 'foliar.tomorrow', ic: 'wind', title: "Tomorrow's plan", sub: 'Plan the plucking and the drone and manual spraying', show: has('foliar.tomorrow'), key: 'tomorrow' },
     { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: 'The drone blocks the SD planned', show: has('plan.view'), key: 'tplan' },
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
