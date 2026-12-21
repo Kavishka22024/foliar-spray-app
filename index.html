@@ -10827,6 +10827,45 @@ body .opm-meta .opm-sr-d { font-size: var(--fs-min); gap: 4px; }
   body .tps-in .btn.small { padding: 0 10px; }
   body .tps-pos input { width: 74px; }
 }
+/* ================= PLAN DAY SELECTOR (Tomorrow's plan: the SD may plan today or a later day) ================= */
+body .datepick.tp-daysel {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+body .tp-daysel > * {
+  min-width: 0;
+}
+body .tp-daysel .iconbtn {
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+body .tp-daysel input[type="date"] {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: var(--fs-small);
+}
+body .tp-daysel .btn.today {
+  flex: none;
+  padding: 0 9px;
+  min-height: 34px;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+body .tp-daysel .btn.today:disabled {
+  background: var(--primary);
+  color: var(--primary-ink);
+  opacity: 1;
+}
 /* ================= TYPE SCALE (user rule: the same size for the same job on every screen and every device; letters are never squeezed to make things fit, the layout gives way instead) ================= */
 :root {
   --fs-hero: 26px;
@@ -24845,7 +24884,13 @@ function tpCell(kind, pn, part, planHa) {
 }
 /** The Morning and Evening blocks of the day's drone ha with the fields of one division kept together: the SAME rule as the server (tpAssignBlocks_ in TomorrowPlan.gs), so the plan can be shown before it is saved.
  *  items = [{id, div, divSeq, seq, ha}] -> {id: {am, pm}} */
-function tpBlocks(items, blockMax) {
+function tpBlocks(items, target, blockMax) {
+  blockMax = Math.max(blockMax || target, target);
+  let r = tpBlocksCap(items, target);
+  if (r.am > target + 1e-9 || r.pm > target + 1e-9) r = tpBlocksCap(items, blockMax); // (the ideal block first; the most a block may hold only when the day does not fit)
+  return r.out;
+}
+function tpBlocksCap(items, blockMax) {
   const by = {},
     divs = [];
   items.forEach(function (i) {
@@ -24886,7 +24931,7 @@ function tpBlocks(items, blockMax) {
       });
     }
   });
-  return out;
+  return { out: out, am: am, pm: pm };
 }
 /** A bar to drag FORWARD from where the part stands now, or a number of ha to type: one per plucking / foliar of one part. Returns {el, get(), set(ha)}. onChange(ha) is called with every change. */
 function tpSlider(kind, pn, part, start, onChange, meta) {
@@ -25096,10 +25141,11 @@ function tpOpenEditor(f, curIn, whyList, opts) {
 // ----------------------------------------------------------------------------------------------------------------------------------------------------------------- THE SD's TABLE
 VIEWS['foliar.tomorrow'] = function (root) {
   const box = h('div', { class: 'tp', 'data-role': 'tomorrow', 'data-no-refresh': '' }); // (the page is never redrawn quietly under the SD's hands)
-  root.appendChild(pageHead("Plan tomorrow's work", 'Tap a field to plan its plucking and foliar spray for tomorrow. The round bubble shows the whole plan on one screen and sends it.'));
+  root.appendChild(pageHead("Plan the work", 'Pick the day (tomorrow, or today when you plan after midnight), then tap a field to plan its plucking and foliar spray. The round bubble shows the whole plan on one screen and sends it.'));
   root.appendChild(box);
   box.appendChild(skeleton(4));
   let data = null,
+    day = '', // the day being planned ('' = tomorrow; the SD may pick today or a later day)
     plan = {}, // field_id -> {drone, man, pl}: ha planned for tomorrow (foliar drone, foliar manual, plucking of the whole field)
     saved = '', // the plan as last saved, to know whether something changed
     savedRows = {}, // the plan as the server has it (with the Morning / Evening shares of the drone ha): field_id -> {drone, am, pm}
@@ -25140,6 +25186,33 @@ VIEWS['foliar.tomorrow'] = function (root) {
   const dayName = function (iso) {
     return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ', ' + fullDate(iso);
   };
+
+  const dayAdd = function (iso, n) {
+    return new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  };
+  /** 'today' / 'tomorrow' / the date: what the planned day is called in the page's sentences */
+  const dayWord = function () {
+    return data.tomorrow === data.today ? 'today' : data.tomorrow === dayAdd(data.today, 1) ? 'tomorrow' : fullDate(data.tomorrow);
+  };
+  /** Plan another day (today up to two weeks ahead): what is on the screen and not saved is asked about first; the plan of the new day is loaded from the server. */
+  function changeDay(iso) {
+    if (!iso || !data || iso === data.tomorrow || iso < data.today || iso > dayAdd(data.today, 14)) return draw();
+    const go = function () {
+      day = iso;
+      saved = '';
+      plan = {};
+      hand = {};
+      why = {};
+      selDiv = null;
+      if (panel && panel.api) panel.api.close();
+      load();
+    };
+    if (!dirty()) return go();
+    modal('Change the day?', h('p', null, 'The plan on the screen is not saved. It will be lost.'), [
+      { label: 'Stay', onclick: function (m) { m.close(); draw(); } },
+      { label: 'Change the day', kind: 'primary', onclick: function (m) { m.close(); go(); } }
+    ]);
+  }
 
   const PLAN_TAB = '__plan';
   // ---- the table
@@ -25328,6 +25401,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
           dr.map(function (i) {
             return { id: i.f.field_id, div: i.d.division_id, divSeq: i.d.seq || 0, seq: i.f.seq || 0, ha: i.drone };
           }),
+          data.limits.fill || data.limits.block_max,
           data.limits.block_max
         );
     out.forEach(function (i) {
@@ -25687,7 +25761,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         });
     };
     return {
-      title: "Tomorrow's plan",
+      title: data.tomorrow === data.today ? "Today's plan" : data.tomorrow === dayAdd(data.today, 1) ? "Tomorrow's plan" : 'Plan for ' + fullDate(data.tomorrow),
       date: dayName(data.tomorrow),
       am: pick('am', function (i) { return i.am; }),
       pm: pick('pm', function (i) { return i.pmB; }),
@@ -25742,6 +25816,18 @@ VIEWS['foliar.tomorrow'] = function (root) {
   // ---- drawing the page
   function draw() {
     clear(box);
+    const dIn = h('input', { type: 'date', value: data.tomorrow, min: data.today, max: dayAdd(data.today, 14), 'aria-label': 'Day to plan', 'data-role': 'tp-day-input', onchange: function () { changeDay(dIn.value); } });
+    box.appendChild(
+      h(
+        'div',
+        { class: 'datepick tp-daysel', 'data-role': 'tp-daysel' },
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Previous day', 'data-role': 'tp-day-prev', disabled: data.tomorrow <= data.today, onclick: function () { changeDay(dayAdd(data.tomorrow, -1)); } }, icon('left')),
+        dIn,
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Next day', 'data-role': 'tp-day-next', disabled: data.tomorrow >= dayAdd(data.today, 14), onclick: function () { changeDay(dayAdd(data.tomorrow, 1)); } }, icon('right')),
+        h('button', { type: 'button', class: 'btn today', 'data-role': 'tp-day-today', disabled: data.tomorrow === data.today, onclick: function () { changeDay(data.today); } }, 'Today'),
+        h('button', { type: 'button', class: 'btn today', 'data-role': 'tp-day-tomorrow', disabled: data.tomorrow === dayAdd(data.today, 1), onclick: function () { changeDay(dayAdd(data.today, 1)); } }, 'Tomorrow')
+      )
+    );
     box.appendChild(
       h(
         'div',
@@ -25764,7 +25850,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     const go = function () {
       run(btn, function () {
         const mine = Object.keys(hand).filter(function (id) { return plan[id]; });
-        return api('api_tomorrowAuto', { hand: mine.map(function (id) { return { field_id: id, drone_ha: plan[id].drone }; }) }).then(function (r) {
+        return api('api_tomorrowAuto', { tomorrow: data.tomorrow, hand: mine.map(function (id) { return { field_id: id, drone_ha: plan[id].drone }; }) }).then(function (r) {
           const keep = {};
           mine.forEach(function (id) { keep[id] = plan[id]; });
           plan = keep;
@@ -25775,7 +25861,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
             why[p.field_id] = p.why;
           });
           selDiv = PLAN_TAB;
-          if (!r.picks.length && !mine.length) toast('Nothing is due for tomorrow.');
+          if (!r.picks.length && !mine.length) toast('Nothing is due for ' + dayWord() + '.');
           draw();
         });
       }).then(function () {}, function (e) { toast(e.message || 'The system could not plan.'); });
@@ -25789,14 +25875,14 @@ VIEWS['foliar.tomorrow'] = function (root) {
   }
   /** CLEAR PLAN: everything planned for tomorrow goes (what was planned here AND on the monitoring tabs); the saved plan is emptied at once. */
   function clearPlan(btn) {
-    modal('Clear tomorrow\'s plan?', h('p', null, 'Every planned field goes: the system plan and everything planned by hand, here and on Plucking / Foliar monitoring. The saved plan is emptied now.'), [
+    modal('Clear the plan for ' + dayWord() + '?', h('p', null, 'Every planned field goes: the system plan and everything planned by hand, here and on Plucking / Foliar monitoring. The saved plan is emptied now.'), [
       { label: 'Keep the plan', onclick: function (m) { m.close(); } },
       {
         label: 'Clear plan',
         kind: 'danger',
         onclick: function (m, b) {
           run(b, function () {
-            return api('api_clearTomorrowPlan').then(function () {
+            return api('api_clearTomorrowPlan', data.tomorrow).then(function () {
               m.close();
               toast('The plan is cleared.');
               why = {};
@@ -25809,9 +25895,10 @@ VIEWS['foliar.tomorrow'] = function (root) {
   }
   /** (Re)load the figures. keep = the SD's unsaved plan stays; otherwise the plan is the one saved on the server. */
   function load(afterSave) {
-    return api('api_tomorrowTable').then(
+    return api('api_tomorrowTable', day).then(
       function (d) {
         data = d;
+        day = d.tomorrow;
         if (afterSave || !saved) {
           plan = {};
           savedRows = {};

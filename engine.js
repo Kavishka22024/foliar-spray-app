@@ -1227,11 +1227,11 @@ const PARAMS = [
     group: 'Foliar schedule',
     type: 'number',
     unit: 'ha',
-    def: 5,
+    def: 4.5,
     min: 0.5,
     max: 50,
     dated: false,
-    help: 'A stamp can only be dropped into a morning or evening block if the block then holds this many ha or less.'
+    help: 'The most a morning or an evening block may hold (the drone team sometimes sprays up to 4.5 ha in a block). A stamp can only be dropped into a block if the block then holds this many ha or less. The system aims at the ideal block below and uses this limit only when it must.'
   },
   {
     key: 'foliar_day_max_ha',
@@ -1247,7 +1247,7 @@ const PARAMS = [
   },
   {
     key: 'foliar_morning_fill_ha',
-    label: "Tomorrow's drone spray: ha planned in the morning",
+    label: "Drone spray plan: ideal ha in a morning or evening block",
     group: 'Foliar schedule',
     type: 'number',
     unit: 'ha',
@@ -1255,7 +1255,7 @@ const PARAMS = [
     min: 0.5,
     max: 50,
     dated: false,
-    help: "The morning is filled with this many ha; what a field needs above it is planned for the evening (the evening holds up to the block limit above). The drone team may still spray the evening ha in the morning and enter it that way."
+    help: "The system plans this many ha in the morning and this many in the evening (a division stays together in one block). Only when the day needs more than two such blocks are the blocks filled up to the block limit above. The drone team may still spray the evening ha in the morning and enter it that way."
   },
   {
     key: 'foliar_pluck_window_days',
@@ -7874,6 +7874,17 @@ function tpForced_(s) {
   return /^SD:\d{4}-\d{2}-\d{2}:F/.test(String(s.template_id || ''));
 }
 
+/** THE DAY BEING PLANNED. The plan is normally for tomorrow, but the SD may plan today (a plan made after midnight for this morning) or any day up to 14 days ahead. `req` = the day the page asks for.
+ *  lenient: a missing or unusable day means tomorrow; strict (saving): a day that is not allowed fails (the page is out of date). The figures of a day D are those as they stand at the end of the day before it (D - 1),
+ *  so the planning functions below are given addDays_(D, -1) as their "today". */
+function tpPlanDay_(today, req, strict) {
+  const r = String(req || '');
+  if (!r) return addDays_(today, 1);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(r) && r >= today && r <= addDays_(today, 14)) return r;
+  if (strict) fail_('The day has changed since this page was opened. Reload the page and plan again.', 'VALIDATION');
+  return addDays_(today, 1);
+}
+
 /** Plucking, spraying and the parts of every field for the day after `today`. */
 function tpFields_(today, params) {
   const tomorrow = addDays_(today, 1),
@@ -8018,7 +8029,7 @@ function api_tomorrowPlan(token) {
       tomorrow: t.tomorrow,
       month: t.month,
       window_from: t.from,
-      limits: { am_fill: Number(params.foliar_morning_fill_ha) || 4, block_max: Number(params.foliar_block_max_ha) || 5, day_max: Number(params.foliar_day_max_ha) || 9 },
+      limits: { am_fill: Number(params.foliar_morning_fill_ha) || 4, block_max: Number(params.foliar_block_max_ha) || 4.5, day_max: Number(params.foliar_day_max_ha) || 9 },
       divisions: order
         .filter(function (d) {
           return d.fields.length;
@@ -8067,10 +8078,11 @@ function api_saveTomorrowPlan(token, p) {
     if (picksIn.length > 200) fail_('Too many fields.', 'VALIDATION');
     const today = todayStr_(),
       params = getParams_(today);
-    if (p.tomorrow && String(p.tomorrow) !== addDays_(today, 1)) fail_('The day has changed since this page was opened. Reload the page and plan again.', 'VALIDATION');
-    ensureMonth_(monthKey_(addDays_(today, 1)), today); // (before the lock: it takes the lock itself when a month has to be made)
+    const planDay = tpPlanDay_(today, p.tomorrow, true),
+      asOf = addDays_(planDay, -1); // (the figures as they stand the evening before the planned day)
+    ensureMonth_(monthKey_(planDay), today); // (before the lock: it takes the lock itself when a month has to be made)
     return withLock_(function () {
-      const t = tpFields_(today, params);
+      const t = tpFields_(asOf, params);
       const tomorrow = t.tomorrow,
         by = c.user.username,
         now = nowIso_();
@@ -8082,7 +8094,7 @@ function api_saveTomorrowPlan(token, p) {
       const tableById = function () {
         if (!table) {
           table = {};
-          tpTable_(today, params).fields.forEach(function (x) {
+          tpTable_(asOf, params).fields.forEach(function (x) {
             table[x.field_id] = x;
           });
         }
@@ -8155,8 +8167,9 @@ function api_saveTomorrowPlan(token, p) {
           return { id: id, div: f.division_id, divSeq: f.division_seq || 0, seq: f.seq || 0, ha: clean[id].drone };
         });
       if (forBlocks.length) {
-        const bm = Number(params.foliar_block_max_ha) || 5;
-        const made = tpAssignBlocks_(forBlocks, bm);
+        const bm = Number(params.foliar_block_max_ha) || 4.5,
+          fill = Math.min(Number(params.foliar_morning_fill_ha) || 4, bm);
+        const made = tpAssignBlocks_(forBlocks, fill, bm);
         forBlocks.forEach(function (it) {
           clean[it.id].am = made[it.id].am;
           clean[it.id].pm = made[it.id].pm;
@@ -8233,7 +8246,7 @@ function api_saveTomorrowPlan(token, p) {
           });
       });
       // 3. the loads, with the new SD blocks in
-      const blockMax = Number(params.foliar_block_max_ha) || 5,
+      const blockMax = Number(params.foliar_block_max_ha) || 4.5,
         dayMax = Number(params.foliar_day_max_ha) || 9,
         horizon = planHorizon_(today);
       const L = {},
@@ -8600,7 +8613,14 @@ function tpTable_(today, params) {
 
 /** The Morning and Evening blocks of the day's drone ha, with the fields of one division kept together (the divisions lie in different places: fewer journeys). items = [{id, div, divSeq, seq, ha}]. A
  *  division goes whole into the Morning block when it fits, else whole into the Evening block, else it is split field by field (a field is split only when it must be). Returns {id: {am, pm}}. */
-function tpAssignBlocks_(items, blockMax) {
+/** The ideal block is `target` ha (4: morning and evening alike); only when the day does not fit into two such blocks are the blocks filled up to `blockMax` (4.5), the most a block may hold. */
+function tpAssignBlocks_(items, target, blockMax) {
+  blockMax = Math.max(blockMax || target, target);
+  let r = tpAssignCap_(items, target);
+  if (r.am > target + 1e-9 || r.pm > target + 1e-9) r = tpAssignCap_(items, blockMax);
+  return r.out;
+}
+function tpAssignCap_(items, blockMax) {
   const by = {},
     divs = [];
   items.forEach(function (i) {
@@ -8641,7 +8661,7 @@ function tpAssignBlocks_(items, blockMax) {
       });
     }
   });
-  return out;
+  return { out: out, am: am, pm: pm };
 }
 
 /** What the SD has saved for tomorrow, one row per field: drone ha (and its Morning / Evening share), manual foliar ha, plucking ha of each part. */
@@ -8691,18 +8711,18 @@ function tpSetHand_(tomorrow, ids, by, now) {
 }
 
 /** The planning table for the SD: divisions (the SD's own first) with their fields and the figures of tpTable_, and the plan saved so far. */
-function api_tomorrowTable(token) {
+function api_tomorrowTable(token, day) {
   return wrap_(function () {
-    return tpTableData_(authz_(token, ['foliar.tomorrow']), false);
+    return tpTableData_(authz_(token, ['foliar.tomorrow']), false, day);
   });
 }
 /** The table of api_tomorrowTable for the context c; limited = only the fields of the account (the read-only monitors of the Field Officer). */
-function tpTableData_(c, limited) {
+function tpTableData_(c, limited, day) {
   {
     settleSafe_();
     const today = todayStr_(),
       params = getParams_(today);
-    const t = tpTable_(today, params);
+    const t = tpTable_(addDays_(tpPlanDay_(today, day, false), -1), params);
     ensureMonth_(t.month, today);
     const hand = tpHand_(t.tomorrow);
     const own = userDivisions_(c.user) || [];
@@ -8729,7 +8749,7 @@ function tpTableData_(c, limited) {
       today: today,
       tomorrow: t.tomorrow,
       month: t.month,
-      limits: { block_max: Number(params.foliar_block_max_ha) || 5, day_max: Number(params.foliar_day_max_ha) || 9 },
+      limits: { fill: Math.min(Number(params.foliar_morning_fill_ha) || 4, Number(params.foliar_block_max_ha) || 4.5), block_max: Number(params.foliar_block_max_ha) || 4.5, day_max: Number(params.foliar_day_max_ha) || 9 },
       can_plan: !limited,
       divisions: order,
       plan: tpSavedPlan_(t.tomorrow)
@@ -8749,8 +8769,7 @@ function api_saveTomorrowField(token, p) {
   const pre = wrap_(function () {
     authz_(token, ['foliar.tomorrow']);
     const today = todayStr_(),
-      tomorrow = addDays_(today, 1);
-    if (p.tomorrow && String(p.tomorrow) !== tomorrow) fail_('The day has changed since this page was opened. Reload the page and plan again.', 'VALIDATION');
+      tomorrow = tpPlanDay_(today, p.tomorrow, true);
     const id = String(p.field_id || '');
     if (!fieldIndex_()[id]) fail_('This is not a field that can be planned.', 'VALIDATION');
     const picks = [],
@@ -8774,8 +8793,8 @@ function api_saveTomorrowField(token, p) {
   return api_saveTomorrowPlan(token, pre.data);
 }
 /** CLEAR PLAN: tomorrow's saved plan is emptied, the hand-planned flags too (what was planned on the monitoring tabs goes as well). */
-function api_clearTomorrowPlan(token) {
-  const r = api_saveTomorrowPlan(token, { tomorrow: addDays_(todayStr_(), 1), picks: [], hand: [] });
+function api_clearTomorrowPlan(token, day) {
+  const r = api_saveTomorrowPlan(token, { tomorrow: tpPlanDay_(todayStr_(), day, false), picks: [], hand: [] });
   return r;
 }
 /** Operation monitoring (Plucking / Foliar): the same figures as the planning table, each field with its colours (mon). */
@@ -9003,9 +9022,10 @@ function api_tomorrowAuto(token, p) {
     settleSafe_();
     const today = todayStr_(),
       params = getParams_(today),
-      tomorrow = addDays_(today, 1);
-    const t = tpTable_(today, params),
-      recent = tpRecent_(today, tomorrow),
+      tomorrow = tpPlanDay_(today, p && p.tomorrow, false),
+      asOf = addDays_(tomorrow, -1);
+    const t = tpTable_(asOf, params),
+      recent = tpRecent_(asOf, tomorrow),
       dayMax = Number(params.foliar_day_max_ha) || 9;
     // FIELDS A PERSON PLANNED BY HAND are never touched: the system skips them and their drone ha count against the day limit. The page sends them (p.hand = [{field_id, drone_ha}]),
     // it knows the unsaved ones too; without it the saved flags are used.
