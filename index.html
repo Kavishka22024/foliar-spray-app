@@ -7478,6 +7478,16 @@ nav.tabs button.soon.on{opacity:1}
 .opt-dl{display:inline-flex;flex-direction:column;align-items:center;min-width:150px;font-weight:600;line-height:1.15}.opt-dl small{color:var(--primary);font-weight:700;font-size:.72rem}
 .opt-date .btn[disabled]{opacity:.35;cursor:default}
 .dv-pair.single{grid-template-columns:minmax(0,640px)}
+.opm-st{display:flex;flex-direction:column;gap:10px}
+.opm-sr{display:grid;grid-template-columns:auto auto auto minmax(80px,1fr) auto auto;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
+.opm-sr .opm-dot{width:16px;height:16px}
+.opm-sr-ic svg{width:22px;height:22px;color:var(--muted)}
+.opm-sr-bar{display:block;min-width:80px}.opm-sr-bar .tpc-bar{display:block;position:relative;width:100%;height:16px;border-radius:99px;overflow:hidden;background:var(--line);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.opm-sr-pct{font-size:1.2rem;min-width:3.2ch;text-align:right}
+.opm-sr-d{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);font-weight:600;white-space:nowrap}.opm-sr-d svg{width:16px;height:16px;color:var(--muted)}
+.tpf-rchip.none{background:var(--line);color:var(--muted)}
+.tpf-simple .tps-now,.tpf-simple .tps-to,.tpf-simple .tps-note,.tpf-simple .tps-d,.tpf-simple .tps-ha,.tpf-simple .tpf-top small{display:none}
+@media (max-width:560px){.opm-sr{grid-template-columns:auto auto auto minmax(60px,1fr) auto}.opm-sr-d{grid-column:1/-1}}
 .opt-pp{display:flex;flex-direction:column;gap:6px}
 .opt-ph{display:flex;align-items:baseline;gap:8px}.opt-ph b{font-size:1.6rem}.opt-ph i{margin-left:auto;font-style:normal;font-weight:700}
 .opt-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
@@ -21050,7 +21060,8 @@ function tpOpenEditor(f, curIn, whyList, opts) {
   );
   // the plucking card: the round the field is in, and ONE BAR PER SIDE (drone part, manual part) to drag forward from where that side stands now. The plan keeps one figure for the field (the two sides added up);
   // a figure that was saved is shown with the drone side filled first, then the manual side. The sides together cannot pass what is left of the field's round.
-  if (f.pluck) {
+  const only = (opts && opts.only) || ''; // 'pluck' / 'foliar': the Operation monitoring windows show ONE kind of work (and no totals)
+  if (f.pluck && only !== 'foliar') {
     const sides = ['Drone', 'Manual'].filter(function (pn) {
       return tpSideX(f, pn);
     });
@@ -21095,14 +21106,16 @@ function tpOpenEditor(f, curIn, whyList, opts) {
         'div',
         { class: 'tpf-card pluck', 'data-card': 'pluck' },
         h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon('leaf'), h('b', null, 'Plucking'), h('small', { class: 'num' }, numf(f.area_ha, 2) + ' ha, the whole field')), clearP),
-        tpRoundBanner(f),
+        only ? null : tpRoundBanner(f),
         h('div', { class: 'tpf-psides', 'data-role': 'pluck-sides' }, body)
       )
     );
   }
   ['Drone', 'Manual'].forEach(function (pn) {
+    if (only === 'pluck') return;
     const part = f.parts[pn],
       cls = pn.toLowerCase();
+    if (only && !part) return; // (the monitor window shows the parts that exist, no 'no part' cards)
     const head = function (extra) {
       return h('div', { class: 'tpf-top' }, h('div', { class: 'tpf-t' }, icon(pn === 'Drone' ? 'wind' : 'tractor'), h('b', null, 'Foliar ' + cls), part ? h('small', { class: 'num' }, numf(part.ha, 2) + ' ha') : null), extra || null);
     };
@@ -21132,7 +21145,7 @@ function tpOpenEditor(f, curIn, whyList, opts) {
   totals();
   const clearAll = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-all', onclick: function () { Object.keys(sl).forEach(function (k) { sl[k].set(0); }); } }, icon('x'), 'Clear all');
   const msg = h('div', { 'data-role': 'tpf-msg' });
-  const body = h('div', { class: 'stack' }, msg, opts && opts.head ? opts.head : null, whyList && whyList.length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), whyList.map(function (w) { return h('div', null, w); })) : null, totBox, cards, h('div', { class: 'tpf-clear' }, clearAll));
+  const body = h('div', { class: 'stack' + (only ? ' tpf-simple' : '') }, msg, opts && opts.head ? opts.head : null, whyList && whyList.length ? h('div', { class: 'tpf-why', 'data-role': 'tpf-why' }, h('b', null, 'Why the system planned it'), whyList.map(function (w) { return h('div', null, w); })) : null, only ? null : totBox, cards, only ? null : h('div', { class: 'tpf-clear' }, clearAll));
   modal((opts && opts.title) || f.label || f.code, body, [
     { label: 'Cancel', onclick: function (m) { m.close(); } },
     {
@@ -23532,6 +23545,11 @@ function opmWhyFoliar(m) {
   };
   return ['Drone', 'Manual'].map(function (pn) { return one(pn, m.parts[pn]); }).filter(Boolean).join(' ');
 }
+const OPM_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** 2026-12-14 -> '14 Dec' (the day a round started). */
+function opmDay(d) {
+  return Number(String(d).slice(8, 10)) + ' ' + OPM_MON[Number(String(d).slice(5, 7)) - 1];
+}
 function opMonitorView(kind) {
   return function (root) {
     const isP = kind === 'pluck';
@@ -23659,15 +23677,39 @@ function opMonitorView(kind) {
       });
       box.appendChild(wrap);
     }
+    /** The status of the field for THIS monitor only, drawn: per row a round chip (R3 / F2), the bar of that round (how far it is done), the %, and the day the round started. */
+    function statusBlock(f) {
+      const row = function (ico, kind, x, ext, mon, label) {
+        const none = !x || mon.s === 'n';
+        const v = x ? tpView(kind, x, ext, 0) : null;
+        return h(
+          'div',
+          { class: 'opm-sr s-' + mon.s, 'data-role': 'opm-sr', 'data-status': mon.s },
+          h('i', { class: 'opm-dot s-' + mon.s, title: OPM_WORD[mon.s] }),
+          h('span', { class: 'opm-sr-ic', title: label }, icon(ico)),
+          none ? h('b', { class: 'tpf-rchip none' }, kind === 'pluck' ? 'R' : 'F') : h('b', { class: 'tpf-rchip ' + tpKl(kind, v.round) }, (kind === 'pluck' ? 'R' : 'F') + v.round),
+          h('span', { class: 'opm-sr-bar' }, none ? h('span', { class: 'tpc-bar', 'aria-hidden': 'true' }) : tpLayers(kind, v)),
+          h('b', { class: 'opm-sr-pct num' }, none ? '' : Math.round(v.done) + '%'),
+          h('span', { class: 'opm-sr-d num' }, icon('calendar'), mon.start ? opmDay(mon.start) : '-')
+        );
+      };
+      const rows = [];
+      if (isP) {
+        if (f.pluck) rows.push(row('leaf', 'pluck', f.pluck, f.area_ha, f.mon.pluck, 'Plucking'));
+      } else {
+        ['Drone', 'Manual'].forEach(function (pn) {
+          const part = f.parts[pn];
+          if (part) rows.push(row(pn === 'Drone' ? 'drone' : 'hand', 'foliar', part.foliar, part.ha, f.mon.foliar.parts[pn], pn));
+        });
+      }
+      return h('div', { class: 'opm-st', 'data-role': 'opm-pop' }, rows);
+    }
     function openField(f) {
       const p = plan[f.field_id];
       if (!data.can_plan) return openView(f, p);
-      const chip = function (title, m, why) {
-        return h('div', { class: 'opm-pop-i' }, h('i', { class: 'opm-dot s-' + m }), h('span', null, h('b', null, title + ': ' + OPM_WORD[m]), h('small', null, why)));
-      };
-      const head = h('div', { class: 'opm-pop', 'data-role': 'opm-pop' }, chip('Plucking', f.mon.pluck.s, opmWhyPluck(f.mon.pluck)), chip('Foliar', f.mon.foliar.s, opmWhyFoliar(f.mon.foliar)));
       tpOpenEditor(f, p ? { drone: p.drone, man: p.man, pl: p.pl } : null, null, {
-        head: head,
+        head: statusBlock(f),
+        only: isP ? 'pluck' : 'foliar',
         saveLabel: 'Plan for tomorrow',
         onSave: function (e, m, b, msg) {
           clear(msg);
@@ -23686,19 +23728,16 @@ function opMonitorView(kind) {
         }
       });
     }
-    /** The Field Officer's window: the same status banner, to look at (no planning). */
+    /** The Field Officer's window: the same drawn status of this monitor, to look at (no planning). */
     function openView(f, p) {
-      const chip = function (title, m, why) {
-        return h('div', { class: 'opm-pop-i' }, h('i', { class: 'opm-dot s-' + m }), h('span', null, h('b', null, title + ': ' + OPM_WORD[m]), h('small', null, why)));
-      };
-      const body = h('div', { class: 'stack', 'data-role': 'opm-view' }, h('div', { class: 'opm-pop', 'data-role': 'opm-pop' }, chip('Plucking', f.mon.pluck.s, opmWhyPluck(f.mon.pluck)), chip('Foliar', f.mon.foliar.s, opmWhyFoliar(f.mon.foliar))));
-      if (p && p.drone + p.man + p.pl > 0) {
-        const bits = [];
-        if (p.pl > 0) bits.push(h('span', null, icon('leaf'), 'Plucking ' + numf(p.pl, 2) + ' ha'));
-        if (p.drone > 0) bits.push(h('span', null, icon('drone'), 'Drone foliar ' + numf(p.drone, 2) + ' ha'));
-        if (p.man > 0) bits.push(h('span', null, icon('hand'), 'Manual foliar ' + numf(p.man, 2) + ' ha'));
-        body.appendChild(h('div', { class: 'opm-pl-box' }, h('small', { class: 'opt-k' }, 'Planned for tomorrow'), h('div', { class: 'opm-pl-row' }, bits)));
+      const body = h('div', { class: 'stack', 'data-role': 'opm-view' }, statusBlock(f));
+      const bits = [];
+      if (p) {
+        if (isP && p.pl > 0) bits.push(h('span', null, icon('leaf'), numf(p.pl, 2) + ' ha'));
+        if (!isP && p.drone > 0) bits.push(h('span', null, icon('drone'), numf(p.drone, 2) + ' ha'));
+        if (!isP && p.man > 0) bits.push(h('span', null, icon('hand'), numf(p.man, 2) + ' ha'));
       }
+      if (bits.length) body.appendChild(h('div', { class: 'opm-pl-box' }, h('div', { class: 'opm-pl-row' }, icon('calendar'), bits)));
       modal(f.label, body, [{ label: 'Close', onclick: function (m) { m.close(); } }]);
     }
     function load() {
