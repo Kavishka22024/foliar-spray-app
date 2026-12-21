@@ -21311,14 +21311,12 @@ VIEWS['foliar.tomorrow'] = function (root) {
         h('button', { type: 'button', class: 'btn primary small tp-auto', 'data-role': 'tp-auto', onclick: function (ev) { letSystemPlan(ev.currentTarget); } }, icon('sliders'), 'Let system plan')
       )
     );
-    if (autoMsg) box.appendChild(autoMsg);
     box.appendChild(keyEl());
     if (!data.divisions.length) box.appendChild(emptyState('No field is set up for planning yet.', 'map'));
     else box.appendChild(tableEl());
     paintBubble();
     if (panel) panel.paint();
   }
-  let autoMsg = null;
   /** The button: the system makes the plan an SD would ideally make (server rules, api_tomorrowAuto); it replaces the plan on the screen (nothing is saved until the SD presses Save plan). */
   function letSystemPlan(btn) {
     const go = function () {
@@ -21331,16 +21329,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
             why[p.field_id] = p.why;
           });
           selDiv = PLAN_TAB;
-          const lines = [];
-          if (!r.picks.length) lines.push('Nothing is due for tomorrow by the usual rules (partly plucked fields, rounds 7 days old, unfinished foliar rounds, fields plucked in the last 2 days).');
-          else
-            lines.push(
-              'The system planned ' + fieldsWord(r.totals.fields) + ': plucking ' + numf(r.totals.pluck_ha, 2) + ' ha, foliar spraying ' + numf(r.totals.foliar_ha, 2) + ' ha. Tap a field to change it or take it out, then press Save plan.'
-            );
-          r.skipped.forEach(function (x) {
-            lines.push(x.code + ': ' + numf(x.ha, 2) + ' ha of drone spraying left out (' + x.reason + ').');
-          });
-          autoMsg = msgBox(r.picks.length ? 'ok' : 'warn', lines.map(function (l) { return h('div', null, l); }));
+          if (!r.picks.length) toast('Nothing is due for tomorrow.'); // (no green message above the table any more: the plan speaks for itself)
           draw();
         });
       }).then(function () {}, function (e) { toast(e.message || 'The system could not plan.'); });
@@ -21356,7 +21345,6 @@ VIEWS['foliar.tomorrow'] = function (root) {
     return api('api_tomorrowTable').then(
       function (d) {
         data = d;
-        autoMsg = null;
         if (afterSave || !saved) {
           plan = {};
           savedRows = {};
