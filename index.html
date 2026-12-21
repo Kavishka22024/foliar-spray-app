@@ -15749,7 +15749,7 @@ function entryScreen(root, cfg) {
     if (kind === 'done')
       state =
         'Recorded: ' +
-        cfg.recorded(rec) +
+        cfg.recorded(rec, f) +
         (rec.round ? '  |  round ' + rec.round.no + ', day ' + rec.round.day + (rec.round.complete ? ' (complete)' : '') : '');
     else if (kind === 'idle') state = cfg.idle(f);
     else state = cfg.summary(f, data) + (data.complete ? '  |  round complete' : '');
@@ -17287,6 +17287,51 @@ function plotParts(f) {
     return f.parts && f.parts[p] && f.parts[p].ha > 0;
   });
 }
+/** Plucking is entered as ONE bar for the whole field, except on the yield sample field of a division (f.sample): its two 1 ha plots (drone, manual) are entered side by side with their weights.
+ *  A mixed field that is not a sample field is still stored per part (drone / manual records), so the one bar is shared out over the two parts by what is left of each part's round: both parts move together
+ *  and finish together. */
+function pluckWhole(f) {
+  return !!f && f.method === 'Mixed' && !f.sample;
+}
+/** The parts of a whole-field bar that can still take plucking (a part finished today and not entered again is left out). */
+function wholeParts(f, existing) {
+  return plotParts(f).filter(function (p) {
+    return !(f.parts[p].done && !plotPart(existing, p));
+  });
+}
+/** What the one bar of a mixed field means: the ha of its open parts, what earlier days did of them, and what today's entry already holds. */
+function wholeFigures(f, existing) {
+  const ps = wholeParts(f, existing);
+  let ext = 0,
+    done = 0,
+    today = 0;
+  ps.forEach(function (p) {
+    const e = plotPart(existing, p);
+    ext += f.parts[p].ha;
+    done += f.parts[p].done_ha || 0;
+    today += e ? Number(e.area_ha) || 0 : 0;
+  });
+  return { parts: ps, ext: Math.round(ext * 1000) / 1000, done: Math.round(done * 1000) / 1000, today: Math.round(today * 1000) / 1000 };
+}
+/** Share the ha of the one bar out over the parts, in proportion to what is left of each part's round (the end of the bar finishes both). */
+function wholeSplit(f, ps, g) {
+  const rem = ps.map(function (p) {
+    return { p: p, r: Math.max(f.parts[p].ha - (f.parts[p].done_ha || 0), 0) };
+  });
+  const R = rem.reduce(function (n, x) {
+    return n + x.r;
+  }, 0);
+  const out = {};
+  rem.forEach(function (x) {
+    if (x.r <= 0.0005) return;
+    if (g.complete || g.area >= R - 0.0005) out[x.p] = { kg: '', area_ha: Math.round(x.r * 1000) / 1000, complete: true };
+    else {
+      const a = Math.round(((g.area * x.r) / R) * 1000) / 1000;
+      if (a > 0.0005) out[x.p] = { kg: '', area_ha: a, complete: false };
+    }
+  });
+  return { parts: out };
+}
 function partIdle(pp) {
   return pp.done ? 'Done this round' : pp.done_ha > 0 ? r2(pp.done_ha) + ' of ' + r2(pp.ha) + ' ha done' + (pp.last ? ', ' + lastOn(pp) : '') : 'Not started';
 }
@@ -17435,7 +17480,7 @@ VIEWS['pluck.entry'] = function (root) {
     // the AFO's Home is this page: a small way to the plan the SD made for tomorrow (the Plucking button there brings the AFO back)
     headAction: isAfoUser() && hasTask('plan.view') ? h('button', { type: 'button', class: 'btn afo-planlink', 'data-role': 'afo-plan', onclick: function () { S.go('plan.view'); } }, icon('calendar'), "Tomorrow's plan") : null,
     intro:
-      'Tap a field card and slide to show how much of the field was plucked. Slide to the right end when the round is finished. A field sprayed partly by drone and partly by hand has two sides: drone on the left, manual on the right.',
+      'Tap a field card and slide to show how much of the field was plucked. Slide to the right end when the round is finished. The yield sample field of a division has two sides to enter: the drone 1 ha plot on the left and the manual 1 ha plot on the right.',
     idle: function (f) {
       const p = f.progress;
       return 'Round ' + p.round + (p.done_ha > 0 ? ', day ' + p.day_no + ': ' + p.done_ha + ' of ' + r2(f.area_ha) + ' ha done' + (p.last ? ', ' + lastOn(p) : '') : ': not started');
@@ -17445,6 +17490,13 @@ VIEWS['pluck.entry'] = function (root) {
       return p.done_ha > 0 ? Math.min(100, Math.round((p.done_ha / f.area_ha) * 100)) : null;
     },
     summary: function (f, d) {
+      if (d.parts && pluckWhole(f)) {
+        const tot = plotParts(f).reduce(function (n, p) {
+          const x = plotPart(d, p);
+          return n + (x ? Number(x.area_ha) || 0 : 0);
+        }, 0);
+        return r2(tot) + ' ha';
+      }
       if (d.parts) {
         const ps = plotParts(f)
           .map(function (p) {
@@ -17456,7 +17508,15 @@ VIEWS['pluck.entry'] = function (root) {
       }
       return r2(d.area_ha) + ' ha';
     },
-    recorded: function (r) {
+    recorded: function (r, f) {
+      if (r.parts && pluckWhole(f))
+        return (
+          r2(
+            PLUCK_PARTS.reduce(function (n, p) {
+              return n + (r.parts[p] ? Number(r.parts[p].area_ha) || 0 : 0);
+            }, 0)
+          ) + ' ha plucked'
+        );
       if (r.parts)
         return PLUCK_PARTS.filter(function (p) {
           return r.parts[p];
@@ -17531,7 +17591,7 @@ VIEWS['pluck.entry'] = function (root) {
     },
     /** The card of a field with two parts: drone on the left, manual on the right, each in its own colour. */
     halves: function (f, kind, data, rec) {
-      if (f.method !== 'Mixed') return null;
+      if (f.method !== 'Mixed' || pluckWhole(f)) return null; // (only a yield sample field shows its two plots)
       return h(
         'div',
         { class: 'halves' },
@@ -17551,9 +17611,10 @@ VIEWS['pluck.entry'] = function (root) {
       );
     },
     popup: function (f, existing, ctl) {
-      if (f.method === 'Mixed') return mixedPluckPopup(f, existing, ctl);
+      if (f.method === 'Mixed' && !pluckWhole(f)) return mixedPluckPopup(f, existing, ctl);
       const p = f.progress;
-      const sl = roundSlider(f.area_ha, p.done_ha, existing ? existing.area_ha : 0);
+      const wf = pluckWhole(f) ? wholeFigures(f, existing) : null; // (one bar over both parts of a mixed field that is not a sample field)
+      const sl = wf ? roundSlider(wf.ext, wf.done, wf.today) : roundSlider(f.area_ha, p.done_ha, existing ? existing.area_ha : 0);
       const err = h('div');
       const left = ctl.voidRec
         ? [
@@ -17615,7 +17676,11 @@ VIEWS['pluck.entry'] = function (root) {
                 err.appendChild(msgBox('err', 'Move the slider forward to show how much more of the field you plucked today.'));
                 return;
               }
-              const data = { kg: '', area_ha: g.area, complete: g.complete };
+              const data = wf ? wholeSplit(f, wf.parts, g) : { kg: '', area_ha: g.area, complete: g.complete };
+              if (wf && !Object.keys(data.parts).length) {
+                err.appendChild(msgBox('err', 'Move the slider forward to show how much more of the field you plucked today.'));
+                return;
+              }
               m.close();
               ctl.done(data);
             }
@@ -24946,48 +25011,15 @@ function tpOpenEditor(f, curIn, whyList, opts) {
   if (f.parts.Drone && only !== 'pluck') totItems.push(h('span', { class: 'tpf-tot-i drone' }, icon('drone'), h('span', null, h('small', null, 'Foliar drone'), h('span', null, totD, ' ha'))));
   if (f.parts.Manual && only !== 'pluck') totItems.push(h('span', { class: 'tpf-tot-i manual' }, icon('hand'), h('span', null, h('small', null, 'Foliar manual'), h('span', null, totM, ' ha'))));
   const totBox = h('div', { class: 'tpf-tot', 'data-role': 'tpf-tot', style: '--n:' + Math.max(1, totItems.length) }, totItems);
-  // the plucking card: the round the field is in, and ONE BAR PER SIDE (drone part, manual part) to drag forward from where that side stands now. The plan keeps one figure for the field (the two sides added up);
-  // a figure that was saved is shown with the drone side filled first, then the manual side. The sides together cannot pass what is left of the field's round.
+  // the plucking card: the round the field is in and ONE BAR for the whole field (plucking is not split into drone / manual: the plan keeps one figure per field)
   if (f.pluck && only !== 'foliar') {
-    const sides = ['Drone', 'Manual'].filter(function (pn) {
-      return tpSideX(f, pn);
-    });
-    const fieldRoom = f.pluck.room_ha;
-    const clearP = h('button', { type: 'button', class: 'btn small ghost', 'aria-label': 'Clear plucking', 'data-role': 'clear-pluck', onclick: function () { sides.forEach(function (pn) { sl['p' + pn].set(0); }); if (!sides.length) sl.pluck.set(0); } }, icon('x'), 'Clear');
+    const clearP = h('button', { type: 'button', class: 'btn small ghost', 'aria-label': 'Clear plucking', 'data-role': 'clear-pluck', onclick: function () { sl.pluck.set(0); } }, icon('x'), 'Clear');
     const body = [];
-    if (sides.length) {
-      let left = cur.pl;
-      const start = {};
-      const kept = cur.ps && Math.abs((cur.ps.Drone || 0) + (cur.ps.Manual || 0) - cur.pl) < TPX.EPS * 4;
-      sides.forEach(function (pn) {
-        const room = tpSideX(f, pn).pluck.room_ha,
-          v = kept ? cur.ps[pn] || 0 : Math.min(left, room);
-        start[pn] = tpClamp(v, 0, room);
-        left -= start[pn];
-      });
-      work.P.Drone = start.Drone || 0;
-      work.P.Manual = start.Manual || 0;
-      work.pluck = tpR3(work.P.Drone + work.P.Manual);
-      sides.forEach(function (pn) {
-        const other = pn === 'Drone' ? 'Manual' : 'Drone';
-        sl['p' + pn] = tpSlider('pluck', pn, tpSideX(f, pn), start[pn], function (v) {
-          const allowed = Math.max(0, fieldRoom - (work.P[other] || 0));
-          if (v > allowed + TPX.EPS) return sl['p' + pn].set(allowed); // (the sides together stop at the end of the field's round; set() comes back here with the allowed figure)
-          work.P[pn] = v;
-          work.pluck = tpR3(work.P.Drone + work.P.Manual);
-          totals();
-        }, metaOf('pluck', pn));
-        sl['p' + pn].el.setAttribute('data-role', 'side-' + pn.toLowerCase());
-        body.push(sl['p' + pn].el);
-      });
-    } else {
-      // (a field with no part at all: the old single bar for the whole field)
-      sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
-        work.pluck = v;
-        totals();
-      }, metaOf('pluck', 'Field'));
-      body.push(sl.pluck.el);
-    }
+    sl.pluck = tpSlider('pluck', 'Field', { ha: f.area_ha, pluck: f.pluck }, work.pluck, function (v) {
+      work.pluck = v;
+      totals();
+    }, metaOf('pluck', 'Field'));
+    body.push(sl.pluck.el);
     cards.appendChild(
       h(
         'div',
