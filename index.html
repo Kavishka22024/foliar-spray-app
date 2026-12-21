@@ -7501,6 +7501,25 @@ nav.tabs button.on::before{left:-12px;top:7px;bottom:7px;width:3px;border-radius
 .tpf-psides .tps.manual{border-top-color:var(--manual-solid)}
 .tpf-clear{display:flex;justify-content:flex-end}
 .pv-tile.pluck b,.pv-c.pluck{color:var(--kc-pluck)}
+/* the plan window: Edit mode (tap = change, hold = delete, Add field under each division) */
+.tpp-r{display:inline-flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.tpp-hint{color:var(--muted);font-size:.76rem;margin-top:-2px}
+.tpp-fr.edit{cursor:pointer;border-style:dashed;border-color:var(--line-strong);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:border-color .12s,background-color .12s}
+.tpp-fr.edit:hover,.tpp-fr.edit:focus-visible{border-color:var(--primary);background:var(--primary-soft);outline:none}
+.tpp-fr.edit.holding{border-color:var(--bad);background:var(--bad-soft);transition:border-color .55s linear,background-color .55s linear}
+.tpp-add{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:64px;padding:3px 10px;border:1px dashed var(--line-strong);border-radius:var(--r-sm);background:transparent;color:var(--ink-2);font:inherit;font-size:.76rem;font-weight:600;cursor:pointer;align-self:stretch;min-height:34px}
+.tpp-add svg{width:14px;height:14px;flex:none}
+.tpp-add:hover:not(:disabled),.tpp-add:focus-visible{border-color:var(--primary);color:var(--primary);background:var(--primary-soft);outline:none}
+.tpp-add:disabled{opacity:.45;cursor:default}
+@media (pointer:coarse){.tpp-fr.edit{padding:6px 10px 7px}.tpp-add{min-height:44px;padding:4px 12px}}
+.tpp-pick{display:flex;flex-wrap:wrap;gap:8px;min-width:min(420px,100%)}
+.tpp-pk{display:inline-grid;grid-template-columns:auto auto;gap:2px 10px;align-items:baseline;justify-items:start;min-width:96px;padding:7px 11px;border:1px solid var(--line-strong);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tpp-pk:hover,.tpp-pk:focus-visible{border-color:var(--primary);background:var(--primary-soft);outline:none}
+.tpp-pk-ha{color:var(--muted);font-size:.76rem;justify-self:end}
+.tpp-rt{grid-column:1/-1;font-style:normal;font-size:.66rem;font-weight:700;line-height:1.4;padding:0 6px;border-radius:3px;border:1px solid var(--line-strong);color:var(--ink)}
+.tpp-rm{display:flex;gap:10px;align-items:center;min-width:min(340px,100%)}
+.tpp-rm .tpp-fc{font-size:1.1rem}
+.tpp-rm span{color:var(--ink-2)}
 </style>
 
 </head>
@@ -7911,7 +7930,9 @@ function modal(title, body, buttons, opts) {
     }
   }
   function onKey(e) {
-    if (e.key === 'Escape') api.close();
+    if (e.key !== 'Escape') return;
+    const all = document.querySelectorAll('.overlay'); // (with a popup on top of another, Escape closes only the top one)
+    if (!all.length || all[all.length - 1] === overlay) api.close();
   }
   document.addEventListener('keydown', onKey);
   const wide = !(window.matchMedia && window.matchMedia('(max-width: 880px)').matches); // do not pop the phone keyboard open
@@ -21071,6 +21092,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
     if (panel) return;
     const msg = h('div', { 'data-role': 'tpp-msg' }),
       body = h('div', { class: 'tpp', 'data-role': 'tp-panel' });
+    let editing = false; // Edit mode: tap a field stamp to change it, hold it to delete it, "Add field" under each division
     // a bar as long as its share of `max` (a bar is never shorter than a sliver, so a small ha still shows)
     const bar = function (ha, max) {
       return h('span', { class: 'tpp-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(6, Math.min(100, (ha / (max || 1)) * 100)).toFixed(1) + '%' }));
@@ -21112,7 +21134,122 @@ VIEWS['foliar.tomorrow'] = function (root) {
         lane('day', 'Day', dayTot, L.day_max, part('am').concat(part('pmB')))
       );
     };
-    // one of the three cards (Foliar Drone, Foliar Manual, Plucking): a header with its total, then the fields, division by division
+    // ---- Edit mode: change a field stamp (tap), delete it (hold, or right-click), add a field under a division
+    const KEY = { drone: 'drone', manual: 'man', pluck: 'pl' };
+    const KTITLE = { drone: 'Foliar drone', manual: 'Foliar manual', pluck: 'Plucking' };
+    const PN = { drone: 'Drone', manual: 'Manual', pluck: null };
+    /** Take ONE kind of work out of a field's plan (the stamp in that card); the field leaves the plan when nothing is left. */
+    const takeOut = function (f, kind) {
+      const p = plan[f.field_id];
+      if (!p) return;
+      if (kind === 'drone') p.drone = 0;
+      else if (kind === 'manual') p.man = 0;
+      else {
+        p.pl = 0;
+        delete p.ps;
+      }
+      if (!anyHa(p)) delete plan[f.field_id];
+      draw();
+    };
+    const askRemove = function (f, kind, ha) {
+      modal(
+        'Delete planned work',
+        h('div', { class: 'tpp-rm', 'data-role': 'tpp-rm' }, h('b', { class: 'tpp-fc' }, f.code), h('span', null, numf(ha, 2) + ' ha of ' + KTITLE[kind].toLowerCase() + ' will be taken out of tomorrow\'s plan.')),
+        [
+          { label: 'Keep it', onclick: function (m) { m.close(); } },
+          { label: 'Delete', kind: 'danger', icon: 'trash', onclick: function (m) { m.close(); takeOut(f, kind); } }
+        ]
+      );
+    };
+    /** The fields of a division that are not in this card yet and have this kind of work (a drone / manual part, or plucking). */
+    const remaining = function (d, kind) {
+      return d.fields.filter(function (f) {
+        const p = plan[f.field_id];
+        if ((p ? p[KEY[kind]] : 0) > 0) return false;
+        const part = PN[kind] ? f.parts[PN[kind]] : null;
+        return PN[kind] ? !!(part && part.ha > 0) : !!f.pluck;
+      });
+    };
+    /** "Add field": the fields of the division that are not in this card; a tap closes the list and opens the same window as a table row (the sliders); Save field puts it in the plan. */
+    const pickField = function (d, kind) {
+      const foliar = !!PN[kind];
+      const chips = remaining(d, kind).map(function (f) {
+        const part = foliar ? f.parts[PN[kind]] : null,
+          v = foliar ? tpView('foliar', part.foliar, part.ha, 0) : tpView('pluck', f.pluck, f.area_ha, 0);
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: 'tpp-pk',
+            'data-role': 'tpp-pick-field',
+            'data-code': f.code,
+            onclick: function () {
+              pm.close();
+              openEditor(f);
+            }
+          },
+          h('b', { class: 'tpp-fc' }, f.code),
+          h('span', { class: 'tpp-pk-ha num' }, numf(foliar ? part.ha : f.area_ha, 2) + ' ha'),
+          h('i', { class: 'tpp-rt ' + tpKl(foliar ? 'foliar' : 'pluck', v.round) }, (foliar ? 'F' : 'R') + v.round)
+        );
+      });
+      const pm = modal(
+        'Add field: ' + KTITLE[kind] + ', ' + d.name,
+        h('div', { class: 'tpp-pick', 'data-role': 'tpp-pick' }, chips.length ? chips : h('div', { class: 'tpp-none' }, 'Every field of this division is already here.')),
+        [{ label: 'Cancel', onclick: function (m) { m.close(); } }]
+      );
+    };
+    /** A field stamp in Edit mode: tap = the field window, hold (about half a second) or right-click or the Delete key = delete it. */
+    const stampEdit = function (el, f, kind, ha) {
+      let timer = null,
+        fired = false;
+      const stop = function () {
+        if (timer) clearTimeout(timer);
+        timer = null;
+        el.classList.remove('holding');
+      };
+      const del = function () {
+        fired = true;
+        stop();
+        askRemove(f, kind, ha);
+      };
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', f.code + ', ' + numf(ha, 2) + ' ha, ' + KTITLE[kind].toLowerCase() + '. Tap to change, hold to delete.');
+      el.addEventListener('pointerdown', function (ev) {
+        if (ev.button) return;
+        fired = false;
+        stop();
+        el.classList.add('holding');
+        timer = setTimeout(del, 550);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) {
+        el.addEventListener(n, stop);
+      });
+      el.addEventListener('contextmenu', function (ev) {
+        ev.preventDefault();
+        stop();
+        askRemove(f, kind, ha); // (a right-click is not followed by a click: nothing to swallow)
+      });
+      el.addEventListener('click', function (ev) {
+        if (fired) {
+          fired = false;
+          ev.preventDefault();
+          return;
+        }
+        openEditor(f);
+      });
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          openEditor(f);
+        } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
+          ev.preventDefault();
+          askRemove(f, kind, ha);
+        }
+      });
+    };
+    // one of the three cards (Foliar Drone, Foliar Manual, Plucking): a header with its total, then the fields, division by division (in Edit mode every division, with its Add field button)
     const card = function (kind, role, title, ic, val, list, extra) {
       const mine = list.filter(function (i) {
         return val(i) > 0;
@@ -21135,7 +21272,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         )
       );
       if (extra) el.appendChild(extra);
-      if (!mine.length) {
+      if (!mine.length && !editing) {
         el.appendChild(h('div', { class: 'tpp-none' }, 'Nothing planned'));
         return el;
       }
@@ -21143,7 +21280,7 @@ VIEWS['foliar.tomorrow'] = function (root) {
         const rows = mine.filter(function (i) {
           return i.d.division_id === d.division_id;
         });
-        if (!rows.length) return;
+        if (!rows.length && !editing) return;
         const sub = rows.reduce(function (n, i) {
           return n + val(i);
         }, 0);
@@ -21154,16 +21291,38 @@ VIEWS['foliar.tomorrow'] = function (root) {
             if (i.am > 0) bl.push(['Morning', i.am]);
             if (i.pmB > 0) bl.push(['Evening', i.pmB]);
           }
+          const chip = h(
+            'span',
+            { class: 'tpp-fr' + (editing ? ' edit' : ''), 'data-code': i.f.code },
+            h('span', { class: 'tpp-cl' }, h('b', { class: 'tpp-fc' }, i.f.code), h('span', { class: 'tpp-v num', 'data-role': 'f-ha' }, numf(val(i), 2))),
+            h('span', { class: 'tpp-bw' }, bar(val(i), max)),
+            bl.length ? h('span', { class: 'tpp-blk' }, bl.map(function (b) { return h('small', { class: 'blk ' + b[0].toLowerCase(), 'data-block': b[0].toLowerCase() }, (b[0] === 'Morning' ? 'AM ' : 'PM ') + numf(b[1], 2)); })) : null
+          );
+          if (editing) stampEdit(chip, i.f, kind, val(i));
+          dv.appendChild(chip);
+        });
+        if (editing) {
+          const left = remaining(d, kind).length;
           dv.appendChild(
             h(
-              'span',
-              { class: 'tpp-fr', 'data-code': i.f.code },
-              h('span', { class: 'tpp-cl' }, h('b', { class: 'tpp-fc' }, i.f.code), h('span', { class: 'tpp-v num', 'data-role': 'f-ha' }, numf(val(i), 2))),
-              h('span', { class: 'tpp-bw' }, bar(val(i), max)),
-              bl.length ? h('span', { class: 'tpp-blk' }, bl.map(function (b) { return h('small', { class: 'blk ' + b[0].toLowerCase(), 'data-block': b[0].toLowerCase() }, (b[0] === 'Morning' ? 'AM ' : 'PM ') + numf(b[1], 2)); })) : null
+              'button',
+              {
+                type: 'button',
+                class: 'tpp-add',
+                'data-role': 'tpp-add',
+                'data-division': d.abbr,
+                disabled: left ? null : 'disabled',
+                title: left ? null : 'Every field of this division is already here',
+                'aria-label': 'Add a field to ' + title.toLowerCase() + ', ' + d.name,
+                onclick: function () {
+                  pickField(d, kind);
+                }
+              },
+              icon('plus'),
+              'Add field'
             )
           );
-        });
+        }
         el.appendChild(dv);
       });
       return el;
@@ -21172,8 +21331,35 @@ VIEWS['foliar.tomorrow'] = function (root) {
       const list = items();
       clear(body);
       body.appendChild(msg);
-      body.appendChild(h('div', { class: 'tpp-top' }, h('b', null, dayName(data.tomorrow)), dirty() ? h('span', { class: 'tag warn', 'data-role': 'tpp-state' }, 'Not saved yet') : list.length ? h('span', { class: 'tag ok', 'data-role': 'tpp-state' }, 'Saved') : null));
-      if (!list.length) {
+      body.appendChild(
+        h(
+          'div',
+          { class: 'tpp-top' },
+          h('b', null, dayName(data.tomorrow)),
+          h(
+            'span',
+            { class: 'tpp-r' },
+            dirty() ? h('span', { class: 'tag warn', 'data-role': 'tpp-state' }, 'Not saved yet') : list.length ? h('span', { class: 'tag ok', 'data-role': 'tpp-state' }, 'Saved') : null,
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn small ' + (editing ? 'primary' : 'ghost'),
+                'data-role': 'tpp-edit',
+                'aria-pressed': editing ? 'true' : 'false',
+                onclick: function () {
+                  editing = !editing;
+                  paint();
+                }
+              },
+              icon(editing ? 'check' : 'edit'),
+              editing ? 'Done' : 'Edit'
+            )
+          )
+        )
+      );
+      if (editing) body.appendChild(h('div', { class: 'tpp-hint', 'data-role': 'tpp-hint' }, 'Tap a field to change it. Hold it to delete.'));
+      if (!list.length && !editing) {
         body.appendChild(emptyState('Nothing is planned yet. Tap a field in the table to plan it.', 'calendar'));
         return;
       }
