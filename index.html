@@ -24955,14 +24955,17 @@ function tpSlider(kind, pn, part, start, onChange, meta) {
   const el = h(
     'div',
     { class: 'tps ' + kind + ' ' + pn.toLowerCase(), 'data-kind': kind },
-    h(
-      'div',
-      { class: 'tps-h' },
-      h('span', { class: 'tps-t' }, kind === 'pluck' ? (pn === 'Field' ? 'Plucking' : pn + ' part') : 'Foliar spray'),
-      h('small', { class: 'tps-r' }, (kind === 'pluck' ? 'R' : 'F') + round),
-      kind === 'pluck' ? h('small', { class: 'tps-d' }, pn === 'Field' ? 'latest round started: ' + tpWhen(x) : numf(ext, 2) + ' ha') : null,
-      meta || null
-    ),
+    // (the plucking bar of a whole field repeats nothing the card already says - its title and round are in the card head and the round banner; in a monitor window the status and start day stay)
+    kind === 'pluck' && pn === 'Field' && !meta
+      ? null
+      : h(
+          'div',
+          { class: 'tps-h' },
+          kind === 'pluck' && pn === 'Field' ? null : h('span', { class: 'tps-t' }, kind === 'pluck' ? pn + ' part' : 'Foliar spray'),
+          h('small', { class: 'tps-r' }, (kind === 'pluck' ? 'R' : 'F') + round),
+          kind === 'pluck' && pn !== 'Field' ? h('small', { class: 'tps-d' }, numf(ext, 2) + ' ha') : null,
+          meta || null
+        ),
     h('div', { class: 'tps-bar' }, layers, h('span', { class: 'tps-now num' }, tpPctText(x, ext)), to, thumb, range),
     h(
       'div',
