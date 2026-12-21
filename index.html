@@ -7486,6 +7486,9 @@ nav.tabs button.soon.on{opacity:1}
 .opm-sr-pct{font-size:1.2rem;min-width:3.2ch;text-align:right}
 .opm-sr-d{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);font-weight:600;white-space:nowrap}.opm-sr-d svg{width:16px;height:16px;color:var(--muted)}
 .tpf-rchip.none{background:var(--line);color:var(--muted)}
+.tpf-simple [data-role^="zero-"]{display:none}
+.tpf-simple .tps-t svg{width:22px;height:22px}.tpf-simple .tps-t:empty{display:none}
+.tpf-simple .tps-in .btn svg{width:18px;height:18px}
 .tpf-simple .tps-now,.tpf-simple .tps-to,.tpf-simple .tps-note,.tpf-simple .tps-d,.tpf-simple .tps-ha,.tpf-simple .tpf-top small{display:none}
 @media (max-width:560px){.opm-sr{grid-template-columns:auto auto auto minmax(60px,1fr) auto}.opm-sr-d{grid-column:1/-1}}
 .opt-pp{display:flex;flex-direction:column;gap:6px}
@@ -21142,6 +21145,22 @@ function tpOpenEditor(f, curIn, whyList, opts) {
     );
     cards.appendChild(h('div', { class: 'tpf-card ' + cls, 'data-card': cls }, head(clearBtn), sl[pn].el));
   });
+  if (only) {
+    // the monitor windows: pictures instead of the small words of the sliders (an icon for the part, a tick for 'End of round'; 'Foliar spray' is said by the card title; the '0' button is the card's Clear)
+    Array.prototype.forEach.call(cards.querySelectorAll('.tps'), function (el) {
+      const pn = el.classList.contains('drone') ? 'drone' : el.classList.contains('manual') ? 'hand' : '',
+        tt = el.querySelector('.tps-t');
+      if (!tt) return;
+      clear(tt);
+      if (el.getAttribute('data-kind') === 'pluck' && pn) tt.appendChild(icon(pn));
+    });
+    Array.prototype.forEach.call(cards.querySelectorAll('[data-role^="end-"]'), function (b) {
+      b.setAttribute('title', 'End of round');
+      b.setAttribute('aria-label', 'End of round');
+      clear(b);
+      b.appendChild(icon('check'));
+    });
+  }
   totals();
   const clearAll = h('button', { type: 'button', class: 'btn small ghost', 'data-role': 'clear-all', onclick: function () { Object.keys(sl).forEach(function (k) { sl[k].set(0); }); } }, icon('x'), 'Clear all');
   const msg = h('div', { 'data-role': 'tpf-msg' });
@@ -23603,7 +23622,6 @@ function opMonitorView(kind) {
       const s = stOf(f),
         ph = plannedHa(f),
         p = plan[f.field_id];
-      const why = isP ? opmWhyPluck(f.mon.pluck) : opmWhyFoliar(f.mon.foliar);
       return h(
         'button',
         {
@@ -23613,7 +23631,7 @@ function opMonitorView(kind) {
           'data-code': f.code,
           'data-status': s,
           'aria-label': f.label + ': ' + OPM_WORD[s] + (ph > 0 ? ', planned for tomorrow' : ''),
-          title: f.label + ' - ' + OPM_WORD[s] + '. ' + why + (ph > 0 ? ' Planned for tomorrow: ' + numf(ph, 2) + ' ha.' : ''),
+          title: f.label + ' - ' + OPM_WORD[s], // (the field and its colour in words; the rest is drawn in the window)
           onclick: function () {
             openField(f);
           }
@@ -23815,7 +23833,7 @@ VIEWS['op.today'] = function (root) {
         'data-field': x.field_id,
         'data-status': x.s,
         'aria-label': x.label + ', ' + sg.title + ': ' + OPT_WORD[x.s] + ', ' + (x.s === 'u' ? numf(x.done, 2) + ' ha entered' : numf(x.done, 2) + ' of ' + numf(x.planned, 2) + ' ha'),
-        title: x.label + ' - ' + OPT_WORD[x.s] + ': ' + (x.s === 'u' ? numf(x.done, 2) + ' ha entered' : numf(x.done, 2) + ' of ' + numf(x.planned, 2) + ' ha'),
+        title: x.label + ' - ' + OPT_WORD[x.s],
         onclick: function () {
           openCard(sg, x);
         }
