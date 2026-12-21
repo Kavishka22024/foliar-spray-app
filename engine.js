@@ -391,6 +391,10 @@ function ctxOfUser_(uid, token) {
       if (i >= 0) tasks.splice(i, 1);
     }); // a limited role never sees the whole-estate screens
   if (!role.is_admin && tasks.indexOf('monitor.daily') >= 0 && tasks.indexOf('monitor.day') < 0) tasks.push('monitor.day'); // the Daily results screen goes with the Dashboard
+  if (!role.is_admin && role.role_type === 'pilot') {
+    const i = tasks.indexOf('monitor.daily'); // the drone pilot has no experiment dashboard (Pilot progress): only the Today of the drone spraying (decided 2026-12-21)
+    if (i >= 0) tasks.splice(i, 1);
+  }
   if (!role.is_admin && tasks.indexOf('plan.view') < 0 && (tasks.indexOf('foliar.drone') >= 0 || tasks.indexOf('foliar.manual') >= 0 || tasks.indexOf('pluck.entry') >= 0))
     tasks.push('plan.view'); // and see tomorrow's plan
   if (!role.is_admin && tasks.indexOf('monitor.status') < 0 && tasks.indexOf('foliar.manual') >= 0 && tasks.indexOf('division.home') >= 0)
@@ -2901,6 +2905,7 @@ function api_dayView(token, date) {
 function dayView_(date, c) {
   {
     const own = !!c && !c.isAdmin && c.role.field_scope === 'assigned';
+    const pilot = !!c && !c.isAdmin && c.role.role_type === 'pilot'; // the drone pilot sees the DRONE SPRAYING of the day only (no plucking, no manual figures)
     const today = todayStr_(),
       d = String(date || today);
     if (!isDate_(d)) fail_('Choose a date.', 'VALIDATION');
@@ -2911,10 +2916,10 @@ function dayView_(date, c) {
       return !own || (idx[r.field_id] && inScope_(c, idx[r.field_id]));
     };
     const spray = dbWhereDate_(SHEETS.SPRAY, d).filter(function (r) {
-      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0 && mine(r);
+      return r.status === 'Active' && (r.method === 'Drone' || (r.method === 'Manual' && !pilot)) && Number(r.area_ha) > 0 && mine(r);
     });
     const leaf = dbWhereDate_(SHEETS.LEAF, d).filter(function (r) {
-      return r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0 && mine(r);
+      return !pilot && r.status === 'Active' && (r.method === 'Drone' || r.method === 'Manual') && Number(r.area_ha) > 0 && mine(r);
     });
     dvMark_('spray and plucking rows of the day');
     const rowsOf = function (list, method, withKg) {

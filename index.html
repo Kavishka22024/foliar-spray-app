@@ -7477,6 +7477,7 @@ nav.tabs button.soon.on{opacity:1}
 .opt-date{display:inline-flex;align-items:center;gap:6px}
 .opt-dl{display:inline-flex;flex-direction:column;align-items:center;min-width:150px;font-weight:600;line-height:1.15}.opt-dl small{color:var(--primary);font-weight:700;font-size:.72rem}
 .opt-date .btn[disabled]{opacity:.35;cursor:default}
+.dv-pair.single{grid-template-columns:minmax(0,640px)}
 .opt-pp{display:flex;flex-direction:column;gap:6px}
 .opt-ph{display:flex;align-items:baseline;gap:8px}.opt-ph b{font-size:1.6rem}.opt-ph i{margin-left:auto;font-style:normal;font-weight:700}
 .opt-box{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
@@ -20179,7 +20180,7 @@ function pilotHome(root) {
     { id: 'op.today', ic: 'clock', title: 'Plan vs done', sub: 'Planned against entered', show: sd && has('foliar.tomorrow'), key: 'mon-today' },
     { id: 'plan.view', ic: 'list', title: "Tomorrow's plan", sub: 'The drone blocks the SD planned', show: has('plan.view'), key: 'tplan' },
     { id: 'foliar.release', ic: 'handover', title: 'Release fields', sub: 'Hand drone fields to the manual crew', show: has('foliar.release'), key: 'release' },
-    { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : "Today's results", show: has('monitor.day'), key: 'today' },
+    { id: 'monitor.day', ic: 'clock', title: 'Today', sub: sd ? 'Drone and manual, day by day' : isPilotUser() ? "Today's drone spraying" : "Today's results", show: has('monitor.day'), key: 'today' },
     { id: 'monitor.daily', ic: 'scale', title: sd ? 'Experiment results' : 'Pilot progress', sub: sd ? 'The experiment dashboard' : 'The dashboard', show: has('monitor.daily'), key: 'progress' },
     { id: 'pilot.fields', ic: 'map', title: 'Field breakdown', sub: 'Drone, manual and mixed fields by division', show: sd, key: 'fields' } // (the SD only: the pilot and the field officer do not get this card)
   ];
@@ -24486,12 +24487,17 @@ VIEWS['monitor.day'] = function (root) {
     showDay(d.date);
     clear(body);
     if (d.warnings && d.warnings.length) body.appendChild(msgBox('warn', d.warnings[0]));
-    body.appendChild(
-      section('Plucked', 'basket', groupCard('Drone', d.pluck.drone, false, 'plucking'), groupCard('Manual', d.pluck.manual, false, 'plucking'))
-    );
-    body.appendChild(
-      section('Sprayed', 'droplet', groupCard('Drone', d.spray.drone, false, 'spraying'), groupCard('Manual', d.spray.manual, false, 'spraying'))
-    );
+    if (typeof isPilotUser === 'function' && isPilotUser()) {
+      // the drone pilot: the drone spraying of the day only (the server sends nothing else)
+      body.appendChild(h('div', { class: 'dv-sec' }, h('h2', null, icon('droplet'), 'Sprayed'), h('div', { class: 'dv-pair single' }, groupCard('Drone', d.spray.drone, false, 'spraying'))));
+    } else {
+      body.appendChild(
+        section('Plucked', 'basket', groupCard('Drone', d.pluck.drone, false, 'plucking'), groupCard('Manual', d.pluck.manual, false, 'plucking'))
+      );
+      body.appendChild(
+        section('Sprayed', 'droplet', groupCard('Drone', d.spray.drone, false, 'spraying'), groupCard('Manual', d.spray.manual, false, 'spraying'))
+      );
+    }
     if (d.cost) body.appendChild(section('Cost and labour of the spraying', 'wallet', droneCost(d.cost.drone), manualCost(d.cost.manual))); // the cost is only sent to the Admin
   }
 
