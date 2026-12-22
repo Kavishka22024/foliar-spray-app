@@ -24924,7 +24924,10 @@ function tpBlocksCap(items, blockMax) {
       pm += d.total;
     } else {
       d.items.forEach(function (i) {
-        const toAm = Math.max(0, Math.min(i.ha, blockMax - am));
+        let toAm = Math.max(0, Math.min(i.ha, blockMax - am));
+        // (the same rule as the server's tpAssignCap_: no piece below 0.05 ha)
+        if (i.ha - toAm > 0.00005 && i.ha - toAm < 0.05) toAm = Math.max(0, i.ha - 0.05);
+        if (toAm > 0 && toAm < 0.05) toAm = 0;
         out[i.id] = { am: tpR3(toAm), pm: tpR3(i.ha - toAm) };
         am += toAm;
         pm += i.ha - toAm;
@@ -27573,7 +27576,7 @@ function opMonitorView(kind) {
     let data = null,
       plan = {}, // field_id -> {drone, man, pl, hand}
       filter = null, // a status the grid is narrowed to (tap its tile again to clear)
-      day = ''; // the day being planned ('' = tomorrow); the planners may pick today or up to 14 days ahead
+      day = ''; // the day looked at ('' = today); any day in the past can be picked, none ahead
     const stOf = function (f) {
       return isP ? f.mon.pluck.s : f.mon.foliar.s;
     };
@@ -27692,28 +27695,28 @@ function opMonitorView(kind) {
       return data.tomorrow === data.today ? 'today' : data.tomorrow === dayAdd(data.today, 1) ? 'tomorrow' : fullDate(data.tomorrow);
     };
     function changeDay(iso) {
-      if (!iso || !data || iso === data.tomorrow || iso < data.today || iso > dayAdd(data.today, 14)) return draw();
-      day = iso;
+      if (!iso || !data || iso === data.snapshot || iso > data.today) return draw();
+      day = iso >= data.today ? '' : iso;
       clear(box);
       box.appendChild(skeleton(4));
       load();
     }
-    /** The day to plan (planners only): < date > Today Tomorrow, the same row as Tomorrow's plan. */
+    /** The day to look at, for everybody: < date > Today. Today shows the situation now (today's entries included); a past day shows how the estate stood at the end of that day. */
     function daySel() {
-      const dIn = h('input', { type: 'date', value: data.tomorrow, min: data.today, max: dayAdd(data.today, 14), 'aria-label': 'Day to plan', 'data-role': 'tp-day-input', onchange: function () { changeDay(dIn.value); } });
+      const cur = data.snapshot || data.today;
+      const dIn = h('input', { type: 'date', value: cur, max: data.today, 'aria-label': 'Day to look at', 'data-role': 'opm-day-input', onchange: function () { changeDay(dIn.value); } });
       return h(
         'div',
-        { class: 'datepick tp-daysel', 'data-role': 'tp-daysel' },
-        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Previous day', 'data-role': 'tp-day-prev', disabled: data.tomorrow <= data.today, onclick: function () { changeDay(dayAdd(data.tomorrow, -1)); } }, icon('left')),
+        { class: 'datepick tp-daysel', 'data-role': 'opm-daysel' },
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Previous day', 'data-role': 'opm-day-prev', onclick: function () { changeDay(dayAdd(cur, -1)); } }, icon('left')),
         dIn,
-        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Next day', 'data-role': 'tp-day-next', disabled: data.tomorrow >= dayAdd(data.today, 14), onclick: function () { changeDay(dayAdd(data.tomorrow, 1)); } }, icon('right')),
-        h('button', { type: 'button', class: 'btn today', 'data-role': 'tp-day-today', disabled: data.tomorrow === data.today, onclick: function () { changeDay(data.today); } }, 'Today'),
-        h('button', { type: 'button', class: 'btn today', 'data-role': 'tp-day-tomorrow', disabled: data.tomorrow === dayAdd(data.today, 1), onclick: function () { changeDay(dayAdd(data.today, 1)); } }, 'Tomorrow')
+        h('button', { type: 'button', class: 'btn iconbtn', 'aria-label': 'Next day', 'data-role': 'opm-day-next', disabled: cur >= data.today, onclick: function () { changeDay(dayAdd(cur, 1)); } }, icon('right')),
+        h('button', { type: 'button', class: 'btn today', 'data-role': 'opm-day-today', disabled: cur === data.today, onclick: function () { changeDay(data.today); } }, 'Today')
       );
     }
     function draw() {
       clear(box);
-      if (data.can_plan) box.appendChild(daySel());
+      box.appendChild(daySel());
       if (!data.divisions.length) return box.appendChild(emptyState('No field is set up yet.', 'map'));
       box.appendChild(summary());
       const wrap = h('div', { class: 'opm-divs' });
@@ -27794,7 +27797,7 @@ function opMonitorView(kind) {
       return api('api_opMonitor', day).then(
         function (d) {
           data = d;
-          day = d.tomorrow;
+          day = d.snapshot && d.snapshot < d.today ? d.snapshot : '';
           plan = {};
           d.plan.forEach(function (r) {
             plan[r.field_id] = { drone: r.drone_ha, man: r.man_ha, pl: r.pluck_ha, hand: !!r.hand };

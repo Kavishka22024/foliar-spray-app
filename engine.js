@@ -5584,8 +5584,17 @@ function buildRounds_(recs, fieldHa, resetDays) {
             : (a._ord || 0) - (b._ord || 0);
   });
   const rounds = [];
-  let cur = null;
+  let cur = null,
+    lastDone = null;
   list.forEach(function (r) {
+    // A round that was closed by the ROUND_TOL (a few square metres short of the field) takes the rest of the same day: a mixed field is stored as one row PER PART, so the second part's row of
+    // the same save belongs to the round the first part's row completed, not to a new round (found by tests/ops-sim.js: a phantom round of 0.05 ha made the monitor show 'plucking started today').
+    if (!cur && lastDone && lastDone.end === r.date && lastDone.done_ha + r.area_ha <= fieldHa + ROUND_TOL) {
+      lastDone.done_ha = round_(lastDone.done_ha + r.area_ha, 3);
+      lastDone.records.push(r);
+      if (lastDone.by[r.method] !== undefined) lastDone.by[r.method] = round_(lastDone.by[r.method] + r.area_ha, 3);
+      return;
+    }
     if (cur && resetDays > 0 && daysBetween_(cur.last, r.date) > resetDays) {
       cur.expired = true;
       cur.days = daysBetween_(cur.start, cur.last) + 1;
@@ -5609,11 +5618,12 @@ function buildRounds_(recs, fieldHa, resetDays) {
     cur.records.push(r);
     cur.last = r.date;
     if (cur.by[r.method] !== undefined) cur.by[r.method] = round_(cur.by[r.method] + r.area_ha, 3); // foliar: how much of the round each method has covered
-    if (cur.done_ha >= fieldHa - ROUND_TOL) {
+    if (cur.done_ha >= fieldHa - ROUND_TOL - 1e-9) {// (1e-9: 3.85 - 0.05 is 3.8000000000000003 in floating point, which put a field that is exactly 0.05 short outside the tolerance)
       cur.complete = true;
       cur.end = r.date;
       cur.days = daysBetween_(cur.start, r.date) + 1;
       rounds.push(cur);
+      lastDone = cur;
       cur = null;
     }
   });
@@ -5674,9 +5684,12 @@ function progressAt_(recs, f, date, resetDays) {
     prevStart = '',
     prevEnd = '',
     lastDay = '';
-  partMethods_(f).forEach(function (m, i) {
-    const pp = partProgressAt_(recs, f, m, date, resetDays);
-    parts[m] = pp;
+  const ms = partMethods_(f);
+  ms.forEach(function (m) {
+    parts[m] = partProgressAt_(recs, f, m, date, resetDays);
+  });
+  ms.forEach(function (m, i) {
+    const pp = parts[m];
     done += pp.done;
     if (pp.last && pp.last > lastDay) lastDay = pp.last;
     if (pp.round > round) round = pp.round;
@@ -6325,7 +6338,7 @@ function recomputePct_(fieldIds, idx) {
         let cum = 0;
         rd.records.forEach(function (l) {
           cum = round_(cum + l.area_ha, 3);
-          const pct = rd.complete && ext - cum < ROUND_TOL ? 100 : round_((cum / ext) * 100, 1);
+          const pct = rd.complete && ext - cum <= ROUND_TOL + 1e-9 ? 100 : round_((cum / ext) * 100, 1);
           if (l.pct_total !== pct) dbUpdate_(SHEETS.SPRAY, l._row, { pct_total: pct });
         });
       });
@@ -6425,7 +6438,7 @@ function shapeEvent_(e, lines, no, c, idx, byField, params, today) {
           )
         )
       : { ext: 0, done: 0 };
-    const after = pp.ext > 0 ? (pp.ext - pp.done - l.area_ha < ROUND_TOL ? 100 : round_(((pp.done + l.area_ha) / pp.ext) * 100, 1)) : 0;
+    const after = pp.ext > 0 ? (pp.ext - pp.done - l.area_ha <= ROUND_TOL + 1e-9 ? 100 : round_(((pp.done + l.area_ha) / pp.ext) * 100, 1)) : 0;
     // later events of the same method in the same round already use part of the method's part: this line cannot be raised past what is left
     let laterHa = 0;
     if (f)
@@ -6760,7 +6773,8 @@ function lineArea_(label, method, mixed, ext, pp, pctAsked) {
         ' part was already sprayed earlier in this round).',
       'VALIDATION'
     );
-  if (pp.remaining - area < ROUND_TOL) area = pp.remaining; // within a few square metres of the whole part: it is complete
+  area = round_(area, 3); // (what is STORED is what the round counts: the 'complete' test below must see the same figure buildRounds_ will see)
+  if (pp.remaining - area <= ROUND_TOL + 1e-9) area = pp.remaining; // (inclusive, with a floating point margin: exactly 0.05 ha short counts as complete everywhere, like buildRounds_) // within a few square metres of the whole part: it is complete
   area = round_(Math.min(area, pp.remaining), 3);
   return { area: area, pct_total: round_(((pp.done + area) / pp.ext) * 100, 1) };
 }
@@ -7148,20 +7162,22 @@ function saveEvent_(c, ev) {
 function sheetPrefix_(method) {
   return method === 'Manual' ? 'MSH-' : 'DSH-'; // the Manual sheet (the SD's) is built the same way as the Drone sheet: ids MSH-<date>-M / -E
 }
-function sheetEventId_(date, block, method) {
-  return sheetPrefix_(method) + date + (block === 'Morning' ? '-M' : '-E');
+/** The id of a sheet block. The DRONE sheet is one per day for the estate (the pilot's). The MANUAL sheet is one per day PER PERSON: every field officer has their own (MSH-<date>-M-<username>), otherwise the
+ *  second field officer of a day would find the first one's block and be refused ('fields that are not yours'). `owner` = the username (Manual only). */
+function sheetEventId_(date, block, method, owner) {
+  return sheetPrefix_(method) + date + (block === 'Morning' ? '-M' : '-E') + (method === 'Manual' && owner ? '-' + String(owner).replace(/[^A-Za-z0-9_.]/g, '') : '');
 }
 /** The live event of a block of the day's sheet (null when the block has none). */
-function sheetEventOf_(events, date, block, method) {
+function sheetEventOf_(events, date, block, method, owner) {
   return (
     events.filter(function (e) {
-      return e.date === date && e.block === block && e.status === 'Active' && String(e.event_id).indexOf(sheetPrefix_(method)) === 0;
+      return e.date === date && e.block === block && e.status === 'Active' && String(e.event_id).indexOf(sheetPrefix_(method)) === 0 && (method !== 'Manual' || String(e.entered_by) === String(owner));
     })[0] || null
   );
 }
 /** The id for a block's event: the live one's, else a new one (a block that was deleted and added again gets a new id, so the deleted event stays in the audit trail). */
-function sheetNewId_(events, date, block, method) {
-  const base = sheetEventId_(date, block, method);
+function sheetNewId_(events, date, block, method, owner) {
+  const base = sheetEventId_(date, block, method, owner);
   const used = events.filter(function (e) {
     return String(e.event_id).indexOf(base) === 0;
   }).length;
@@ -7183,7 +7199,7 @@ function saveDroneSheet_(c, sh, method) {
     // nothing left on the sheet: the day's sheet is deleted
     let n = 0;
     BLOCKS.forEach(function (b) {
-      const e = sheetEventOf_(dbAll_(SHEETS.SPRAY_EVENTS), sh.date, b, method);
+      const e = sheetEventOf_(dbAll_(SHEETS.SPRAY_EVENTS), sh.date, b, method, c.user.username);
       if (e) {
         deleteEvent_(c, e.event_id, 'Sheet emptied by ' + c.user.username, false);
         n++;
@@ -7199,7 +7215,7 @@ function saveDroneSheet_(c, sh, method) {
   const events = dbAll_(SHEETS.SPRAY_EVENTS);
   const existingBy = {};
   BLOCKS.forEach(function (b) {
-    existingBy[b] = sheetEventOf_(events, sh.date, b, method);
+    existingBy[b] = sheetEventOf_(events, sh.date, b, method, c.user.username);
   });
   if (used.length === 2) {
     const m = blockIn.Morning,
@@ -7230,8 +7246,32 @@ function saveDroneSheet_(c, sh, method) {
       return;
     }
     const bl = blockIn[b];
+    let blLines = bl.lines;
+    if (b === 'Evening') {
+      // A Morning line that left only a few square metres of a part (within ROUND_TOL) is stored as the WHOLE part, so an Evening line of the same sheet that finishes that part ("100 %") has nothing
+      // left to do: it is dropped instead of refusing the whole sheet ("already fully sprayed earlier today"). Found by tests/ops-sim.js.
+      const mp = planned.filter(function (x) {
+        return x.block === 'Morning';
+      })[0];
+      if (mp)
+        blLines = blLines.filter(function (l) {
+          const asked = Number(l.pct);
+          if (!(asked >= ALL_PCT - 0.1)) return true;
+          const closedByRound = mp.lines.some(function (x) {
+            return x.f.field_id === l.field_id && x.pct_total >= ALL_PCT - 0.1;
+          });
+          const morningAsked = (blockIn.Morning.lines || []).filter(function (m) {
+            return m.field_id === l.field_id;
+          })[0];
+          return !(closedByRound && morningAsked && Number(morningAsked.pct) < ALL_PCT - 0.1);
+        });
+      if (!blLines.length) {
+        if (existingBy[b]) toDelete.push(b);
+        return;
+      }
+    }
     const ev = {
-      event_id: existingBy[b] ? existingBy[b].event_id : sheetNewId_(events, sh.date, b, method),
+      event_id: existingBy[b] ? existingBy[b].event_id : sheetNewId_(events, sh.date, b, method, c.user.username),
       date: sh.date,
       method: method,
       block: b,
@@ -7241,7 +7281,7 @@ function saveDroneSheet_(c, sh, method) {
       km: km,
       start_time: bl.start_time,
       end_time: bl.end_time,
-      lines: bl.lines
+      lines: blLines
     };
     if (!existingBy[b]) row++;
     const p = planEvent_(c, ev, { others: others, row: existingBy[b] ? undefined : row });
@@ -7864,7 +7904,8 @@ function settleSafe_() {
   try {
     if (typeof settleSdPlans_ === 'function') settleSdPlans_(todayStr_());
   } catch (e) {
-    /* the next call tries again */
+    /* the next call tries again; the reason is kept in the execution log so a repeating failure can be seen */
+    if (typeof Logger !== 'undefined') Logger.log('settleSdPlans_ failed: ' + (e && e.message));
   }
 }
 function tpSdStamp_(s) {
@@ -8193,7 +8234,8 @@ function api_saveTomorrowPlan(token, p) {
       const active = function (s) {
         return s.status === 'Active';
       };
-      // 1. put back what the earlier plan of the SD changed
+      // 1. put back what the earlier plan of the SD changed (a default stamp that was MOVED away comes back only if it still fits on this day, see 3b: other stamps may have moved in since)
+      const comeBack = [];
       work
         .filter(function (s) {
           return active(s) && s.date === tomorrow && tpSdStamp_(s);
@@ -8214,7 +8256,7 @@ function api_saveTomorrowPlan(token, p) {
             const q = x.split(':'),
               st = byStamp[q[0]];
             if (!st || !active(st) || String(st.moved_by).indexOf('auto:') !== 0) return;
-            upd(st, { date: tomorrow, half: q[1], month: t.month, moved_by: '', moved_at: '' });
+            comeBack.push({ st: st, half: q[1] });
           });
           upd(s, { status: 'Voided', moved_by: by, moved_at: now });
         });
@@ -8262,6 +8304,17 @@ function api_saveTomorrowPlan(token, p) {
         if (clean[id].am >= TP_TOL) addLoad(tomorrow, 'AM', clean[id].am);
         if (clean[id].pm >= TP_TOL) addLoad(tomorrow, 'PM', clean[id].pm);
       });
+      // 3b. the default stamps the earlier plan moved away: back to this day when they fit (block and day limit), else they stay where they were moved to (nothing is lost, and a CLEAR / a plan
+      //     without drone work can never be refused because of them)
+      comeBack.forEach(function (b) {
+        const ha = Number(b.st.ha) || 0;
+        if ((L[tomorrow + ' ' + b.half] || 0) + ha > blockMax + 1e-9 || (D[tomorrow] || 0) + ha > dayMax + 1e-9) return;
+        const from = b.st.date + ' ' + b.st.half;
+        L[from] = round_((L[from] || 0) - ha, 3);
+        D[b.st.date] = round_((D[b.st.date] || 0) - ha, 3);
+        addLoad(tomorrow, b.half, ha);
+        upd(b.st, { date: tomorrow, half: b.half, month: t.month, moved_by: '', moved_at: '' });
+      });
       // 4. every other default stamp of tomorrow moves to the next day with room (this month); one that finds none stays
       const moves = [];
       let stays = 0;
@@ -8292,13 +8345,14 @@ function api_saveTomorrowPlan(token, p) {
           moves.push(s.stamp_id + ':' + s.half);
           upd(s, { date: to, month: monthKey_(to), moved_by: 'auto: SD planned other fields on ' + tomorrow, moved_at: now });
         });
-      // 5. the limits (a default stamp that could not move counts too)
-      const more = stays ? ' (blocks of the default plan that could not move included)' : '';
-      if ((L[tomorrow + ' AM'] || 0) > blockMax + 1e-9)
-        fail_('The morning would hold ' + round_(L[tomorrow + ' AM'], 2) + ' ha' + more + '; a block holds at most ' + blockMax + ' ha.', 'VALIDATION');
-      if ((L[tomorrow + ' PM'] || 0) > blockMax + 1e-9)
-        fail_('The evening would hold ' + round_(L[tomorrow + ' PM'], 2) + ' ha' + more + '; a block holds at most ' + blockMax + ' ha.', 'VALIDATION');
-      if ((D[tomorrow] || 0) > dayMax + 1e-9) fail_('The day would hold ' + round_(D[tomorrow], 2) + ' ha' + more + '; the drones can spray at most ' + dayMax + ' ha in a day.', 'VALIDATION');
+      // 5. the limits (with the plan tolerance TP_TOL = 0.05 ha, like every other plan figure: a field split between the blocks never leaves a piece under 0.05 ha, which can push a block that
+      //    is exactly full over by a few square metres): what the SD's PLAN holds in the morning, in the evening and in the day. A default stamp of the calendar that found no day to move to (stays) is NOT counted: it is the
+      //    calendar's own leftover, and the SD must never be refused a valid plan because of it (found by the operations simulation, tests/ops-sim.js).
+      const sdAm = round_(order.reduce(function (n, id) { return n + clean[id].am; }, 0), 3),
+        sdPm = round_(order.reduce(function (n, id) { return n + clean[id].pm; }, 0), 3);
+      if (sdAm > blockMax + TP_TOL) fail_('The morning would hold ' + round_(sdAm, 2) + ' ha; a block holds at most ' + blockMax + ' ha.', 'VALIDATION');
+      if (sdPm > blockMax + TP_TOL) fail_('The evening would hold ' + round_(sdPm, 2) + ' ha; a block holds at most ' + blockMax + ' ha.', 'VALIDATION');
+      if (sdAm + sdPm > dayMax + TP_TOL) fail_('The day would hold ' + round_(sdAm + sdPm, 2) + ' ha; the drones can spray at most ' + dayMax + ' ha in a day.', 'VALIDATION');
       // 6. write
       Object.keys(patches).forEach(function (row) {
         dbUpdate_(SHEETS.STAMPS, Number(row), patches[row]);
@@ -8491,19 +8545,52 @@ function tpPluckField_(recs, f, today, monthStart, resetDays) {
 }
 /** The foliar spraying of one part this month as a running %, over as many rounds as were sprayed. Like the plucking, what a round left unfinished at the end of last month is carried in (the
  *  ha sprayed last month beyond whole rounds of the part), then the month's own ha are added. `rows` = the part's active spray lines (date, ha). */
-function tpFoliarPart_(rows, ext, month) {
+function tpFoliarPart_(rows, ext, month, resetDays, today) {
   if (!(ext > 0)) return null;
-  const prevMonth = addMonths_(month, -1);
-  let prev = 0,
-    done = 0;
-  (rows || []).forEach(function (l) {
-    const m = monthKey_(l.date);
-    if (m === prevMonth) prev += l.ha;
-    else if (m === month) done += l.ha;
+  // THE SAME ROUNDS AS THE ENTRY SHEETS (buildRounds_): a round of the part is the run of spraying that began it, open until its ha are covered or it waited more than resetDays. What the round
+  // that is STILL OPEN at the start of the month had done before it is the carry-over (round 0). (It used to be "last month's ha beyond whole rounds", which counted the ha that finished the
+  // month-before's round as the start of a new one: the plan then offered a whole round on a part whose entry sheet still had a few ha left of the old round. Found by tests/ops-sim.js.)
+  const monthStart = month + '-01',
+    recs = [];
+  // (a line that is bigger than what is left of its round, which the entry sheets never allow but a part that was made smaller later can hold, goes on into the next round)
+  let curDone = 0,
+    curLast = '';
+  (rows || [])
+    .slice()
+    .sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+    })
+    .forEach(function (l) {
+      let ha = Number(l.ha) || 0;
+      if (curLast && resetDays > 0 && daysBetween_(curLast, l.date) > resetDays) curDone = 0;
+      let guard = 0;
+      while (ha > 1e-9 && guard++ < 50) {
+        const room = Math.max(0, ext - curDone),
+          take = room - ha > ROUND_TOL ? ha : Math.min(ha, room);
+        recs.push({ date: l.date, area_ha: take > 0 ? take : ha, method: '', entered_at: '' });
+        ha -= take > 0 ? take : ha;
+        curDone += take;
+        if (curDone >= ext - ROUND_TOL - 1e-9) curDone = 0;
+      }
+      curLast = l.date;
+    });
+  const rounds = buildRounds_(recs, ext, resetDays);
+  let carry = 0,
+    post = 0;
+  rounds.forEach(function (rd, i) {
+    let pre = 0,
+      ps = 0;
+    rd.records.forEach(function (r) {
+      if (r.date < monthStart) pre += Number(r.area_ha) || 0;
+      else if (monthKey_(r.date) === month) ps += Number(r.area_ha) || 0;
+    });
+    post += ps;
+    if (pre <= 0 || (rd.complete && rd.end < monthStart)) return; // nothing before the month, or finished before it
+    const last = i === rounds.length - 1;
+    if (ps > 0 || (last && !rd.expired && !(resetDays > 0 && daysBetween_(rd.last, today) > resetDays))) carry = pre;
   });
-  let carry = prev - Math.floor((prev + TP_TOL) / ext) * ext;
   if (carry < TP_TOL) carry = 0;
-  const sh = tpShiftRound0_(carry + done, carry, ext);
+  const sh = tpShiftRound0_(carry + post, carry, ext);
   carry = sh.carry;
   const cum = sh.cum,
     b = tpBand_(cum, ext);
@@ -8584,7 +8671,7 @@ function tpTable_(today, params) {
     ['Drone', 'Manual'].forEach(function (m) {
       const ext = partExt_(f, m);
       if (!(ext > 0)) return;
-      parts[m] = { ha: round_(ext, 3), foliar: tpFoliarPart_(spray[m][id], ext, month) };
+      parts[m] = { ha: round_(ext, 3), foliar: tpFoliarPart_(spray[m][id], ext, month, sprayReset, today) };
       monParts[m] = monFoliarPart_(spray[m][id], ext, today, sprayReset);
     });
     const pluckX = tpPluckField_(leaf[id] || [], f, today, monthStart, reset),
@@ -8654,7 +8741,10 @@ function tpAssignCap_(items, blockMax) {
       pm += d.total;
     } else {
       d.items.forEach(function (i) {
-        const toAm = Math.max(0, Math.min(i.ha, blockMax - am));
+        let toAm = Math.max(0, Math.min(i.ha, blockMax - am));
+        // never a piece below the smallest plannable piece (TP_TOL): it would be dropped when the plan is saved and the field would lose those hectares
+        if (i.ha - toAm > TP_TOL / 1000 && i.ha - toAm < TP_TOL) toAm = Math.max(0, i.ha - TP_TOL);
+        if (toAm > 0 && toAm < TP_TOL) toAm = 0;
         out[i.id] = { am: round_(toAm, 3), pm: round_(i.ha - toAm, 3) };
         am += toAm;
         pm += i.ha - toAm;
@@ -8717,14 +8807,18 @@ function api_tomorrowTable(token, day) {
   });
 }
 /** The table of api_tomorrowTable for the context c; limited = only the fields of the account (the read-only monitors of the Field Officer). */
-function tpTableData_(c, limited, day) {
+function tpTableData_(c, limited, day, asOf) {
   {
     settleSafe_();
     const today = todayStr_(),
       params = getParams_(today);
-    const t = tpTable_(addDays_(tpPlanDay_(today, day, false), -1), params);
+    // asOf = a SNAPSHOT DAY (Operation monitoring): the figures as they stood at the end of that day, today's entries included (so a round started yesterday is 1 day old, one started today 0 days).
+    // Without it the table is the one for the planned day D, as it stood at the end of D - 1.
+    const snap = asOf && /^\d{4}-\d{2}-\d{2}$/.test(String(asOf)) ? opSnapDay_(today, asOf) : '';
+    const t = tpTable_(snap || addDays_(tpPlanDay_(today, day, false), -1), params);
     ensureMonth_(t.month, today);
-    const hand = tpHand_(t.tomorrow);
+    const planning = !snap || snap === today; // (a past day is only looked at: nothing can be planned from it)
+    const hand = planning ? tpHand_(t.tomorrow) : {};
     const own = userDivisions_(c.user) || [];
     const idx = limited ? fieldIndex_() : null,
       mine = {};
@@ -8750,9 +8844,10 @@ function tpTableData_(c, limited, day) {
       tomorrow: t.tomorrow,
       month: t.month,
       limits: { fill: Math.min(Number(params.foliar_morning_fill_ha) || 4, Number(params.foliar_block_max_ha) || 4.5), block_max: Number(params.foliar_block_max_ha) || 4.5, day_max: Number(params.foliar_day_max_ha) || 9 },
-      can_plan: !limited,
+      can_plan: !limited && planning,
+      snapshot: snap || '',
       divisions: order,
-      plan: tpSavedPlan_(t.tomorrow)
+      plan: (planning ? tpSavedPlan_(t.tomorrow) : [])
         .filter(function (r) {
           return !limited || mine[r.field_id];
         })
@@ -8801,8 +8896,16 @@ function api_clearTomorrowPlan(token, day) {
 function api_opMonitor(token, day) {
   return wrap_(function () {
     const c = authz_(token, ['foliar.tomorrow', 'monitor.status']);
-    return tpTableData_(c, !hasTask_(c, 'foliar.tomorrow'), hasTask_(c, 'foliar.tomorrow') ? day : ''); // (only a planner may look at another day; the Field Officer always sees tomorrow)  the planners (SD, Admin) get the whole estate and may plan from it; the Field Officer the fields of the own divisions, to look at (can_plan = false)
+    // `day` = the day to look at: today (default) or any day in the past, never ahead. Today the planners (SD, Admin) may plan tomorrow from it; a past day is only looked at.
+    return tpTableData_(c, !hasTask_(c, 'foliar.tomorrow'), '', opSnapDay_(todayStr_(), day)); // the planners get the whole estate; the Field Officer the fields of the own divisions, to look at (can_plan = false)
   });
+}
+/** The snapshot day of Operation monitoring: the day asked for, never after today, never more than a year back. */
+function opSnapDay_(today, req) {
+  const r = String(req || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r) || r > today) return today;
+  const min = addDays_(today, -366);
+  return r < min ? min : r;
 }
 
 /** Tomorrow's saved plan for the people who carry it out, only their own part: AFOs their plucking, Field Officers the foliar spraying and the plucking of their divisions, pilots the drone blocks. */
@@ -10180,6 +10283,7 @@ function flushChanges_() {
 /** Run fn while holding the script lock (serialises all writes). */
 let LOCK_HELD_ = false;
 function withLock_(fn) {
+  if (LOCK_HELD_) return fn(); // already inside the lock (a nested call): the script lock is not re-entrant, so waiting for it would only time out
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
