@@ -6983,7 +6983,7 @@ function sprayPlanCheck_(c, date, method, byManual, mine, others, idx) {
     if (!p && estate) return; // (a field outside the plan has no planned ha to hold it to)
     if (!p) fail_(label(l.field_id) + ' is not in the SD plan for ' + date + '. Only the planned fields can be entered that day.', 'VALIDATION');
     const total = (used[l.field_id] || 0) + (Number(l.area_ha) || 0);
-    if (total > p.ha + PLAN_TOL_)
+    if (total > p.ha + PLAN_TOL_ + 1e-9)
       fail_(label(l.field_id) + ': the SD planned ' + round_(p.ha, 2) + ' ha for ' + date + ' (' + method.toLowerCase() + '), and ' + round_(total, 2) + ' ha would be entered.', 'VALIDATION');
   });
 }
